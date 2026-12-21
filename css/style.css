@@ -994,6 +994,199 @@ body.app-shell-mode .app-view.hero-section.active {
   .tm-team-inputs, .form-row-2, .gb-grid-info, .wheel-secondary-row { grid-template-columns: 1fr; }
 }
 
+/* ==================== V3: ANIMASI BERGERAK, LIVE TICKER & JUARA 3 ==================== */
+.live-ticker-bar {
+  background: linear-gradient(90deg, var(--emerald-950), #144332, var(--emerald-950));
+  border-bottom: 1.5px solid rgba(242, 189, 78, 0.35);
+  color: var(--cream-100);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  height: 38px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.ticker-badge {
+  background: var(--crimson-600);
+  color: #ffffff;
+  padding: 0 14px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  flex-shrink: 0;
+  z-index: 2;
+  box-shadow: 4px 0 14px rgba(0, 0, 0, 0.25);
+}
+
+.live-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffe082;
+  box-shadow: 0 0 0 0 rgba(255, 224, 130, 0.75);
+  animation: radarPulse 1.6s infinite;
+  display: inline-block;
+}
+.live-pulse-dot.small { width: 7px; height: 7px; background: #e12b4f; }
+@keyframes radarPulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 224, 130, 0.75); }
+  70% { transform: scale(1.1); box-shadow: 0 0 0 8px rgba(255, 224, 130, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 224, 130, 0); }
+}
+
+.ticker-viewport { flex: 1; overflow: hidden; white-space: nowrap; }
+.ticker-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  padding-left: 14px;
+  animation: marqueeScroll 34s linear infinite;
+}
+.live-ticker-bar:hover .ticker-track { animation-play-state: paused; }
+.ticker-sep { color: var(--gold-400); }
+@keyframes marqueeScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* Animasi Awan, Jarum Jam, Kunang-Kunang, Orbs & Maskot ARUNA */
+.cloud-drift-1 { animation: cloudMove1 26s ease-in-out infinite alternate; }
+.cloud-drift-2 { animation: cloudMove2 34s ease-in-out infinite alternate; }
+@keyframes cloudMove1 { from { transform: translateX(-18px); } to { transform: translateX(28px); } }
+@keyframes cloudMove2 { from { transform: translateX(24px); } to { transform: translateX(-26px); } }
+
+.clock-hand-fast {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: spinClock 14s linear infinite;
+}
+.clock-hand-slow {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: spinClock 48s linear infinite;
+}
+@keyframes spinClock { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.firefly { animation: fireflyFloat 5.5s ease-in-out infinite; }
+.ff-2 { animation-duration: 7.2s; animation-delay: 1.2s; }
+.ff-3 { animation-duration: 6.4s; animation-delay: 2.4s; }
+@keyframes fireflyFloat {
+  0%, 100% { transform: translate(0, 0) scale(0.85); opacity: 0.35; }
+  50% { transform: translate(12px, -24px) scale(1.25); opacity: 0.95; }
+}
+
+.floating-orbs { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.floating-orbs .orb {
+  position: absolute; border-radius: 50%; filter: blur(42px); opacity: 0.28;
+  animation: orbDrift 12s ease-in-out infinite alternate;
+}
+.orb-1 { width: 240px; height: 240px; background: var(--gold-400); top: 10%; left: 6%; }
+.orb-2 { width: 280px; height: 280px; background: var(--coral-400); bottom: 12%; right: 8%; animation-delay: 2s; }
+.orb-3 { width: 190px; height: 190px; background: #74e3a8; top: 45%; right: 22%; animation-delay: 4s; }
+@keyframes orbDrift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(28px, -26px) scale(1.14); }
+}
+
+.mascot-orbit-ring { transform-box: fill-box; transform-origin: center; animation: spinClock 38s linear infinite; }
+.wing-flap-left { transform-box: fill-box; transform-origin: 95% 80%; animation: wingPulseL 3.2s ease-in-out infinite; }
+.wing-flap-right { transform-box: fill-box; transform-origin: 5% 80%; animation: wingPulseR 3.2s ease-in-out infinite; }
+@keyframes wingPulseL { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-4.5deg); } }
+@keyframes wingPulseR { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(4.5deg); } }
+.sparkle-twinkle { animation: twinkle 2.2s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+/* Efek Sheen / Kilau Berjalan pada Kartu Lomba & Podium #1 */
+.playing-card { overflow: hidden; }
+.card-sheen {
+  position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.52) 50%, transparent 75%);
+  transform: translateX(-130%); transition: transform 0.65s ease;
+}
+.playing-card-stack:hover .card-sheen { transform: translateX(130%); }
+.card-stagger { animation: cardPopIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes cardPopIn { from { opacity: 0; transform: translateY(22px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+.podium-rank-1 { overflow: hidden; }
+.podium-rank-1::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 224, 130, 0.18) 50%, transparent 70%);
+  animation: podiumShimmer 4.5s ease-in-out infinite;
+}
+@keyframes podiumShimmer {
+  0% { transform: translateX(-120%); }
+  60%, 100% { transform: translateX(120%); }
+}
+.podium-rank-1 .podium-crown { animation: crownBob 2.6s ease-in-out infinite; }
+@keyframes crownBob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
+
+.cd-box-sec { border-color: rgba(255, 142, 162, 0.55); box-shadow: 0 0 18px rgba(255, 115, 141, 0.22); }
+.sync-pill {
+  display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px;
+  font-size: 0.72rem; background: rgba(114, 235, 165, 0.18); color: #a7f9c8; border: 1px solid rgba(114, 235, 165, 0.35);
+}
+
+/* Bagan Juara 3 & Podium 3 Medali di dalam Bagan */
+.bk-match.is-third { border-color: #c87b43; box-shadow: 0 8px 18px rgba(184, 93, 25, 0.16); }
+.bk-match.is-third .bk-match-head { background: linear-gradient(135deg, #874719, #be6b2c); color: #fffaf5; }
+.bk-team.is-silver-row { background: #f2f5f8; }
+.bk-team.is-to-bronze { background: #fff7f0; }
+.bk-status.gold { background: #f2bd4e; color: #12372a; }
+.bk-status.silver { background: #cfd8df; color: #1e2d38; }
+.bk-status.bronze { background: #d6854d; color: #ffffff; }
+.bk-status.bronze-next { background: #fae0c8; color: #7c3b0e; }
+
+.champ-medal-stack { margin-top: 10px; display: grid; gap: 6px; text-align: left; }
+.champ-medal-row {
+  border-radius: 9px; padding: 6px 8px; font-size: 0.72rem;
+  display: flex; flex-direction: column; gap: 1px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.bk-champion-card.has-champion .champ-medal-row { background: rgba(18, 55, 42, 0.12); }
+.champ-medal-row b { font-size: 0.78rem; }
+
+/* Dropdown Fakultas di Daftar 6 Tim TM + Kotak Medali Otomatis Panitia */
+.tm-team-inputs-fac { grid-template-columns: 1fr; }
+.tm-fac-select {
+  background: rgba(242, 189, 78, 0.2);
+  color: var(--gold-300);
+  border: 1px solid rgba(242, 189, 78, 0.45);
+  border-radius: 7px;
+  padding: 3px 5px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.tm-fac-select option { background: var(--emerald-950); color: #ffffff; }
+
+.af-auto-box {
+  background: var(--emerald-100);
+  border-left: 4px solid var(--emerald-800);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.af-auto-box strong { color: var(--emerald-950); }
+.score-impact-note {
+  background: #fff6d9;
+  border: 1.5px solid var(--gold-400);
+  border-radius: 11px;
+  padding: 10px 12px;
+  font-size: 0.82rem;
+  color: var(--emerald-950);
+}
+.cloud-feedback-box { margin-top: 10px; font-size: 0.82rem; font-weight: 700; }
+.cloud-feedback-box .ok { color: #166c42; }
+.cloud-feedback-box .err { color: #b51f3e; }
+
 /* ==================== PRINT STYLES (CETAK GUIDEBOOK & BAGAN TM) ==================== */
 @media print {
   .navbar, .view-pager-bar, .tm-topbar, .tm-left-col, .bk-score-btn, .toast-container { display: none !important; }

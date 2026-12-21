@@ -1,5 +1,11 @@
 /* ============================================================================
- * CONTROLLER PORTAL KHUSUS PANITIA OLIMPIADE 2027 (panitia.html)
+ * CONTROLLER PORTAL KHUSUS PANITIA OLIMPIADE 2027 (V3: INSTANT + CLOUD LIVE SYNC)
+ * - Setiap edit langsung tersimpan ke SHARED_STORAGE_KEY -> Web Publik (index.html)
+ *   di browser yang sama OTOMATIS LANGSUNG TERGANTI tanpa refresh!
+ * - Jika cloudSyncUrl (Firebase RTDB) diisi -> OTOMATIS PUT ke Cloud sehingga
+ *   HP semua penonton ikut ter-update real-time!
+ * - Input skor Final & Juara 3 otomatis menambahkan Emas (5pt), Perak (3pt),
+ *   dan Perunggu (2pt) ke Klasemen Fakultas tanpa double-counting!
  * ============================================================================ */
 
 (function () {
@@ -9,21 +15,22 @@
   const WHEEL = window.OLIMPIADE_WHEEL;
   const BRACKET = window.OLIMPIADE_BRACKET;
 
-  const STORAGE_KEY = 'olimpiade_2027_panitia_state_v2';
   const SESSION_AUTH_KEY = 'olimpiade_2027_panitia_unlocked';
+  const CLOUD_URL_OVERRIDE_KEY = 'olimpiade_2027_cloud_url';
 
   const pState = {
     activeView: 'tm',
     brackets: DATA.createInitialBrackets(),
     schedules: JSON.parse(JSON.stringify(DATA.INITIAL_SCHEDULES)),
     results: JSON.parse(JSON.stringify(DATA.INITIAL_RESULTS)),
-    faculties: JSON.parse(JSON.stringify(DATA.INITIAL_FACULTY_MEDALS)),
+    faculties: JSON.parse(JSON.stringify(DATA.INITIAL_FACULTIES)),
+    cloudUrl: (localStorage.getItem(CLOUD_URL_OVERRIDE_KEY) || DATA.ADMIN_CONFIG.cloudSyncUrl || '').trim(),
     tmSport: DATA.COMPETITIONS[1].id,
     tmMode: 'auto',
     tmTargetSlot: 0,
     tmLastPlacedSlot: -1,
     tmAutoDrawing: false,
-    scoreTabSport: DATA.COMPETITIONS[0].id,
+    scoreTabSport: DATA.COMPETITIONS[2].id, // Default Futsal (siap tes input Final & Juara 3!)
     scheduleFilter: 'all',
     editingScoreContext: null,
   };
@@ -32,7 +39,7 @@
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(DATA.SHARED_STORAGE_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (parsed.brackets) {
@@ -48,14 +55,47 @@
     }
   }
 
-  function saveState() {
+  function buildSharedPayload() {
+    return {
+      updatedAt: Date.now(),
+      brackets: pState.brackets,
+      schedules: pState.schedules,
+      results: pState.results,
+      faculties: pState.faculties,
+    };
+  }
+
+  async function pushToCloud(payload, silent = true) {
+    if (!pState.cloudUrl) return;
+    const badge = document.getElementById('p-sync-badge');
+    const fb = document.getElementById('cloud-sync-feedback');
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        brackets: pState.brackets, schedules: pState.schedules,
-        results: pState.results, faculties: pState.faculties,
-      }));
+      if (badge) badge.textContent = '☁️ MENYINKRONKAN...';
+      const res = await fetch(pState.cloudUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (badge) badge.textContent = '☁️ CLOUD LIVE SYNC AKTIF';
+      if (fb) fb.innerHTML = `<span class="ok">✅ Tersinkron ke Cloud pada ${new Date().toLocaleTimeString('id-ID')} WIB — seluruh HP penonton otomatis ter-update!</span>`;
+      if (!silent) showToast('☁️ Berhasil dikirim ke Cloud! Semua HP penonton langsung ter-update.');
     } catch (err) {
-      console.warn('Gagal simpan state panitia:', err);
+      if (badge) badge.textContent = '⚠️ CLOUD GAGAL (LOKAL AKTIF)';
+      if (fb) fb.innerHTML = `<span class="err">⚠️ Gagal konek ke Cloud (${err.message}). Pastikan Rules Firebase RTDB mengizinkan write & URL diakhiri <code>/liveState.json</code>.</span>`;
+      if (!silent) showToast('Gagal konek ke URL Cloud. Cek Rules Firebase RTDB.');
+    }
+  }
+
+  function saveState() {
+    const payload = buildSharedPayload();
+    try {
+      localStorage.setItem(DATA.SHARED_STORAGE_KEY, JSON.stringify(payload));
+    } catch (err) {
+      console.warn('Gagal simpan localStorage:', err);
+    }
+    if (pState.cloudUrl) {
+      pushToCloud(payload, true);
     }
   }
 
@@ -73,7 +113,7 @@
     setTimeout(() => {
       el.style.opacity = '0'; el.style.transform = 'translateY(8px)'; el.style.transition = 'all 0.25s ease';
       setTimeout(() => el.remove(), 260);
-    }, 3200);
+    }, 3400);
   }
 
   function unlockPanitiaApp() {
@@ -85,6 +125,10 @@
         document.getElementById('wheel-pointer')
       );
     }
+    document.getElementById('cloud-url-input').value = pState.cloudUrl;
+    document.getElementById('p-sync-badge').textContent = pState.cloudUrl
+      ? '☁️ CLOUD LIVE SYNC AKTIF'
+      : '🟢 LIVE SYNC LOKAL AKTIF';
     renderAll();
     setTimeout(() => drawingWheel && drawingWheel.resize(), 60);
   }
@@ -100,10 +144,18 @@
     document.getElementById('p-nav-links').classList.remove('open');
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (viewId === 'tm' && drawingWheel) setTimeout(() => drawingWheel.resize(), 60);
+    if (viewId === 'medali') renderMedalsEditor();
     if (viewId === 'publish') renderPublishSummary();
   }
 
-  function getCurrentTMBracket() { return pState.brackets[pState.tmSport]; }
+  function getCurrentTMBracket() {
+    const b = pState.brackets[pState.tmSport];
+    if (!Array.isArray(b.poolFaculties) || b.poolFaculties.length !== 6) {
+      b.poolFaculties = pState.faculties.slice(0, 6).map((f) => f.id);
+    }
+    return b;
+  }
+
   function findNextEmptySlot(slots) {
     for (let i = 0; i < 6; i++) if (!slots[i] || !slots[i].trim()) return i;
     return -1;
@@ -129,7 +181,7 @@
 
     document.getElementById('tm-sport-select').value = pState.tmSport;
     document.getElementById('tm-sport-meta-label').textContent = `${comp.name} • ${comp.format}`;
-    document.getElementById('tm-bracket-heading').textContent = `3. Bagan Sistem Gugur 6 Tim — ${comp.name}`;
+    document.getElementById('tm-bracket-heading').textContent = `3. Bagan 6 Tim + Juara 3 — ${comp.name}`;
     document.getElementById('btn-tm-mode-auto').classList.toggle('active', pState.tmMode === 'auto');
     document.getElementById('btn-tm-mode-manual').classList.toggle('active', pState.tmMode === 'manual');
     document.getElementById('tm-bracket-mode-hint').textContent = pState.tmMode === 'auto'
@@ -140,10 +192,18 @@
     document.getElementById('tm-team-inputs').innerHTML = bState.poolTeams.map((team, idx) => {
       const isDrawn = team.trim() && placedSet.has(team.trim().toLowerCase());
       const segColor = WHEEL.SEGMENT_COLORS[idx % WHEEL.SEGMENT_COLORS.length].bg;
+      const curFac = bState.poolFaculties[idx] || '';
+      const facOpts = pState.faculties
+        .map((f) => `<option value="${f.id}" ${f.id === curFac ? 'selected' : ''}>${f.code}</option>`)
+        .join('');
       return `
         <div class="tm-team-field ${isDrawn ? 'is-drawn' : ''}">
           <span class="tm-color-dot" style="background:${segColor}"></span>
           <input type="text" class="tm-pool-input" data-pool-idx="${idx}" value="${(team || '').replace(/"/g, '&quot;')}" placeholder="Nama Tim ${idx + 1}" maxlength="28" />
+          <select class="tm-fac-select" data-pool-fac-idx="${idx}" title="Asal Fakultas untuk Auto-Medali">
+            <option value="">Fak</option>
+            ${facOpts}
+          </select>
           ${isDrawn ? '<span class="tm-drawn-check">✓</span>' : ''}
         </div>
       `;
@@ -237,39 +297,44 @@
   }
 
   function renderMedalsEditor() {
-    const sorted = [...pState.faculties].sort((a, b) => {
-      if (b.gold !== a.gold) return b.gold - a.gold;
-      if (b.silver !== a.silver) return b.silver - a.silver;
-      return b.bronze - a.bronze;
-    });
+    const standings = DATA.computeFacultyStandings(pState.brackets, pState.faculties);
+    const rankById = {};
+    const computedById = {};
+    standings.forEach((s, i) => { rankById[s.id] = i + 1; computedById[s.id] = s; });
 
     document.getElementById('admin-medals-grid').innerHTML = pState.faculties.map((fac, idx) => {
-      const rank = sorted.indexOf(fac) + 1;
-      const pts = Number(fac.gold) * 10 + Number(fac.silver) * 5 + Number(fac.bronze) * 3;
+      const c = computedById[fac.id] || { gold: 0, silver: 0, bronze: 0, autoGold: 0, autoSilver: 0, autoBronze: 0, points: 0, autoHighlights: [] };
       return `
         <div class="admin-faculty-card" data-fac-idx="${idx}">
           <div class="af-head">
             <div class="af-title-row">
               <span class="fac-mini-shield" style="background:${fac.color}">${fac.code}</span>
               <div>
-                <span class="af-rank-tag">Peringkat #${rank} • ${pts} Poin</span>
+                <span class="af-rank-tag">Peringkat #${rankById[fac.id]} • Total: <b>${c.points} Poin</b> (🥇${c.gold} 🥈${c.silver} 🥉${c.bronze})</span>
                 <input type="text" class="af-name-input" data-fac-field="name" value="${fac.name.replace(/"/g, '&quot;')}" aria-label="Nama Fakultas" />
               </div>
             </div>
             <button type="button" class="btn-tiny danger" data-del-fac="${idx}" title="Hapus Fakultas">✕</button>
           </div>
+
+          <div class="af-auto-box">
+            <strong>⚡ Otomatis dari Bagan 7 Cabor:</strong>
+            <span>🥇 ${c.autoGold} Emas • 🥈 ${c.autoSilver} Perak • 🥉 ${c.autoBronze} Perunggu</span>
+            ${c.autoHighlights.length ? `<div class="fac-highlights">${c.autoHighlights.map((h) => `<span>${h}</span>`).join('')}</div>` : '<small>Belum ada Final/Juara 3 selesai untuk fakultas ini.</small>'}
+          </div>
+
           <div class="af-meta-inputs">
             <label>Kode <input type="text" maxlength="8" data-fac-field="code" value="${fac.code.replace(/"/g, '&quot;')}" /></label>
             <label>Warna <input type="color" data-fac-field="color" value="${fac.color}" /></label>
           </div>
-          <div class="af-counters">
-            <div class="af-counter gold"><span>🥇 Emas</span><div class="counter-ctrl"><button type="button" data-medal-delta="-1" data-medal-type="gold">−</button><strong>${fac.gold}</strong><button type="button" data-medal-delta="1" data-medal-type="gold">+</button></div></div>
-            <div class="af-counter silver"><span>🥈 Perak</span><div class="counter-ctrl"><button type="button" data-medal-delta="-1" data-medal-type="silver">−</button><strong>${fac.silver}</strong><button type="button" data-medal-delta="1" data-medal-type="silver">+</button></div></div>
-            <div class="af-counter bronze"><span>🥉 Perunggu</span><div class="counter-ctrl"><button type="button" data-medal-delta="-1" data-medal-type="bronze">−</button><strong>${fac.bronze}</strong><button type="button" data-medal-delta="1" data-medal-type="bronze">+</button></div></div>
-          </div>
-          <div class="af-highlights-field">
-            <label>Catatan Medali / Juara (pisahkan koma):</label>
-            <input type="text" data-fac-field="highlights" value="${(fac.highlights || []).join(', ').replace(/"/g, '&quot;')}" placeholder="Contoh: Emas Futsal, Perak Voli" />
+
+          <div>
+            <small style="font-weight:700;color:var(--ink-500);display:block;margin-bottom:6px">Penyesuaian / Bonus Manual Opsional:</small>
+            <div class="af-counters">
+              <div class="af-counter gold"><span>🥇 +Emas</span><div class="counter-ctrl"><button type="button" data-medal-delta="-1" data-medal-type="manualGold">−</button><strong>${fac.manualGold || 0}</strong><button type="button" data-medal-delta="1" data-medal-type="manualGold">+</button></div></div>
+              <div class="af-counter silver"><span>🥈 +Perak</span><div class="counter-ctrl"><button type="button" data-medal-delta="-1" data-medal-type="manualSilver">−</button><strong>${fac.manualSilver || 0}</strong><button type="button" data-medal-delta="1" data-medal-type="manualSilver">+</button></div></div>
+              <div class="af-counter bronze"><span>🥉 +Perunggu</span><div class="counter-ctrl"><button type="button" data-medal-delta="-1" data-medal-type="manualBronze">−</button><strong>${fac.manualBronze || 0}</strong><button type="button" data-medal-delta="1" data-medal-type="manualBronze">+</button></div></div>
+            </div>
           </div>
         </div>
       `;
@@ -315,9 +380,10 @@
     DATA.COMPETITIONS.forEach((c) => {
       const b = pState.brackets[c.id];
       if ((b.slots || []).filter((s) => s && s.trim()).length === 6) drawnSports++;
-      ['p1', 'p2', 'sf1', 'sf2', 'final'].forEach((m) => { if (b.matches[m] && b.matches[m].winner) scoredMatches++; });
+      ['p1', 'p2', 'sf1', 'sf2', 'final', 'thirdPlace'].forEach((m) => { if (b.matches && b.matches[m] && b.matches[m].winner) scoredMatches++; });
     });
-    const totalGold = pState.faculties.reduce((acc, f) => acc + Number(f.gold || 0), 0);
+    const standings = DATA.computeFacultyStandings(pState.brackets, pState.faculties);
+    const totalGold = standings.reduce((acc, f) => acc + f.gold, 0);
     document.getElementById('publish-stats').innerHTML = `
       <div class="pstat"><strong>${drawnSports} / 7</strong><span>Cabor Selesai Undian</span></div>
       <div class="pstat"><strong>${scoredMatches}</strong><span>Laga Bagan Terinput</span></div>
@@ -327,6 +393,7 @@
   }
 
   function generatePublishableDataJS() {
+    const adminCfg = { ...DATA.ADMIN_CONFIG, cloudSyncUrl: pState.cloudUrl || DATA.ADMIN_CONFIG.cloudSyncUrl || '' };
     return `/* ============================================================================
  * KONFIGURASI PUSAT PORTAL OLIMPIADE 2027 (DIHASILKAN OLEH PANEL PANITIA)
  * Waktu Ekspor: ${new Date().toLocaleString('id-ID')}
@@ -334,46 +401,40 @@
  * ============================================================================ */
 
 window.OLIMPIADE_DATA = (function () {
-  const ADMIN_CONFIG = ${JSON.stringify(DATA.ADMIN_CONFIG, null, 2)};
-
+  const ADMIN_CONFIG = ${JSON.stringify(adminCfg, null, 2)};
+  const MEDAL_POINTS = ${JSON.stringify(DATA.MEDAL_POINTS, null, 2)};
+  const SHARED_STORAGE_KEY = ${JSON.stringify(DATA.SHARED_STORAGE_KEY)};
   const EVENT_INFO = ${JSON.stringify(DATA.EVENT_INFO, null, 2)};
-
-  const INITIAL_FACULTY_MEDALS = ${JSON.stringify(pState.faculties, null, 2)};
-
+  const INITIAL_FACULTIES = ${JSON.stringify(pState.faculties, null, 2)};
   const COMPETITIONS = ${JSON.stringify(DATA.COMPETITIONS, null, 2)};
-
   const GENERAL_RULES = ${JSON.stringify(DATA.GENERAL_RULES, null, 2)};
-
   const INITIAL_SCHEDULES = ${JSON.stringify(pState.schedules, null, 2)};
-
   const INITIAL_RESULTS = ${JSON.stringify(pState.results, null, 2)};
-
   const INITIAL_BRACKETS = ${JSON.stringify(pState.brackets, null, 2)};
-
   const FAQS = ${JSON.stringify(DATA.FAQS, null, 2)};
 
-  function createEmptyBracket(teams) {
+  function createEmptyBracket(teams, teamFaculties) {
     const clean = Array.isArray(teams) && teams.length === 6 ? [...teams] : ['', '', '', '', '', ''];
+    const facs = Array.isArray(teamFaculties) && teamFaculties.length === 6 ? [...teamFaculties] : ['ft', 'feb', 'fk', 'fmipa', 'fh', 'fisip'];
     return {
-      poolTeams: clean,
-      slots: ['', '', '', '', '', ''],
+      poolTeams: clean, poolFaculties: facs, slots: ['', '', '', '', '', ''],
       matches: {
-        p1: { scoreA: '', scoreB: '', winner: null },
-        p2: { scoreA: '', scoreB: '', winner: null },
-        sf1: { scoreA: '', scoreB: '', winner: null },
-        sf2: { scoreA: '', scoreB: '', winner: null },
-        final: { scoreA: '', scoreB: '', winner: null },
+        p1: { scoreA: '', scoreB: '', winner: null }, p2: { scoreA: '', scoreB: '', winner: null },
+        sf1: { scoreA: '', scoreB: '', winner: null }, sf2: { scoreA: '', scoreB: '', winner: null },
+        final: { scoreA: '', scoreB: '', winner: null }, thirdPlace: { scoreA: '', scoreB: '', winner: null },
       },
     };
   }
+  function createInitialBrackets() { return JSON.parse(JSON.stringify(INITIAL_BRACKETS)); }
 
-  function createInitialBrackets() {
-    return JSON.parse(JSON.stringify(INITIAL_BRACKETS));
-  }
+  ${DATA.resolveTeamFacultyId.toString()}
+
+  ${DATA.computeFacultyStandings.toString()}
 
   return {
-    ADMIN_CONFIG, EVENT_INFO, INITIAL_FACULTY_MEDALS, COMPETITIONS, GENERAL_RULES,
-    INITIAL_SCHEDULES, INITIAL_RESULTS, INITIAL_BRACKETS, FAQS, createEmptyBracket, createInitialBrackets,
+    ADMIN_CONFIG, MEDAL_POINTS, SHARED_STORAGE_KEY, EVENT_INFO, INITIAL_FACULTIES, COMPETITIONS,
+    GENERAL_RULES, INITIAL_SCHEDULES, INITIAL_RESULTS, INITIAL_BRACKETS, FAQS,
+    createEmptyBracket, createInitialBrackets, resolveTeamFacultyId, computeFacultyStandings,
   };
 })();
 `;
@@ -387,14 +448,8 @@ window.OLIMPIADE_DATA = (function () {
     URL.revokeObjectURL(url);
   }
 
-  function openModal(id) {
-    const el = document.getElementById(id);
-    if (el) { el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); }
-  }
-  function closeModal(id) {
-    const el = document.getElementById(id);
-    if (el) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); }
-  }
+  function openModal(id) { const el = document.getElementById(id); if (el) { el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); } }
+  function closeModal(id) { const el = document.getElementById(id); if (el) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); } }
 
   function openScoreModal(sportId, matchId) {
     const view = BRACKET.computeBracketView(pState.brackets[sportId]);
@@ -408,6 +463,18 @@ window.OLIMPIADE_DATA = (function () {
     document.getElementById('score-team-b-name').textContent = m.teamB;
     document.getElementById('winner-label-a').textContent = `${m.teamA} Menang`;
     document.getElementById('winner-label-b').textContent = `${m.teamB} Menang`;
+
+    const noteEl = document.getElementById('score-impact-note');
+    if (matchId === 'final') {
+      noteEl.innerHTML = '🏆 <strong>Laga Grand Final:</strong> Pemenang otomatis meraih <b>🥇 Emas (+5 pt)</b> &amp; yang kalah otomatis meraih <b>🥈 Perak (+3 pt)</b> di Klasemen Fakultas!';
+    } else if (matchId === 'thirdPlace') {
+      noteEl.innerHTML = '🥉 <strong>Perebutan Juara 3:</strong> Pemenang otomatis meraih <b>🥉 Perunggu (+2 pt)</b> di Klasemen Fakultas!';
+    } else if (matchId === 'sf1' || matchId === 'sf2') {
+      noteEl.innerHTML = '⚡ <strong>Semifinal:</strong> Pemenang melaju ke <b>Grand Final</b>; yang kalah masuk ke <b>Perebutan Juara 3</b>!';
+    } else {
+      noteEl.innerHTML = '🔥 <strong>Babak Penyisihan:</strong> Pemenang melaju ke <b>Semifinal</b>; yang kalah langsung <b>GUGUR ❌</b>.';
+    }
+
     document.getElementById('score-input-a').value = m.scoreA || '';
     document.getElementById('score-input-b').value = m.scoreB || '';
     document.getElementById('score-mvp').value = m.mvp || '';
@@ -482,7 +549,7 @@ window.OLIMPIADE_DATA = (function () {
       const delSch = e.target.closest('[data-del-sch]');
       if (delSch) {
         pState.schedules = pState.schedules.filter((s) => s.id !== delSch.getAttribute('data-del-sch'));
-        saveState(); renderScheduleEditor(); renderPublishSummary(); showToast('Jadwal dihapus.'); return;
+        saveState(); renderScheduleEditor(); renderPublishSummary(); showToast('Jadwal dihapus & langsung sinkron ke Web Publik!'); return;
       }
 
       const closeBtn = e.target.closest('[data-close-modal]');
@@ -494,15 +561,13 @@ window.OLIMPIADE_DATA = (function () {
       const inp = e.target.closest('[data-fac-field]');
       if (!inp) return;
       const idx = Number(inp.closest('.admin-faculty-card').getAttribute('data-fac-idx'));
-      const field = inp.getAttribute('data-fac-field');
-      if (field === 'highlights') pState.faculties[idx].highlights = inp.value.split(',').map((s) => s.trim()).filter(Boolean);
-      else pState.faculties[idx][field] = inp.value.trim();
+      pState.faculties[idx][inp.getAttribute('data-fac-field')] = inp.value.trim();
       saveState(); renderMedalsEditor();
     });
 
     document.getElementById('btn-add-faculty').addEventListener('click', () => {
       const num = pState.faculties.length + 1;
-      pState.faculties.push({ id: 'fak-' + Date.now(), code: 'F' + num, name: 'Fakultas Baru ' + num, motto: 'Semangat Juara Olimpiade', color: '#2D6A4F', gold: 0, silver: 0, bronze: 0, highlights: [] });
+      pState.faculties.push({ id: 'fak-' + Date.now(), code: 'F' + num, name: 'Fakultas Baru ' + num, motto: 'Semangat Juara Olimpiade', color: '#2D6A4F', manualGold: 0, manualSilver: 0, manualBronze: 0, manualNotes: [] });
       saveState(); renderMedalsEditor(); showToast('Fakultas baru ditambahkan!');
     });
 
@@ -514,7 +579,7 @@ window.OLIMPIADE_DATA = (function () {
       if (e.target.classList.contains('p-sch-status-select')) item.status = e.target.value;
       if (e.target.classList.contains('p-sch-score-a')) item.scoreA = e.target.value.trim();
       if (e.target.classList.contains('p-sch-score-b')) item.scoreB = e.target.value.trim();
-      saveState(); showToast('Jadwal diperbarui!');
+      saveState(); showToast('Jadwal diperbarui & langsung sinkron ke Web Publik!');
     });
 
     document.getElementById('p-sch-filter').addEventListener('change', (e) => { pState.scheduleFilter = e.target.value; renderScheduleEditor(); });
@@ -530,7 +595,7 @@ window.OLIMPIADE_DATA = (function () {
         status: document.getElementById('sch-status').value, scoreA: '', scoreB: '',
       });
       saveState(); renderScheduleEditor(); renderPublishSummary(); closeModal('modal-add-schedule'); e.target.reset();
-      showToast('Jadwal baru berhasil ditambahkan!');
+      showToast('Jadwal baru ditambahkan & otomatis tampil di Web Publik!');
     });
 
     const sA = document.getElementById('score-input-a');
@@ -551,11 +616,27 @@ window.OLIMPIADE_DATA = (function () {
       const { sportId, matchId } = pState.editingScoreContext;
       const checked = document.querySelector('input[name="match-winner"]:checked');
       if (!checked) return;
-      pState.brackets[sportId].matches[matchId] = { scoreA: sA.value, scoreB: sB.value, winner: checked.value, mvp: document.getElementById('score-mvp').value.trim() };
-      BRACKET.sanitizeDownstream(pState.brackets[sportId]);
-      saveState(); SOUND.playWinFanfare(matchId === 'final'); if (matchId === 'final') WHEEL.launchConfetti(true);
-      renderTMWorkspace(); renderAdminBracket(); renderPublishSummary(); closeModal('modal-score');
-      showToast('Skor tersimpan! Klik tab "Publish ke Publik" untuk memperbarui web umum.');
+
+      const b = pState.brackets[sportId];
+      if (!b.matches) b.matches = {};
+      b.matches[matchId] = { scoreA: sA.value, scoreB: sB.value, winner: checked.value, mvp: document.getElementById('score-mvp').value.trim() };
+      BRACKET.sanitizeDownstream(b);
+      saveState();
+
+      if (matchId === 'final' || matchId === 'thirdPlace') {
+        SOUND.playWinFanfare(true);
+        WHEEL.launchConfetti(matchId === 'final');
+        showToast(
+          matchId === 'final'
+            ? '🏆 Skor Final disimpan! 🥇 Emas (+5pt) & 🥈 Perak (+3pt) OTOMATIS masuk ke Klasemen Fakultas & Web Publik!'
+            : '🥉 Skor Juara 3 disimpan! 🥉 Perunggu (+2pt) OTOMATIS masuk ke Klasemen Fakultas & Web Publik!'
+        );
+      } else {
+        SOUND.playWinFanfare(false);
+        showToast('Skor tersimpan & langsung sinkron ke Web Publik!');
+      }
+
+      renderTMWorkspace(); renderAdminBracket(); renderMedalsEditor(); renderPublishSummary(); closeModal('modal-score');
     });
 
     document.getElementById('btn-clear-match-score').addEventListener('click', () => {
@@ -563,7 +644,8 @@ window.OLIMPIADE_DATA = (function () {
       const { sportId, matchId } = pState.editingScoreContext;
       pState.brackets[sportId].matches[matchId] = { scoreA: '', scoreB: '', winner: null };
       BRACKET.sanitizeDownstream(pState.brackets[sportId]);
-      saveState(); renderTMWorkspace(); renderAdminBracket(); renderPublishSummary(); closeModal('modal-score'); showToast('Skor direset.');
+      saveState(); renderTMWorkspace(); renderAdminBracket(); renderMedalsEditor(); renderPublishSummary(); closeModal('modal-score');
+      showToast('Skor dihapus & medali dihitung ulang otomatis!');
     });
 
     document.getElementById('tm-sport-select').addEventListener('change', (e) => {
@@ -579,7 +661,10 @@ window.OLIMPIADE_DATA = (function () {
       const inp = e.target.closest('.tm-pool-input');
       if (!inp) return;
       const bState = getCurrentTMBracket();
-      bState.poolTeams[Number(inp.getAttribute('data-pool-idx'))] = inp.value;
+      const idx = Number(inp.getAttribute('data-pool-idx'));
+      bState.poolTeams[idx] = inp.value;
+      const autoFac = DATA.resolveTeamFacultyId(inp.value, null, pState.faculties);
+      if (autoFac) bState.poolFaculties[idx] = autoFac;
       saveState();
       const rem = getRemainingWheelItems(bState);
       if (drawingWheel) drawingWheel.setItems(rem);
@@ -588,12 +673,21 @@ window.OLIMPIADE_DATA = (function () {
       document.getElementById('btn-auto-draw-all').disabled = rem.length === 0 || pState.tmTargetSlot < 0;
     });
 
+    document.getElementById('tm-team-inputs').addEventListener('change', (e) => {
+      const sel = e.target.closest('.tm-fac-select');
+      if (!sel) return;
+      const bState = getCurrentTMBracket();
+      bState.poolFaculties[Number(sel.getAttribute('data-pool-fac-idx'))] = sel.value;
+      saveState(); renderMedalsEditor();
+      showToast('Asal fakultas tim diperbarui untuk perhitungan medali otomatis.');
+    });
+
     document.getElementById('tm-bracket-container').addEventListener('change', (e) => {
       const ctrl = e.target.closest('.bk-slot-select, .bk-slot-input');
       if (!ctrl) return;
       const sid = ctrl.getAttribute('data-sport');
       pState.brackets[sid].slots[Number(ctrl.getAttribute('data-slot'))] = ctrl.value.trim();
-      BRACKET.sanitizeDownstream(pState.brackets[sid]); saveState(); renderTMWorkspace(); renderAdminBracket();
+      BRACKET.sanitizeDownstream(pState.brackets[sid]); saveState(); renderTMWorkspace(); renderAdminBracket(); renderMedalsEditor();
     });
 
     document.getElementById('tm-bracket-container').addEventListener('input', (e) => {
@@ -612,24 +706,31 @@ window.OLIMPIADE_DATA = (function () {
       const bState = getCurrentTMBracket();
       bState.slots = ['', '', '', '', '', '']; bState.matches = DATA.createEmptyBracket().matches;
       pState.tmTargetSlot = 0; pState.tmLastPlacedSlot = -1;
-      saveState(); renderTMWorkspace(); renderAdminBracket(); showToast('Slot bagan dikosongkan. Siap undi ulang!');
+      saveState(); renderTMWorkspace(); renderAdminBracket(); renderMedalsEditor(); showToast('Slot bagan dikosongkan. Siap undi ulang!');
     });
 
     document.getElementById('btn-tm-fill-sample').addEventListener('click', () => {
-      getCurrentTMBracket().poolTeams = [...getCompetition(pState.tmSport).defaultTeams];
+      const comp = getCompetition(pState.tmSport);
+      const b = getCurrentTMBracket();
+      b.poolTeams = [...comp.defaultTeams];
+      b.poolFaculties = [...(comp.defaultFaculties || ['ft', 'feb', 'fk', 'fmipa', 'fh', 'fisip'])];
       saveState(); renderTMWorkspace(); showToast('6 tim contoh diisi.');
     });
 
     document.getElementById('btn-tm-shuffle-pool').addEventListener('click', () => {
-      const pool = getCurrentTMBracket().poolTeams;
-      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      const b = getCurrentTMBracket();
+      for (let i = b.poolTeams.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [b.poolTeams[i], b.poolTeams[j]] = [b.poolTeams[j], b.poolTeams[i]];
+        [b.poolFaculties[i], b.poolFaculties[j]] = [b.poolFaculties[j], b.poolFaculties[i]];
+      }
       saveState(); renderTMWorkspace(); showToast('Urutan tim pada roda diacak!');
     });
 
     document.getElementById('btn-tm-clear-all').addEventListener('click', () => {
       pState.brackets[pState.tmSport] = DATA.createEmptyBracket(['', '', '', '', '', '']);
       pState.tmTargetSlot = 0; pState.tmLastPlacedSlot = -1;
-      saveState(); renderTMWorkspace(); renderAdminBracket(); showToast('Daftar tim & bagan dikosongkan.');
+      saveState(); renderTMWorkspace(); renderAdminBracket(); renderMedalsEditor(); showToast('Daftar tim & bagan dikosongkan.');
     });
 
     document.getElementById('btn-tm-sound').addEventListener('click', (e) => {
@@ -647,6 +748,42 @@ window.OLIMPIADE_DATA = (function () {
       setTimeout(() => document.body.classList.remove('printing-tm'), 400);
     });
 
+    // Cloud Real-Time Sync Form
+    document.getElementById('cloud-sync-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rawUrl = document.getElementById('cloud-url-input').value.trim();
+      pState.cloudUrl = rawUrl;
+      if (rawUrl) localStorage.setItem(CLOUD_URL_OVERRIDE_KEY, rawUrl);
+      else localStorage.removeItem(CLOUD_URL_OVERRIDE_KEY);
+
+      if (rawUrl) {
+        pushToCloud(buildSharedPayload(), false);
+      } else {
+        document.getElementById('p-sync-badge').textContent = '🟢 LIVE SYNC LOKAL AKTIF';
+        document.getElementById('cloud-sync-feedback').innerHTML = '<span>URL Cloud dikosongkan. Menggunakan Live Sync lokal browser.</span>';
+      }
+    });
+
+    document.getElementById('btn-test-cloud-pull').addEventListener('click', async () => {
+      const url = document.getElementById('cloud-url-input').value.trim();
+      if (!url) { showToast('Masukkan URL Firebase RTDB terlebih dahulu.'); return; }
+      try {
+        const res = await fetch(url + '?_t=' + Date.now(), { cache: 'no-store' });
+        const json = await res.json();
+        if (json && json.brackets) {
+          pState.brackets = json.brackets;
+          if (Array.isArray(json.schedules)) pState.schedules = json.schedules;
+          if (Array.isArray(json.faculties)) pState.faculties = json.faculties;
+          saveState(); renderAll();
+          showToast('☁️ Data terbaru dari Cloud berhasil dimuat!');
+        } else {
+          showToast('Cloud masih kosong. Klik "Simpan & Push Live ke Cloud" terlebih dahulu.');
+        }
+      } catch {
+        showToast('Gagal mengambil data dari URL Cloud.');
+      }
+    });
+
     document.getElementById('btn-export-datajs').addEventListener('click', () => {
       downloadFile('data.js', generatePublishableDataJS(), 'application/javascript;charset=utf-8');
       SOUND.playWinFanfare(false);
@@ -654,10 +791,7 @@ window.OLIMPIADE_DATA = (function () {
     });
 
     document.getElementById('btn-p-export-json').addEventListener('click', () => {
-      downloadFile(`backup-panitia-olimpiade-${new Date().toISOString().slice(0, 10)}.json`,
-        JSON.stringify({ brackets: pState.brackets, schedules: pState.schedules, results: pState.results, faculties: pState.faculties }, null, 2),
-        'application/json'
-      );
+      downloadFile(`backup-panitia-olimpiade-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(buildSharedPayload(), null, 2), 'application/json');
       showToast('Backup JSON berhasil diunduh!');
     });
 
@@ -668,23 +802,23 @@ window.OLIMPIADE_DATA = (function () {
         try {
           const parsed = JSON.parse(reader.result);
           if (parsed.brackets) pState.brackets = parsed.brackets;
-          if (parsed.schedules) pState.schedules = parsed.schedules;
-          if (parsed.results) pState.results = parsed.results;
-          if (parsed.faculties) pState.faculties = parsed.faculties;
-          saveState(); renderAll(); showToast('Data JSON berhasil dimuat!');
+          if (Array.isArray(parsed.schedules)) pState.schedules = parsed.schedules;
+          if (Array.isArray(parsed.results)) pState.results = parsed.results;
+          if (Array.isArray(parsed.faculties)) pState.faculties = parsed.faculties;
+          saveState(); renderAll(); showToast('Data JSON berhasil dimuat & sinkron!');
         } catch { showToast('File JSON tidak valid.'); }
       };
       reader.readAsText(file); e.target.value = '';
     });
 
     document.getElementById('btn-p-reset-default').addEventListener('click', () => {
-      if (!confirm('Kembalikan seluruh bagan, medali, dan jadwal lokal ke isi file js/data.js saat ini?')) return;
-      localStorage.removeItem(STORAGE_KEY);
+      if (!confirm('Kembalikan seluruh bagan, medali, dan jadwal ke isi awal js/data.js?')) return;
+      localStorage.removeItem(DATA.SHARED_STORAGE_KEY);
       pState.brackets = DATA.createInitialBrackets();
       pState.schedules = JSON.parse(JSON.stringify(DATA.INITIAL_SCHEDULES));
       pState.results = JSON.parse(JSON.stringify(DATA.INITIAL_RESULTS));
-      pState.faculties = JSON.parse(JSON.stringify(DATA.INITIAL_FACULTY_MEDALS));
-      renderAll(); showToast('Data dikembalikan ke bawaan js/data.js.');
+      pState.faculties = JSON.parse(JSON.stringify(DATA.INITIAL_FACULTIES));
+      saveState(); renderAll(); showToast('Data dikembalikan ke awal.');
     });
   }
 

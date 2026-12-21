@@ -1,6 +1,9 @@
 /* ============================================================================
- * MESIN BAGAN PERTANDINGAN 6 TIM SISTEM GUGUR (KNOCK-OUT: KALAH = GUGUR)
- * Mendukung Mode Publik (Read-Only) dan Mode Panitia (Otomatis/Manual + Skor)
+ * MESIN BAGAN PERTANDINGAN 6 TIM SISTEM GUGUR + PEREBUTAN JUARA 3
+ * - Pemenang Grand Final  -> 🥇 JUARA 1 (Otomatis +1 Emas = 5 Poin)
+ * - Kalah Grand Final     -> 🥈 JUARA 2 (Otomatis +1 Perak = 3 Poin)
+ * - Pemenang Juara 3      -> 🥉 JUARA 3 (Otomatis +1 Perunggu = 2 Poin)
+ * - Kalah Penyisihan / Kalah Juara 3 -> GUGUR ❌
  * ============================================================================ */
 
 window.OLIMPIADE_BRACKET = (function () {
@@ -21,14 +24,23 @@ window.OLIMPIADE_BRACKET = (function () {
       .replace(/"/g, '&quot;');
   }
 
+  function ensureMatchesShape(state) {
+    if (!state.matches) state.matches = {};
+    ['p1', 'p2', 'sf1', 'sf2', 'final', 'thirdPlace'].forEach((k) => {
+      if (!state.matches[k]) state.matches[k] = { scoreA: '', scoreB: '', winner: null };
+    });
+    return state.matches;
+  }
+
   function computeBracketView(state) {
     const slots = (state && state.slots) || ['', '', '', '', '', ''];
-    const m = (state && state.matches) || {
+    const m = state ? ensureMatchesShape(state) : {
       p1: { scoreA: '', scoreB: '', winner: null },
       p2: { scoreA: '', scoreB: '', winner: null },
       sf1: { scoreA: '', scoreB: '', winner: null },
       sf2: { scoreA: '', scoreB: '', winner: null },
       final: { scoreA: '', scoreB: '', winner: null },
+      thirdPlace: { scoreA: '', scoreB: '', winner: null },
     };
 
     const p1A = slots[0] || '';
@@ -42,28 +54,39 @@ window.OLIMPIADE_BRACKET = (function () {
     const sf1A = p1Win;
     const sf1B = slots[4] || '';
     const sf1Win = m.sf1.winner === 'A' ? sf1A : m.sf1.winner === 'B' ? sf1B : '';
+    const sf1Lose = m.sf1.winner === 'A' ? sf1B : m.sf1.winner === 'B' ? sf1A : '';
 
     const sf2A = p2Win;
     const sf2B = slots[5] || '';
     const sf2Win = m.sf2.winner === 'A' ? sf2A : m.sf2.winner === 'B' ? sf2B : '';
+    const sf2Lose = m.sf2.winner === 'A' ? sf2B : m.sf2.winner === 'B' ? sf2A : '';
 
     const finalA = sf1Win;
     const finalB = sf2Win;
     const champion = m.final.winner === 'A' ? finalA : m.final.winner === 'B' ? finalB : '';
     const runnerUp = m.final.winner === 'A' ? finalB : m.final.winner === 'B' ? finalA : '';
 
+    const thirdA = sf1Lose;
+    const thirdB = sf2Lose;
+    const thirdWinner = m.thirdPlace.winner === 'A' ? thirdA : m.thirdPlace.winner === 'B' ? thirdB : '';
+    const fourthPlace = m.thirdPlace.winner === 'A' ? thirdB : m.thirdPlace.winner === 'B' ? thirdA : '';
+
     return {
       p1: { id: 'p1', label: 'Penyisihan 1', teamA: p1A, teamB: p1B, slotA: 0, slotB: 1, ...m.p1 },
       p2: { id: 'p2', label: 'Penyisihan 2', teamA: p2A, teamB: p2B, slotA: 2, slotB: 3, ...m.p2 },
       sf1: { id: 'sf1', label: 'Semifinal 1', teamA: sf1A, teamB: sf1B, placeholderA: 'Pemenang Penyisihan 1', slotB: 4, isByeB: true, ...m.sf1 },
       sf2: { id: 'sf2', label: 'Semifinal 2', teamA: sf2A, teamB: sf2B, placeholderA: 'Pemenang Penyisihan 2', slotB: 5, isByeB: true, ...m.sf2 },
-      final: { id: 'final', label: 'Grand Final', teamA: finalA, teamB: finalB, placeholderA: 'Pemenang Semifinal 1', placeholderB: 'Pemenang Semifinal 2', ...m.final },
+      final: { id: 'final', label: '🏆 Grand Final (Emas & Perak)', teamA: finalA, teamB: finalB, placeholderA: 'Pemenang Semifinal 1', placeholderB: 'Pemenang Semifinal 2', ...m.final },
+      thirdPlace: { id: 'thirdPlace', label: '🥉 Perebutan Juara 3 (Perunggu)', teamA: thirdA, teamB: thirdB, placeholderA: 'Kalah Semifinal 1', placeholderB: 'Kalah Semifinal 2', ...m.thirdPlace },
       champion,
       runnerUp,
+      thirdWinner,
+      fourthPlace,
     };
   }
 
   function sanitizeDownstream(state) {
+    ensureMatchesShape(state);
     const view = computeBracketView(state);
     if (!view.p1.teamA || !view.p1.teamB) state.matches.p1.winner = null;
     if (!view.p2.teamA || !view.p2.teamB) state.matches.p2.winner = null;
@@ -79,12 +102,15 @@ window.OLIMPIADE_BRACKET = (function () {
     if (!v3.final.teamA || !v3.final.teamB) {
       state.matches.final.winner = null; state.matches.final.scoreA = ''; state.matches.final.scoreB = '';
     }
+    if (!v3.thirdPlace.teamA || !v3.thirdPlace.teamB) {
+      state.matches.thirdPlace.winner = null; state.matches.thirdPlace.scoreA = ''; state.matches.thirdPlace.scoreB = '';
+    }
     return state;
   }
 
   function renderTeamRow(opts) {
     const {
-      teamName, placeholder, score, isWinner, isLoser, slotIndex, isBye,
+      teamName, placeholder, score, isWinner, isLoser, matchId, slotIndex, isBye,
       manualMode, readOnly, activeTargetSlot, poolTeams, lastPlacedSlot, sportId,
     } = opts;
 
@@ -94,7 +120,7 @@ window.OLIMPIADE_BRACKET = (function () {
 
     let rowClass = 'bk-team';
     if (isWinner) rowClass += ' is-winner';
-    if (isLoser) rowClass += ' is-eliminated';
+    if (isLoser) rowClass += matchId === 'final' ? ' is-silver-row' : matchId === 'sf1' || matchId === 'sf2' ? ' is-to-bronze' : ' is-eliminated';
     if (isBye) rowClass += ' is-bye-slot';
     if (isSlotTarget) rowClass += ' is-target-slot';
     if (isJustPlaced) rowClass += ' is-just-placed';
@@ -120,13 +146,18 @@ window.OLIMPIADE_BRACKET = (function () {
       `;
     }
 
-    const statusBadge = isWinner
-      ? '<span class="bk-status win">LOLOS</span>'
-      : isLoser
-      ? '<span class="bk-status out">GUGUR</span>'
-      : isSlotTarget
-      ? '<span class="bk-status target">TARGET</span>'
-      : '';
+    let statusBadge = '';
+    if (isWinner) {
+      if (matchId === 'final') statusBadge = '<span class="bk-status gold">🥇 EMAS</span>';
+      else if (matchId === 'thirdPlace') statusBadge = '<span class="bk-status bronze">🥉 PERUNGGU</span>';
+      else statusBadge = '<span class="bk-status win">LOLOS</span>';
+    } else if (isLoser) {
+      if (matchId === 'final') statusBadge = '<span class="bk-status silver">🥈 PERAK</span>';
+      else if (matchId === 'sf1' || matchId === 'sf2') statusBadge = '<span class="bk-status bronze-next">KE JUARA 3</span>';
+      else statusBadge = '<span class="bk-status out">GUGUR</span>';
+    } else if (isSlotTarget) {
+      statusBadge = '<span class="bk-status target">TARGET</span>';
+    }
 
     const clickAttr = !readOnly && typeof slotIndex === 'number'
       ? `data-pick-slot="${slotIndex}" title="Klik untuk memilih slot tujuan undian"`
@@ -162,8 +193,10 @@ window.OLIMPIADE_BRACKET = (function () {
         : '<span class="bk-waiting-tag">Menunggu Tim</span>';
     }
 
+    const extraCls = match.id === 'final' ? 'is-final' : match.id === 'thirdPlace' ? 'is-third' : '';
+
     return `
-      <div class="bk-match ${match.id === 'final' ? 'is-final' : ''} ${canScore ? 'can-score' : ''}" data-match-id="${match.id}">
+      <div class="bk-match ${extraCls} ${canScore ? 'can-score' : ''}" data-match-id="${match.id}">
         <div class="bk-match-head">
           <span class="bk-round-tag">${match.label}</span>
           ${rightControl}
@@ -171,11 +204,11 @@ window.OLIMPIADE_BRACKET = (function () {
         <div class="bk-match-body">
           ${renderTeamRow({
             teamName: match.teamA, placeholder: match.placeholderA || 'Slot Kosong (Undian)',
-            score: match.scoreA, isWinner: isWinA, isLoser: isWinB, slotIndex: match.slotA, isBye: false, ...options,
+            score: match.scoreA, isWinner: isWinA, isLoser: isWinB, matchId: match.id, slotIndex: match.slotA, isBye: false, ...options,
           })}
           ${renderTeamRow({
             teamName: match.teamB, placeholder: match.placeholderB || (match.isByeB ? 'Tiket BYE Semifinal' : 'Slot Kosong (Undian)'),
-            score: match.scoreB, isWinner: isWinB, isLoser: isWinA, slotIndex: match.slotB, isBye: Boolean(match.isByeB), ...options,
+            score: match.scoreB, isWinner: isWinB, isLoser: isWinA, matchId: match.id, slotIndex: match.slotB, isBye: Boolean(match.isByeB), ...options,
           })}
         </div>
       </div>
@@ -198,16 +231,16 @@ window.OLIMPIADE_BRACKET = (function () {
       <div class="bracket-wrapper">
         <div class="bracket-meta-bar">
           <div class="bracket-legend">
-            <span class="legend-chip"><i class="dot-emerald"></i> Sistem Gugur (Kalah = Gugur)</span>
-            <span class="legend-chip"><i class="dot-gold"></i> 2 Tim Undian BYE Semifinal</span>
+            <span class="legend-chip"><i class="dot-emerald"></i> Penyisihan: Kalah = Gugur</span>
+            <span class="legend-chip"><i class="dot-gold"></i> Emas (5 pt) • Perak (3 pt) • Perunggu (2 pt) Otomatis!</span>
             <span class="legend-chip"><i class="dot-coral"></i> Slot Terisi: <strong>${filledCount}/6</strong></span>
           </div>
           ${
             readOnly
-              ? '<span class="bracket-hint">🔒 Mode Tampilan Publik — skor &amp; bagan dikelola resmi oleh Panitia.</span>'
+              ? '<span class="bracket-hint">🔒 Mode Tampilan Publik — terhubung langsung dengan hasil resmi Panitia.</span>'
               : opts.compact
               ? ''
-              : '<span class="bracket-hint">Klik tombol <strong>+ Input Skor</strong> untuk meloloskan pemenang &amp; menandai tim gugur.</span>'
+              : '<span class="bracket-hint">Input skor <strong>Grand Final</strong> &amp; <strong>Juara 3</strong> → medali fakultas otomatis bertambah!</span>'
           }
         </div>
 
@@ -239,19 +272,29 @@ window.OLIMPIADE_BRACKET = (function () {
             </svg>
           </div>
           <div class="bk-col col-final">
-            <div class="bk-col-title"><span>Grand Final</span><small>Perebutan Gelar Juara</small></div>
-            <div class="bk-col-matches is-centered">
+            <div class="bk-col-title"><span>Final &amp; Juara 3</span><small>Penentuan Medali</small></div>
+            <div class="bk-col-matches">
               <div class="bk-node node-final">${renderMatchCard(view.final, options)}</div>
+              <div class="bk-node node-third">${renderMatchCard(view.thirdPlace, options)}</div>
             </div>
           </div>
           <div class="bk-col col-champion">
-            <div class="bk-col-title"><span>Sang Juara</span><small>Champion Olimpiade</small></div>
+            <div class="bk-col-title"><span>Podium Medali</span><small>Otomatis ke Klasemen</small></div>
             <div class="bk-col-matches is-centered">
               <div class="bk-champion-card ${view.champion ? 'has-champion' : ''}">
                 <div class="champ-trophy" aria-hidden="true">🏆</div>
-                <span class="champ-label">JUARA 1</span>
+                <span class="champ-label">🥇 JUARA 1 (+5 PT)</span>
                 <strong class="champ-name">${view.champion ? escapeHtml(view.champion) : 'Menunggu Final'}</strong>
-                ${view.runnerUp ? `<div class="champ-runnerup">🥈 Runner-Up: ${escapeHtml(view.runnerUp)}</div>` : '<div class="champ-sub">Sistem Gugur 6 Tim</div>'}
+                <div class="champ-medal-stack">
+                  <div class="champ-medal-row silver">
+                    <span>🥈 Perak (+3 pt)</span>
+                    <b>${view.runnerUp ? escapeHtml(view.runnerUp) : '—'}</b>
+                  </div>
+                  <div class="champ-medal-row bronze">
+                    <span>🥉 Perunggu (+2 pt)</span>
+                    <b>${view.thirdWinner ? escapeHtml(view.thirdWinner) : '—'}</b>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

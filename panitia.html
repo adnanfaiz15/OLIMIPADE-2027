@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PANEL PANITIA — OLIMPIADE 2027 (Drawing TM, Input Skor &amp; Medali)</title>
+  <title>PANEL PANITIA — OLIMPIADE 2027 (Drawing TM, Input Skor, Auto Medali &amp; Live Sync)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -17,7 +17,7 @@
       <span class="eyebrow-pill">🔐 AKSES KHUSUS PANITIA PELAKSANA</span>
       <h1>Portal Panitia OLIMPIADE 2027</h1>
       <p>
-        Masukkan <strong>PIN Panitia</strong> untuk mengakses Studio Drawing TM (6 Tim), Input Skor Bagan, Kelola Medali Fakultas, dan Publish ke Publik.
+        Masukkan <strong>PIN Panitia</strong> untuk mengakses Studio Drawing TM (6 Tim), Input Skor Bagan (+ Otomatis Medali Emas 5pt / Perak 3pt / Perunggu 2pt), dan Live Sync Publik.
       </p>
 
       <form id="pin-login-form" class="styled-form">
@@ -25,7 +25,7 @@
           <label for="pin-input">PIN Panitia</label>
           <input type="password" id="pin-input" placeholder="Masukkan PIN Panitia..." autocomplete="off" required />
         </div>
-        <div class="pin-error hidden" id="pin-error">PIN salah! Silakan periksa kembali PIN di js/data.js.</div>
+        <div class="pin-error hidden" id="pin-error">PIN salah! Periksa kembali PIN di js/data.js.</div>
         <button type="submit" class="btn-coral btn-lg" style="width:100%">Masuk Panel Panitia</button>
       </form>
 
@@ -35,7 +35,7 @@
     </div>
   </div>
 
-  <!-- ================= SHELL UTAMA PANITIA (MUNCUL SETELAH LOGIN) ================= -->
+  <!-- ================= SHELL UTAMA PANITIA ================= -->
   <div id="panitia-app" class="hidden">
     <header class="navbar navbar-panitia">
       <div class="nav-container">
@@ -43,7 +43,7 @@
           <span class="nav-logo" id="p-nav-logo"></span>
           <span class="nav-brand-text">
             <strong>PANEL PANITIA</strong>
-            <small>OLIMPIADE 2027 • ADMIN</small>
+            <small id="p-sync-badge">🟢 LIVE SYNC AKTIF</small>
           </span>
         </a>
 
@@ -52,7 +52,7 @@
           <button type="button" class="nav-link" data-pview="skor">📝 Input Skor Bagan</button>
           <button type="button" class="nav-link" data-pview="medali">🥇 Medali Fakultas</button>
           <button type="button" class="nav-link" data-pview="jadwal">📅 Kelola Jadwal</button>
-          <button type="button" class="nav-link nav-link-tm" data-pview="publish">🚀 Publish ke Publik</button>
+          <button type="button" class="nav-link nav-link-tm" data-pview="publish">☁️ Live Sync &amp; Publish</button>
         </nav>
 
         <div class="nav-actions">
@@ -66,14 +66,14 @@
     </header>
 
     <main class="views-stage">
-      <!-- ========== TAB 1: STUDIO DRAWING TM (RODA LINGKARAN 6 TIM) ========== -->
+      <!-- ========== TAB 1: STUDIO DRAWING TM ========== -->
       <section id="pview-tm" class="app-view section tm-section active" data-pview-id="tm">
         <div class="container tm-container">
           <div class="section-banner banner-tm">
             <span class="section-kicker">✦ STUDIO TECHNICAL MEETING PANITIA ✦</span>
             <h2 class="section-title">Pengundian Lingkaran 6 Tim &amp; Bagan Live</h2>
             <p class="section-desc">
-              Putar <strong>Roda Lingkaran 6 Tim</strong> untuk mengisi bagan otomatis atau gunakan <strong>Mode Manual</strong>. Tekan <strong>Layar Penuh TM</strong> untuk presentasi di proyektor!
+              Pilih <strong>asal fakultas</strong> tiap tim di bawah ini agar medali <strong>Emas (5 pt)</strong>, <strong>Perak (3 pt)</strong>, &amp; <strong>Perunggu (2 pt)</strong> otomatis masuk ke fakultasnya saat Final &amp; Juara 3 selesai!
             </p>
           </div>
 
@@ -84,12 +84,8 @@
             </div>
 
             <div class="tm-mode-toggle" role="group">
-              <button type="button" class="mode-btn active" data-tm-mode="auto" id="btn-tm-mode-auto">
-                🎡 Otomatis (Roda Lingkaran)
-              </button>
-              <button type="button" class="mode-btn" data-tm-mode="manual" id="btn-tm-mode-manual">
-                ✏️ Isi Manual Bagan
-              </button>
+              <button type="button" class="mode-btn active" data-tm-mode="auto" id="btn-tm-mode-auto">🎡 Otomatis (Roda Lingkaran)</button>
+              <button type="button" class="mode-btn" data-tm-mode="manual" id="btn-tm-mode-manual">✏️ Isi Manual Bagan</button>
             </div>
 
             <div class="tm-utility-btns">
@@ -104,8 +100,8 @@
               <div class="tm-panel-card">
                 <div class="tm-panel-head">
                   <div>
-                    <h3>1. Daftar 6 Tim Peserta (Kontingen)</h3>
-                    <small id="tm-sport-meta-label">Masukkan 6 nama tim sebelum memutar roda</small>
+                    <h3>1. Daftar 6 Tim &amp; Asal Fakultas</h3>
+                    <small id="tm-sport-meta-label">Masukkan 6 tim + pilih fakultasnya</small>
                   </div>
                   <div class="tm-mini-actions">
                     <button type="button" class="btn-tiny" id="btn-tm-fill-sample">Isi Contoh</button>
@@ -113,7 +109,7 @@
                     <button type="button" class="btn-tiny danger" id="btn-tm-clear-all">Reset Semua</button>
                   </div>
                 </div>
-                <div class="tm-team-inputs" id="tm-team-inputs"></div>
+                <div class="tm-team-inputs tm-team-inputs-fac" id="tm-team-inputs"></div>
               </div>
 
               <div class="tm-panel-card tm-wheel-card">
@@ -140,9 +136,7 @@
                 </div>
 
                 <div class="wheel-controls">
-                  <button type="button" class="btn-coral btn-spin-main" id="btn-spin-wheel">
-                    🎡 PUTAR RODA UNDIAN
-                  </button>
+                  <button type="button" class="btn-coral btn-spin-main" id="btn-spin-wheel">🎡 PUTAR RODA UNDIAN</button>
                   <div class="wheel-secondary-row">
                     <button type="button" class="btn-gold-sm" id="btn-auto-draw-all">⚡ Undi Otomatis Semua Sisa</button>
                     <button type="button" class="btn-outline-light-sm" id="btn-reset-slots-only">↺ Ulangi Undian Bagan</button>
@@ -155,14 +149,14 @@
               <div class="tm-panel-card tm-bracket-panel">
                 <div class="tm-panel-head">
                   <div>
-                    <h3 id="tm-bracket-heading">3. Bagan Sistem Gugur 6 Tim (Live)</h3>
+                    <h3 id="tm-bracket-heading">3. Bagan Sistem Gugur 6 Tim + Juara 3 (Live)</h3>
                     <small id="tm-bracket-mode-hint">Klik slot kosong untuk memilih target undian.</small>
                   </div>
                 </div>
                 <div id="tm-bracket-container"></div>
                 <div class="tm-knockout-explainer">
-                  <strong>ℹ️ Sistem Gugur 6 Tim:</strong>
-                  <span>Slot 1–4 bermain di <b>Penyisihan</b>, Slot 5 &amp; 6 mendapat <b>★ Tiket BYE Semifinal</b>. Kalah = langsung <b>GUGUR</b>!</span>
+                  <strong>🏆 Otomatisasi Medali:</strong>
+                  <span>Menang Final = <b>🥇 Emas (+5 pt)</b> • Kalah Final = <b>🥈 Perak (+3 pt)</b> • Menang Perebutan Juara 3 = <b>🥉 Perunggu (+2 pt)</b>. Otomatis masuk ke Klasemen Fakultas &amp; langsung tampil di Web Publik!</span>
                 </div>
               </div>
             </div>
@@ -170,120 +164,119 @@
         </div>
       </section>
 
-      <!-- ========== TAB 2: INPUT SKOR & BAGAN 7 CABOR ========== -->
+      <!-- ========== TAB 2: INPUT SKOR BAGAN ========== -->
       <section id="pview-skor" class="app-view section bracket-section" data-pview-id="skor">
         <div class="container">
           <div class="section-banner">
             <span class="section-kicker">PANEL INPUT SKOR RESMI</span>
-            <h2 class="section-title">Input Skor &amp; Progres Bagan 7 Cabang</h2>
+            <h2 class="section-title">Input Skor &amp; Medali Otomatis 7 Cabang</h2>
             <p class="section-desc">
-              Pilih cabang lomba, lalu klik <strong>+ Input Skor</strong> pada kartu pertandingan. Pemenang langsung melaju dan tim lawan otomatis ditandai <strong>GUGUR</strong>.
+              Coba input skor <strong>Grand Final</strong> &amp; <strong>Perebutan Juara 3</strong> (contohnya pada cabang <strong>Futsal</strong>) — medali Emas (5pt), Perak (3pt), &amp; Perunggu (2pt) otomatis langsung bertambah di Klasemen Fakultas dan Web Publik!
             </p>
           </div>
 
           <div class="bracket-toolbar">
             <div class="sport-tabs" id="admin-bracket-tabs"></div>
-            <button type="button" class="btn-coral btn-sm" data-pview="publish">🚀 Publish Perubahan ke Publik →</button>
+            <a href="index.html#klasemen" target="_blank" class="btn-coral btn-sm">👁️ Cek Klasemen Publik →</a>
           </div>
 
           <div class="bracket-stage-card" id="admin-bracket-container"></div>
         </div>
       </section>
 
-      <!-- ========== TAB 3: KELOLA PEROLEHAN MEDALI FAKULTAS ========== -->
+      <!-- ========== TAB 3: KELOLA MEDALI FAKULTAS ========== -->
       <section id="pview-medali" class="app-view section medals-section" data-pview-id="medali">
         <div class="container">
           <div class="section-banner">
-            <span class="section-kicker">EDITOR KLASEMEN FAKULTAS</span>
-            <h2 class="section-title">Kelola Perolehan Medali Fakultas</h2>
+            <span class="section-kicker">KLASEMEN OTOMATIS + PENYESUAIAN PANITIA</span>
+            <h2 class="section-title">Medali Fakultas (Emas 5pt • Perak 3pt • Perunggu 2pt)</h2>
             <p class="section-desc">
-              Tambah atau kurangi medali <strong>Emas</strong>, <strong>Perak</strong>, dan <strong>Perunggu</strong> setiap fakultas dengan satu klik. Peringkat &amp; poin dihitung otomatis!
+              Medali dari <strong>Final &amp; Juara 3</strong> pada 7 bagan dihitung <strong>OTOMATIS</strong>. Panitia juga bisa menambah/mengedit nama fakultas atau memberi medali bonus manual di bawah ini.
             </p>
           </div>
 
           <div class="admin-toolbar-row">
             <button type="button" class="btn-emerald-sm" id="btn-add-faculty">+ Tambah Fakultas Baru</button>
-            <button type="button" class="btn-coral btn-sm" data-pview="publish">🚀 Publish Medali ke Publik →</button>
+            <button type="button" class="btn-coral btn-sm" data-pview="publish">☁️ Pengaturan Live Sync &amp; Publish →</button>
           </div>
 
           <div class="admin-medals-grid" id="admin-medals-grid"></div>
         </div>
       </section>
 
-      <!-- ========== TAB 4: KELOLA JADWAL PERTANDINGAN ========== -->
+      <!-- ========== TAB 4: KELOLA JADWAL ========== -->
       <section id="pview-jadwal" class="app-view section schedule-section" data-pview-id="jadwal">
         <div class="container">
           <div class="section-banner">
             <span class="section-kicker">EDITOR JADWAL ARENA</span>
             <h2 class="section-title">Kelola Jadwal &amp; Status Pertandingan</h2>
-            <p class="section-desc">
-              Tambahkan pertandingan baru, ubah status menjadi <strong>Berlangsung</strong> / <strong>Selesai</strong>, atau hapus jadwal lama.
-            </p>
+            <p class="section-desc">Tambahkan jadwal baru, ubah status menjadi <strong>Berlangsung</strong> / <strong>Selesai</strong>, atau hapus jadwal. Perubahan langsung sinkron ke Web Publik!</p>
           </div>
 
           <div class="admin-toolbar-row">
             <button type="button" class="btn-coral" id="btn-p-open-add-sch">+ Tambah Jadwal Baru</button>
-            <select id="p-sch-filter" class="styled-select">
-              <option value="all">Semua Cabang Lomba (7)</option>
-            </select>
+            <select id="p-sch-filter" class="styled-select"><option value="all">Semua Cabang Lomba (7)</option></select>
           </div>
 
           <div class="schedule-list" id="p-schedule-list"></div>
         </div>
       </section>
 
-      <!-- ========== TAB 5: PUBLISH KE PUBLIK (1-KLIK UNDUH data.js) ========== -->
+      <!-- ========== TAB 5: CLOUD REAL-TIME LIVE SYNC & PUBLISH ========== -->
       <section id="pview-publish" class="app-view section publish-section" data-pview-id="publish">
         <div class="container">
           <div class="section-banner">
-            <span class="section-kicker">SINKRONISASI KE WEBSITE PUBLIK</span>
-            <h2 class="section-title">Publish Hasil Panitia ke Publik (GitHub Pages)</h2>
+            <span class="section-kicker">SINKRONISASI OTOMATIS PUBLIK ↔ PANITIA</span>
+            <h2 class="section-title">Live Sync Real-Time (Semua HP) &amp; Publish GitHub</h2>
             <p class="section-desc">
-              Semua hasil undian TM, skor bagan, medali fakultas, dan jadwal yang Anda ubah di panel ini bisa langsung diekspor menjadi <strong>1 file <code>data.js</code></strong> siap upload!
+              Di perangkat/browser yang sama, edit di Panitia <strong>sudah langsung otomatis berubah di Web Publik</strong>! Agar juga langsung berubah otomatis di <strong>HP semua penonton</strong> tanpa perlu GitHub Push setiap laga, hubungkan URL gratis Firebase Realtime Database di bawah ini.
             </p>
           </div>
 
           <div class="publish-grid">
+            <!-- Kartu 1: Cloud Real-Time Sync (Otomatis ke Semua HP!) -->
             <div class="parchment-card publish-main-card">
-              <h3>🚀 Cara Publikasi dalam 3 Langkah (Tanpa Coding!)</h3>
-              <ol class="publish-steps-list">
-                <li>
-                  <strong>Klik tombol "Unduh data.js Terbaru"</strong> di bawah ini — browser akan mengunduh file bernama <code>data.js</code>.
-                </li>
-                <li>
-                  <strong>Salin &amp; Timpa (Replace)</strong> file <code>data.js</code> tersebut ke dalam folder:
-                  <code>D:\Faizz\Projectt\OLIMIPADE-2027\js\data.js</code>
-                </li>
-                <li>
-                  Buka <strong>GitHub Desktop</strong> → ketik Summary (misal: <code>Update skor &amp; medali hari 1</code>) → klik <strong>Commit to main</strong> → klik <strong>Push origin</strong>. Dalam ±1 menit, <strong>seluruh penonton di HP</strong> langsung melihat data terbaru di link publik!
-                </li>
-              </ol>
+              <h3>☁️ Opsi 1 (Terbaik): Auto-Sync Real-Time ke Semua HP via Firebase Gratis</h3>
+              <p style="font-size:0.88rem;color:var(--ink-700)">
+                Cukup setting <strong>1 kali saja</strong> (gratis di <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> → Create Project → Realtime Database → Start in test mode → salin URL-nya lalu tambahkan <code>/liveState.json</code> di belakangnya).
+              </p>
 
-              <div class="publish-cta-box">
-                <button type="button" class="btn-coral btn-lg" id="btn-export-datajs">
-                  💾 Unduh data.js Terbaru (Siap Publish ke Publik)
-                </button>
-              </div>
+              <form id="cloud-sync-form" class="styled-form" style="margin-top:12px">
+                <div class="form-group">
+                  <label for="cloud-url-input">URL Firebase Realtime Database (diakhiri /liveState.json)</label>
+                  <input type="url" id="cloud-url-input" placeholder="https://olimpiade-2027-default-rtdb.asia-southeast1.firebasedatabase.app/liveState.json" />
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap">
+                  <button type="submit" class="btn-coral">☁️ Simpan &amp; Push Live ke Cloud Sekarang</button>
+                  <button type="button" class="btn-emerald-sm" id="btn-test-cloud-pull">🔄 Tarik Data dari Cloud</button>
+                </div>
+              </form>
+              <div id="cloud-sync-feedback" class="cloud-feedback-box"></div>
+
+              <hr class="soft-divider" />
+              <h3>💾 Opsi 2: Unduh <code>data.js</code> (Simpan Permanen ke GitHub Pages)</h3>
+              <p style="font-size:0.86rem;color:var(--ink-700)">
+                Unduh file <code>data.js</code> (sudah menyertakan URL Cloud di atas, seluruh bagan, medali &amp; jadwal terbaru) → timpa ke <code>D:\Faizz\Projectt\OLIMIPADE-2027\js\data.js</code> → Commit &amp; Push di GitHub Desktop!
+              </p>
+              <button type="button" class="btn-emerald-sm" id="btn-export-datajs" style="margin-top:6px">
+                💾 Unduh data.js Terbaru (Siap Timpa &amp; Push)
+              </button>
             </div>
 
+            <!-- Kartu 2: Ringkasan & Backup -->
             <div class="parchment-card publish-side-card">
-              <h3>📊 Ringkasan Data Panitia Saat Ini</h3>
+              <h3>📊 Ringkasan Data Live Saat Ini</h3>
               <div class="publish-stats" id="publish-stats"></div>
 
               <hr class="soft-divider" />
               <h4>Cadangan &amp; Pemulihan Data (JSON)</h4>
-              <p style="font-size:0.84rem;color:var(--ink-700);margin-top:4px">
-                Simpan cadangan file JSON untuk memindahkan data antar-laptop panitia atau kembalikan ke kondisi bawaan.
-              </p>
               <div class="publish-backup-btns">
                 <button type="button" class="btn-emerald-sm" id="btn-p-export-json">💾 Backup JSON</button>
                 <label class="btn-emerald-sm upload-label" style="cursor:pointer">
                   📂 Muat JSON
                   <input type="file" id="input-p-import-json" accept="application/json" hidden />
                 </label>
-                <button type="button" class="btn-tiny danger" id="btn-p-reset-default" style="padding:9px 14px">
-                  ↺ Reset ke Data Awal
-                </button>
+                <button type="button" class="btn-tiny danger" id="btn-p-reset-default" style="padding:9px 14px">↺ Reset ke Data Awal</button>
               </div>
             </div>
           </div>
@@ -304,6 +297,7 @@
       </div>
       <div class="modal-body">
         <form id="score-form" class="styled-form">
+          <div class="score-impact-note" id="score-impact-note"></div>
           <div class="score-versus-grid">
             <div class="score-side">
               <span class="score-team-label" id="score-team-a-name">Tim A</span>
@@ -317,16 +311,10 @@
           </div>
 
           <div class="form-group">
-            <label>Pilih Tim Pemenang (Tim Lawan Otomatis GUGUR ❌)</label>
+            <label>Pilih Tim Pemenang:</label>
             <div class="winner-radio-group">
-              <label class="winner-choice">
-                <input type="radio" name="match-winner" value="A" required />
-                <span id="winner-label-a">Tim A Menang</span>
-              </label>
-              <label class="winner-choice">
-                <input type="radio" name="match-winner" value="B" required />
-                <span id="winner-label-b">Tim B Menang</span>
-              </label>
+              <label class="winner-choice"><input type="radio" name="match-winner" value="A" required /><span id="winner-label-a">Tim A Menang</span></label>
+              <label class="winner-choice"><input type="radio" name="match-winner" value="B" required /><span id="winner-label-b">Tim B Menang</span></label>
             </div>
           </div>
 
@@ -337,7 +325,7 @@
 
           <div class="form-submit-row between">
             <button type="button" class="btn-tiny danger" id="btn-clear-match-score">Hapus Skor</button>
-            <button type="submit" class="btn-coral">Simpan &amp; Loloskan Pemenang</button>
+            <button type="submit" class="btn-coral">Simpan &amp; Update Otomatis</button>
           </div>
         </form>
       </div>
@@ -356,54 +344,30 @@
       </div>
       <div class="modal-body">
         <form id="add-schedule-form" class="styled-form">
-          <div class="form-group">
-            <label for="sch-sport">Cabang Lomba</label>
-            <select id="sch-sport" required></select>
-          </div>
+          <div class="form-group"><label for="sch-sport">Cabang Lomba</label><select id="sch-sport" required></select></div>
           <div class="form-row-2">
             <div class="form-group">
               <label for="sch-round">Babak</label>
               <select id="sch-round">
-                <option>Penyisihan 1</option>
-                <option>Penyisihan 2</option>
-                <option>Semifinal 1</option>
-                <option>Semifinal 2</option>
-                <option>Grand Final</option>
+                <option>Penyisihan 1</option><option>Penyisihan 2</option>
+                <option>Semifinal 1</option><option>Semifinal 2</option>
+                <option>Perebutan Juara 3</option><option>Grand Final</option>
               </select>
             </div>
             <div class="form-group">
               <label for="sch-status">Status</label>
-              <select id="sch-status">
-                <option>Akan Datang</option>
-                <option>Berlangsung</option>
-                <option>Selesai</option>
-              </select>
+              <select id="sch-status"><option>Akan Datang</option><option>Berlangsung</option><option>Selesai</option></select>
             </div>
           </div>
           <div class="form-row-2">
-            <div class="form-group">
-              <label for="sch-day">Hari / Tanggal</label>
-              <input type="text" id="sch-day" value="Hari 2 • Selasa, 16 Feb 2027" required />
-            </div>
-            <div class="form-group">
-              <label for="sch-time">Jam</label>
-              <input type="text" id="sch-time" value="16:00 WIB" required />
-            </div>
+            <div class="form-group"><label for="sch-day">Hari / Tanggal</label><input type="text" id="sch-day" value="Hari 2 • Selasa, 16 Feb 2027" required /></div>
+            <div class="form-group"><label for="sch-time">Jam</label><input type="text" id="sch-time" value="16:00 WIB" required /></div>
           </div>
           <div class="form-row-2">
-            <div class="form-group">
-              <label for="sch-team-a">Tim A</label>
-              <input type="text" id="sch-team-a" placeholder="Nama Tim A" required />
-            </div>
-            <div class="form-group">
-              <label for="sch-team-b">Tim B</label>
-              <input type="text" id="sch-team-b" placeholder="Nama Tim B" required />
-            </div>
+            <div class="form-group"><label for="sch-team-a">Tim A</label><input type="text" id="sch-team-a" placeholder="Nama Tim A" required /></div>
+            <div class="form-group"><label for="sch-team-b">Tim B</label><input type="text" id="sch-team-b" placeholder="Nama Tim B" required /></div>
           </div>
-          <div class="form-group">
-            <label for="sch-venue">Lokasi / Lapangan</label>
-            <input type="text" id="sch-venue" placeholder="GOR Utama Lap. A" required />
-          </div>
+          <div class="form-group"><label for="sch-venue">Lokasi / Lapangan</label><input type="text" id="sch-venue" placeholder="GOR Utama Lap. A" required /></div>
           <button type="submit" class="btn-coral">Simpan ke Jadwal</button>
         </form>
       </div>

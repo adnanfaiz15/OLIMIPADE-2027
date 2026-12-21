@@ -1,19 +1,31 @@
 /* ============================================================================
- * KONFIGURASI PUSAT PORTAL OLIMPIADE 2027 (PUBLIK & PANITIA)
+ * KONFIGURASI PUSAT PORTAL OLIMPIADE 2027 (PUBLIK & PANITIA — LIVE SYNC)
  * ----------------------------------------------------------------------------
- * Panitia cukup mengedit file ini (atau klik "Unduh data.js" di panitia.html
- * lalu timpa file ini) untuk memperbarui:
- * - Nama Event, Tema, Tanggal Hitung Mundur, & PIN Login Panitia
- * - Maskot (bisa pakai SVG bawaan ATAU gambar PNG/JPG milik panitia sendiri!)
- * - Klasemen Perolehan Medali Fakultas
- * - 7 Cabang Lomba, Guidebook, Peraturan, Jadwal, Hasil, & Bagan 6 Tim
+ * - Bobot Poin Medali: Emas = 5 poin, Perak = 3 poin, Perunggu = 2 poin
+ * - Medali Emas (Juara 1 Final), Perak (Runner-Up Final), & Perunggu (Juara 3)
+ *   OTOMATIS ditambahkan ke Klasemen Fakultas begitu skor diinput Panitia!
+ * - Sinkronisasi otomatis:
+ *   1) Instan antar-tab di browser yang sama (localStorage + storage event)
+ *   2) Real-time lintas semua HP/perangkat jika cloudSyncUrl (Firebase RTDB) diisi!
  * ============================================================================ */
 
 window.OLIMPIADE_DATA = (function () {
   const ADMIN_CONFIG = {
     pin: 'OLIMPIADE2027',
+    // OPSIONAL (GRATIS): Isi URL Firebase Realtime Database agar edit di laptop
+    // Panitia LANGSUNG berubah otomatis di HP semua penonton dalam 1 detik!
+    // Contoh: 'https://olimpiade-2027-default-rtdb.asia-southeast1.firebasedatabase.app/liveState.json'
+    cloudSyncUrl: '',
     hint: 'Hubungi Koordinator IT / Acara untuk PIN Panitia',
   };
+
+  const MEDAL_POINTS = {
+    gold: 5,
+    silver: 3,
+    bronze: 2,
+  };
+
+  const SHARED_STORAGE_KEY = 'olimpiade_2027_live_shared_state_v3';
 
   const EVENT_INFO = {
     name: 'OLIMPIADE 2027',
@@ -21,7 +33,7 @@ window.OLIMPIADE_DATA = (function () {
     edition: 'Edisi Ke-XVII',
     themeTitle: 'Menaklukkan Cakrawala Kemenangan',
     themeSubtitle:
-      'Pesta kompetisi 7 cabang olahraga dan e-sports antar-fakultas yang menyatukan sportivitas, strategi, dan kebanggaan kontingen dalam format sistem gugur 6 tim.',
+      'Pesta kompetisi 7 cabang olahraga dan e-sports antar-fakultas yang menyatukan sportivitas, strategi, dan kebanggaan kontingen dalam sistem gugur 6 tim + perebutan Juara 3.',
 
     eventStartDate: '2027-02-15T08:00:00+07:00',
     registrationCloseDate: '2027-02-05T23:59:59+07:00',
@@ -39,7 +51,7 @@ window.OLIMPIADE_DATA = (function () {
       lead: 'Lebih dari sekadar turnamen — Olimpiade adalah panggung kehormatan antar-fakultas tempat kerja keras, strategi, dan solidaritas diuji.',
       paragraphs: [
         'Olimpiade merupakan ajang kompetisi olahraga dan e-sports tahunan yang mempertemukan kontingen fakultas terbaik dalam semangat sportivitas tinggi. Terinspirasi dari tradisi Olimpiade dunia, event ini menggabungkan panasnya arena fisik dan ketegangan panggung digital.',
-        'Sebanyak 7 cabang lomba bergengsi — Basket Putra, Basket Putri, Futsal, Voli, Badminton, PES, dan Mobile Legends — dipertandingkan dalam sistem gugur 6 tim (Knock-Out). Setiap medali yang diraih akan diakumulasi ke dalam Klasemen Perolehan Medali Fakultas untuk memperebutkan gelar Juara Umum!',
+        'Sebanyak 7 cabang lomba bergengsi — Basket Putra, Basket Putri, Futsal, Voli, Badminton, PES, dan Mobile Legends — dipertandingkan dalam sistem gugur 6 tim lengkap dengan laga Perebutan Juara 3. Setiap medali Emas (5 poin), Perak (3 poin), dan Perunggu (2 poin) otomatis diakumulasi ke Klasemen Medali Fakultas!',
       ],
       pillars: [
         {
@@ -96,17 +108,18 @@ window.OLIMPIADE_DATA = (function () {
     },
   };
 
-  const INITIAL_FACULTY_MEDALS = [
+  // Daftar 6 Fakultas (manualGold/Silver/Bronze = tambahan manual opsional di luar 7 bagan otomatis)
+  const INITIAL_FACULTIES = [
     {
       id: 'ft',
       code: 'FT',
       name: 'Fakultas Teknik',
       motto: 'Solid, Tangguh, Tak Terbendung',
       color: '#1E5B88',
-      gold: 3,
-      silver: 1,
-      bronze: 2,
-      highlights: ['Emas Basket Putra', 'Emas Futsal', 'Emas Mobile Legends'],
+      manualGold: 0,
+      manualSilver: 0,
+      manualBronze: 0,
+      manualNotes: [],
     },
     {
       id: 'feb',
@@ -114,10 +127,10 @@ window.OLIMPIADE_DATA = (function () {
       name: 'Fakultas Ekonomi & Bisnis',
       motto: 'Cerdas Strategi, Unggul Eksekusi',
       color: '#C03B3B',
-      gold: 2,
-      silver: 2,
-      bronze: 1,
-      highlights: ['Emas Basket Putri', 'Emas PES (eFootball)'],
+      manualGold: 0,
+      manualSilver: 0,
+      manualBronze: 0,
+      manualNotes: [],
     },
     {
       id: 'fk',
@@ -125,10 +138,10 @@ window.OLIMPIADE_DATA = (function () {
       name: 'Fakultas Kedokteran',
       motto: 'Presisi, Fokus, Juara',
       color: '#1D6B4A',
-      gold: 1,
-      silver: 2,
-      bronze: 2,
-      highlights: ['Emas Badminton', 'Perak Basket Putri'],
+      manualGold: 0,
+      manualSilver: 0,
+      manualBronze: 0,
+      manualNotes: [],
     },
     {
       id: 'fmipa',
@@ -136,10 +149,10 @@ window.OLIMPIADE_DATA = (function () {
       name: 'Fakultas MIPA',
       motto: 'Akurasi Tanpa Batas',
       color: '#7B3FA0',
-      gold: 1,
-      silver: 1,
-      bronze: 1,
-      highlights: ['Emas Voli', 'Perak Mobile Legends'],
+      manualGold: 0,
+      manualSilver: 0,
+      manualBronze: 0,
+      manualNotes: [],
     },
     {
       id: 'fh',
@@ -147,10 +160,10 @@ window.OLIMPIADE_DATA = (function () {
       name: 'Fakultas Hukum',
       motto: 'Tegas, Sportif, Bermartabat',
       color: '#B85D19',
-      gold: 0,
-      silver: 1,
-      bronze: 2,
-      highlights: ['Perak Futsal', 'Perunggu Voli'],
+      manualGold: 0,
+      manualSilver: 0,
+      manualBronze: 0,
+      manualNotes: [],
     },
     {
       id: 'fisip',
@@ -158,10 +171,10 @@ window.OLIMPIADE_DATA = (function () {
       name: 'Fakultas Ilmu Sosial & Politik',
       motto: 'Kreatif, Kompak, Membara',
       color: '#237A75',
-      gold: 0,
-      silver: 0,
-      bronze: 2,
-      highlights: ['Perunggu Basket Putra', 'Perunggu PES'],
+      manualGold: 0,
+      manualSilver: 0,
+      manualBronze: 0,
+      manualNotes: [],
     },
   ];
 
@@ -174,24 +187,24 @@ window.OLIMPIADE_DATA = (function () {
       cardTheme: 'crimson',
       suit: '♥',
       iconType: 'basketball',
-      format: '6 Tim • Sistem Gugur',
+      format: '6 Tim • Gugur + Juara 3',
       rosterSize: '5 Inti + 7 Cadangan',
       venue: 'GOR Utama — Lapangan Basket A',
       registrationFee: 'Rp 250.000 / Tim',
-      prizePool: 'Trofi + Medali + Sertifikat + Rp 2.500.000',
+      prizePool: 'Trofi + Medali Emas/Perak/Perunggu + Rp 2.500.000',
       cpName: 'Raka Pratama',
       cpPhone: '0812-1111-2201',
       tagline: 'Kecepatan transisi, tembakan tiga angka, dan dominasi papan pantul!',
       guidebook: {
         overview:
-          'Kompetisi Bola Basket Putra 5-on-5 antar-fakultas mengacu pada regulasi resmi PERBASI/FIBA dengan penyesuaian durasi turnamen. Enam kontingen fakultas bertarung dalam format sistem gugur langsung.',
+          'Kompetisi Bola Basket Putra 5-on-5 antar-fakultas mengacu pada regulasi resmi PERBASI/FIBA dengan penyesuaian durasi turnamen. Enam kontingen fakultas bertarung dalam format sistem gugur + perebutan Juara 3.',
         requirements: [
           'Setiap tim terdiri dari minimal 8 dan maksimal 12 pemain putra aktif dari fakultas yang sama + 1 ofisial.',
           'Seluruh pemain wajib membawa KTM/Kartu Identitas asli saat verifikasi Technical Meeting.',
           'Wajib memakai jersey seragam bernomor dada & punggung jelas (disarankan terang & gelap).',
         ],
         system:
-          'Format 6 Tim Knock-Out: 4 tim bermain pada Babak Penyisihan (2 laga), sementara 2 tim hasil undian lingkaran memperoleh BYE langsung ke Semifinal. Kalah = langsung gugur.',
+          'Format 6 Tim Knock-Out: 4 tim di Penyisihan (kalah gugur), 2 tim undian mendapat BYE Semifinal. Pemenang Semifinal ke Final (Emas & Perak); tim kalah Semifinal tanding Perebutan Juara 3 (Perunggu).',
         duration: '4 Quarter × 10 menit waktu kotor (2 menit akhir Quarter 4 waktu bersih).',
         equipment: 'Sepatu basket non-marking, jersey bernomor punggung, kaos kaki seragam.',
       },
@@ -204,6 +217,7 @@ window.OLIMPIADE_DATA = (function () {
         'Keterlambatan melebihi 15 menit dari jadwal tanding dinyatakan kalah Walk-Out (20–0).',
       ],
       defaultTeams: ['FT Garuda', 'FEB Thunder', 'FK Medics', 'FMIPA Orbit', 'FH Justice', 'FISIP United'],
+      defaultFaculties: ['ft', 'feb', 'fk', 'fmipa', 'fh', 'fisip'],
     },
     {
       id: 'basket-putri',
@@ -213,11 +227,11 @@ window.OLIMPIADE_DATA = (function () {
       cardTheme: 'crimson',
       suit: '♦',
       iconType: 'basketball-women',
-      format: '6 Tim • Sistem Gugur',
+      format: '6 Tim • Gugur + Juara 3',
       rosterSize: '5 Inti + 7 Cadangan',
       venue: 'GOR Utama — Lapangan Basket B',
       registrationFee: 'Rp 250.000 / Tim',
-      prizePool: 'Trofi + Medali + Sertifikat + Rp 2.500.000',
+      prizePool: 'Trofi + Medali Emas/Perak/Perunggu + Rp 2.500.000',
       cpName: 'Nadia Kusuma',
       cpPhone: '0812-1111-2202',
       tagline: 'Strategi elegan, pertahanan rapat, dan determinasi tanpa henti!',
@@ -230,7 +244,7 @@ window.OLIMPIADE_DATA = (function () {
           'Pemain berhijab wajib mengenakan manset/legging warna seragam tanpa jarum pentul berbahaya.',
         ],
         system:
-          'Format 6 Tim Knock-Out: 2 pertandingan penyisihan awal + 2 tiket BYE Semifinal dari hasil undian lingkaran, menuju Grand Final.',
+          'Format 6 Tim Knock-Out + Perebutan Juara 3: 2 laga penyisihan + 2 tiket BYE Semifinal, menuju Final (Emas & Perak) dan Juara 3 (Perunggu).',
         duration: '4 Quarter × 10 menit waktu kotor (2 menit akhir Quarter 4 waktu bersih).',
         equipment: 'Bola ukuran 6 disediakan panitia; pemain wajib memakai jersey bernomor & sepatu basket.',
       },
@@ -243,6 +257,7 @@ window.OLIMPIADE_DATA = (function () {
         'Tim yang terlambat lebih dari 15 menit setelah panggilan panitia dinyatakan kalah WO (20–0).',
       ],
       defaultTeams: ['FEB Srikandi', 'FK Valkyrie', 'FT Phoenix', 'FMIPA Aurora', 'FH Kartini', 'FISIP Sparks'],
+      defaultFaculties: ['feb', 'fk', 'ft', 'fmipa', 'fh', 'fisip'],
     },
     {
       id: 'futsal',
@@ -252,11 +267,11 @@ window.OLIMPIADE_DATA = (function () {
       cardTheme: 'crimson',
       suit: '♣',
       iconType: 'futsal',
-      format: '6 Tim • Sistem Gugur',
+      format: '6 Tim • Gugur + Juara 3',
       rosterSize: '5 Inti + 7 Cadangan',
       venue: 'Arena Indoor Futsal Center',
       registrationFee: 'Rp 250.000 / Tim',
-      prizePool: 'Trofi + Medali + Sertifikat + Rp 2.500.000',
+      prizePool: 'Trofi + Medali Emas/Perak/Perunggu + Rp 2.500.000',
       cpName: 'Dimas Arya',
       cpPhone: '0812-1111-2203',
       tagline: 'Tempo kilat, operan satu-dua presisi, dan gol spektakuler!',
@@ -269,7 +284,7 @@ window.OLIMPIADE_DATA = (function () {
           'Kiper wajib mengenakan jersey berwarna kontras dari pemain lapangan kedua tim.',
         ],
         system:
-          'Format 6 Tim Knock-Out: 4 tim bertanding pada babak penyisihan, 2 tim hasil undian lingkaran mendapatkan BYE langsung ke Semifinal.',
+          'Format 6 Tim Knock-Out + Perebutan Juara 3: 4 tim di Penyisihan, 2 tim undian BYE Semifinal, menuju Grand Final (Emas & Perak) dan Perebutan Juara 3 (Perunggu).',
         duration: '2 × 15 menit waktu kotor (istirahat 5 menit); Grand Final 2 × 15 menit semi-bersih.',
         equipment: 'Sepatu futsal sol datar (non-pul), shin guard wajib, jersey bernomor punggung.',
       },
@@ -282,6 +297,7 @@ window.OLIMPIADE_DATA = (function () {
         'Toleransi keterlambatan maksimal 15 menit; lebih dari itu dinyatakan kalah WO (3–0).',
       ],
       defaultTeams: ['FT Strikers', 'FH Ksatria FC', 'FEB Tornado', 'FMIPA Bima FC', 'FK Samudra', 'FISIP Kilat'],
+      defaultFaculties: ['ft', 'fh', 'feb', 'fmipa', 'fk', 'fisip'],
     },
     {
       id: 'voli',
@@ -291,11 +307,11 @@ window.OLIMPIADE_DATA = (function () {
       cardTheme: 'crimson',
       suit: '♠',
       iconType: 'volleyball',
-      format: '6 Tim • Sistem Gugur',
+      format: '6 Tim • Gugur + Juara 3',
       rosterSize: '6 Inti + 6 Cadangan',
       venue: 'GOR Utama — Lapangan Voli Indoor',
       registrationFee: 'Rp 225.000 / Tim',
-      prizePool: 'Trofi + Medali + Sertifikat + Rp 2.000.000',
+      prizePool: 'Trofi + Medali Emas/Perak/Perunggu + Rp 2.000.000',
       cpName: 'Bagas Mahendra',
       cpPhone: '0812-1111-2204',
       tagline: 'Smash menggelegar, blok tak tertembus, dan kekompakan udara!',
@@ -308,19 +324,20 @@ window.OLIMPIADE_DATA = (function () {
           'Daftar susunan pemain (line-up) diserahkan ke meja panitia 15 menit sebelum pertandingan.',
         ],
         system:
-          'Format 6 Tim Knock-Out: Penyisihan & Semifinal memakai Best of 3 (2 set menang); Grand Final memakai Best of 5 (3 set menang).',
+          'Format 6 Tim Knock-Out + Juara 3: Penyisihan, Semifinal, & Juara 3 memakai Best of 3; Grand Final memakai Best of 5.',
         duration: 'Rally point 25 angka per set (set penentuan berakhir di angka 15, selisih minimal 2 poin).',
         equipment: 'Jersey bernomor 1–20, sepatu indoor anti-slip, pelindung lutut (knee pad) disarankan.',
       },
       rules: [
         'Menggunakan sistem rally point hingga 25 poin per set (deuce pada 24–24, wajib selisih 2 angka).',
-        'Babak Penyisihan & Semifinal menggunakan sistem Two Winning Sets (Best of 3).',
-        'Babak Grand Final menggunakan sistem Three Winning Sets (Best of 5).',
+        'Babak Penyisihan, Semifinal & Juara 3 menggunakan Two Winning Sets (Best of 3).',
+        'Babak Grand Final menggunakan Three Winning Sets (Best of 5).',
         'Setiap tim berhak meminta maksimal 2 kali time-out (30 detik) dalam satu set.',
         'Menyentuh net saat aksi bola atau menginjak penuh area lawan di bawah net dinyatakan pelanggaran.',
         'Keterlambatan lebih dari 15 menit dari jadwal dinyatakan kalah WO (2–0).',
       ],
       defaultTeams: ['FMIPA Spikers', 'FT Halilintar', 'FH Merapi VC', 'FEB Samurai', 'FK Cakrawala', 'FISIP Net'],
+      defaultFaculties: ['fmipa', 'ft', 'fh', 'feb', 'fk', 'fisip'],
     },
     {
       id: 'badminton',
@@ -330,11 +347,11 @@ window.OLIMPIADE_DATA = (function () {
       cardTheme: 'emerald',
       suit: '♣',
       iconType: 'badminton',
-      format: '6 Tim • Sistem Gugur',
+      format: '6 Tim • Gugur + Juara 3',
       rosterSize: 'Ganda (2 Inti + 1 Cadangan)',
       venue: 'Hall Bulutangkis Cendrawasih (Court 1–3)',
       registrationFee: 'Rp 150.000 / Tim',
-      prizePool: 'Trofi + Medali + Sertifikat + Rp 1.750.000',
+      prizePool: 'Trofi + Medali Emas/Perak/Perunggu + Rp 1.750.000',
       cpName: 'Salsa Kirana',
       cpPhone: '0812-1111-2205',
       tagline: 'Refleks kilat, netting tipis, dan smash menyilang mematikan!',
@@ -347,7 +364,7 @@ window.OLIMPIADE_DATA = (function () {
           'Wajib memakai sepatu badminton non-marking agar menjaga keamanan lapangan.',
         ],
         system:
-          'Format 6 Tim Knock-Out: 4 tim bermain pada Penyisihan, 2 tim hasil undian lingkaran memperoleh BYE Semifinal. Semua babak Best of 3 Game.',
+          'Format 6 Tim Knock-Out + Perebutan Juara 3: 4 tim di Penyisihan, 2 tim undian BYE Semifinal. Semua babak Best of 3 Game.',
         duration: 'Rally point 21 poin per game (setting maksimal poin ke-30), Best of 3 Game.',
         equipment: 'Raket pribadi, grip cadangan, sepatu non-marking, pakaian olahraga rapi.',
       },
@@ -360,6 +377,7 @@ window.OLIMPIADE_DATA = (function () {
         'Peserta yang tidak hadir setelah 3 kali panggilan dalam 10 menit dinyatakan kalah WO.',
       ],
       defaultTeams: ['FK Shuttle', 'FT Garuda BC', 'FEB Kilat Duo', 'FMIPA Aces', 'FH Net Master', 'FISIP Smash'],
+      defaultFaculties: ['fk', 'ft', 'feb', 'fmipa', 'fh', 'fisip'],
     },
     {
       id: 'pes',
@@ -369,11 +387,11 @@ window.OLIMPIADE_DATA = (function () {
       cardTheme: 'emerald',
       suit: '♠',
       iconType: 'gamepad',
-      format: '6 Tim • Sistem Gugur',
+      format: '6 Tim • Gugur + Juara 3',
       rosterSize: '1 Pemain Inti + 1 Ofisial (1v1)',
       venue: 'Auditorium Digital — Console Stage A',
       registrationFee: 'Rp 75.000 / Tim',
-      prizePool: 'Trofi + Medali + Sertifikat + Rp 1.500.000',
+      prizePool: 'Trofi + Medali Emas/Perak/Perunggu + Rp 1.500.000',
       cpName: 'Fajar Ramadhan',
       cpPhone: '0812-1111-2206',
       tagline: 'Taktik cerdas, kontrol mulus, dan gol kelas dunia di layar lebar!',
@@ -386,7 +404,7 @@ window.OLIMPIADE_DATA = (function () {
           'Pemilihan tim bebas dari klub/timnas reguler (dilarang menggunakan tim Classic/All-Star).',
         ],
         system:
-          'Format 6 Tim Knock-Out: Penyisihan & Semifinal Single Match (10 menit); Grand Final Single Match (12 menit). Kalah langsung gugur.',
+          'Format 6 Tim Knock-Out + Juara 3: Penyisihan, Semifinal, & Juara 3 Single Match (10 menit); Grand Final 12 menit.',
         duration: '10 menit in-game (Final 12 menit), Extra Time ON & Adu Penalti ON.',
         equipment: 'Konsol & monitor gaming disediakan panitia; diperbolehkan membawa stik & headset sendiri.',
       },
@@ -399,6 +417,7 @@ window.OLIMPIADE_DATA = (function () {
         'Keterlambatan hadir di meja konsol lebih dari 10 menit dari panggilan panitia dinyatakan kalah WO.',
       ],
       defaultTeams: ['FEB Vortex FC', 'FISIP TikiTaka', 'FT Phantom', 'FMIPA Nova', 'FH GoldenFoot', 'FK Laskar'],
+      defaultFaculties: ['feb', 'fisip', 'ft', 'fmipa', 'fh', 'fk'],
     },
     {
       id: 'mobile-legends',
@@ -408,11 +427,11 @@ window.OLIMPIADE_DATA = (function () {
       cardTheme: 'emerald',
       suit: '♥',
       iconType: 'esports',
-      format: '6 Tim • Sistem Gugur',
+      format: '6 Tim • Gugur + Juara 3',
       rosterSize: '5 Pemain Inti + 1 Cadangan',
       venue: 'Auditorium Digital — Main Stage MLBB',
       registrationFee: 'Rp 150.000 / Tim',
-      prizePool: 'Trofi + Medali + Sertifikat + Rp 2.500.000',
+      prizePool: 'Trofi + Medali Emas/Perak/Perunggu + Rp 2.500.000',
       cpName: 'Kevin Wijaya',
       cpPhone: '0812-1111-2207',
       tagline: 'Draft pick jenius, koordinasi teamfight solid, raih Victory!',
@@ -425,7 +444,7 @@ window.OLIMPIADE_DATA = (function () {
           'Peserta membawa smartphone, earphone, dan charger pribadi; panitia menyediakan area panggung & listrik.',
         ],
         system:
-          'Format 6 Tim Knock-Out: Penyisihan & Semifinal Best of 3 (BO3); Grand Final Best of 3 / Best of 5. Kalah = langsung tereliminasi.',
+          'Format 6 Tim Knock-Out + Perebutan Juara 3: Penyisihan, Semifinal & Juara 3 BO3; Grand Final BO3/BO5.',
         duration: 'Mode Custom Draft Pick 10-Ban (Tournament Mode) di Land of Dawn.',
         equipment: 'Smartphone pribadi, headset/earphone, powerbank/charger, finger sleeve opsional.',
       },
@@ -438,34 +457,35 @@ window.OLIMPIADE_DATA = (function () {
         'Keterlambatan masuk lobby lebih dari 10 menit dari jadwal berakibat kekalahan 1 game (20 menit = WO).',
       ],
       defaultTeams: ['FT Aether', 'FMIPA Eclipse', 'FEB Valor', 'FK Mythic', 'FH Titan', 'FISIP Naga'],
+      defaultFaculties: ['ft', 'fmipa', 'feb', 'fk', 'fh', 'fisip'],
     },
   ];
 
   const GENERAL_RULES = [
     {
       num: '01',
-      title: 'Format 6 Tim Sistem Gugur (Knock-Out)',
-      desc: 'Seluruh 7 cabang lomba menerapkan sistem gugur langsung untuk 6 tim: 4 tim bertanding di babak penyisihan dan 2 tim hasil undian lingkaran memperoleh tiket BYE langsung ke Semifinal. Kalah berarti langsung gugur.',
+      title: 'Format 6 Tim Sistem Gugur + Perebutan Juara 3',
+      desc: '4 tim bertanding di Babak Penyisihan (kalah = gugur) dan 2 tim undian lingkaran mendapat tiket BYE Semifinal. Pemenang Semifinal ke Grand Final (Emas & Perak), sedangkan tim kalah Semifinal tanding di Perebutan Juara 3 (Perunggu).',
     },
     {
       num: '02',
+      title: 'Perhitungan Poin Medali Juara Umum Fakultas',
+      desc: 'Setiap cabang memberikan 1 Medali Emas (5 Poin), 1 Medali Perak (3 Poin), dan 1 Medali Perunggu (2 Poin) yang otomatis diakumulasi ke Klasemen Medali Fakultas begitu hasil Final & Juara 3 disahkan.',
+    },
+    {
+      num: '03',
       title: 'Kehadiran Wajib Technical Meeting',
       desc: 'Setiap kontingen fakultas wajib mengutus minimal 1 perwakilan saat Technical Meeting untuk verifikasi roster dan menyaksikan langsung proses pengundian lingkaran.',
     },
     {
-      num: '03',
+      num: '04',
       title: 'Verifikasi Identitas & Anti-Joki',
       desc: 'Seluruh peserta wajib melakukan registrasi ulang 30 menit sebelum laga dengan menunjukkan KTM/identitas sah. Pemakaian joki berujung diskualifikasi instan.',
     },
     {
-      num: '04',
+      num: '05',
       title: 'Aturan Keterlambatan (Walk-Out)',
       desc: 'Toleransi keterlambatan maksimal 15 menit dari jadwal resmi (10 menit untuk cabang E-Sports). Tim yang belum lengkap di arena setelah batas waktu dinyatakan kalah WO.',
-    },
-    {
-      num: '05',
-      title: 'Sportivitas & Ketertiban Suporter',
-      desc: 'Segala bentuk provokasi SARA, perkelahian, perusakan fasilitas, atau tindakan anarkis oleh pemain maupun suporter akan dikenai sanksi tegas hingga diskualifikasi fakultas.',
     },
     {
       num: '06',
@@ -476,87 +496,61 @@ window.OLIMPIADE_DATA = (function () {
 
   const INITIAL_SCHEDULES = [
     {
-      id: 'sch-1', sportId: 'basket-putra', round: 'Penyisihan 1', day: 'Hari 1 • Senin, 15 Feb 2027',
-      time: '08:30 WIB', venue: 'GOR Utama Lap. A', teamA: 'FT Garuda', teamB: 'FEB Thunder',
-      status: 'Selesai', scoreA: '58', scoreB: '51',
+      id: 'sch-1', sportId: 'basket-putra', round: 'Grand Final', day: 'Hari 3 • Rabu, 17 Feb 2027',
+      time: '15:00 WIB', venue: 'GOR Utama Lap. A', teamA: 'FT Garuda', teamB: 'FMIPA Orbit',
+      status: 'Selesai', scoreA: '64', scoreB: '59',
     },
     {
-      id: 'sch-2', sportId: 'basket-putri', round: 'Penyisihan 1', day: 'Hari 1 • Senin, 15 Feb 2027',
+      id: 'sch-2', sportId: 'basket-putra', round: 'Perebutan Juara 3', day: 'Hari 3 • Rabu, 17 Feb 2027',
+      time: '13:30 WIB', venue: 'GOR Utama Lap. A', teamA: 'FH Justice', teamB: 'FISIP United',
+      status: 'Selesai', scoreA: '52', scoreB: '48',
+    },
+    {
+      id: 'sch-3', sportId: 'futsal', round: 'Grand Final', day: 'Hari 3 • Rabu, 17 Feb 2027',
+      time: '16:30 WIB', venue: 'Arena Indoor Futsal', teamA: 'FT Strikers', teamB: 'FEB Tornado',
+      status: 'Berlangsung', scoreA: '2', scoreB: '2',
+    },
+    {
+      id: 'sch-4', sportId: 'basket-putri', round: 'Penyisihan 1', day: 'Hari 1 • Senin, 15 Feb 2027',
       time: '10:00 WIB', venue: 'GOR Utama Lap. B', teamA: 'FEB Srikandi', teamB: 'FK Valkyrie',
-      status: 'Selesai', scoreA: '46', scoreB: '42',
+      status: 'Akan Datang', scoreA: '', scoreB: '',
     },
     {
-      id: 'sch-3', sportId: 'futsal', round: 'Penyisihan 1', day: 'Hari 1 • Senin, 15 Feb 2027',
-      time: '13:00 WIB', venue: 'Arena Indoor Futsal', teamA: 'FT Strikers', teamB: 'FH Ksatria FC',
-      status: 'Selesai', scoreA: '4', scoreB: '2',
-    },
-    {
-      id: 'sch-4', sportId: 'voli', round: 'Penyisihan 1', day: 'Hari 1 • Senin, 15 Feb 2027',
+      id: 'sch-5', sportId: 'voli', round: 'Penyisihan 1', day: 'Hari 1 • Senin, 15 Feb 2027',
       time: '14:30 WIB', venue: 'GOR Utama Lap. Voli', teamA: 'FMIPA Spikers', teamB: 'FT Halilintar',
-      status: 'Berlangsung', scoreA: '1', scoreB: '1',
-    },
-    {
-      id: 'sch-5', sportId: 'badminton', round: 'Penyisihan 1', day: 'Hari 1 • Senin, 15 Feb 2027',
-      time: '15:30 WIB', venue: 'Hall Cendrawasih Ct. 1', teamA: 'FK Shuttle', teamB: 'FT Garuda BC',
       status: 'Akan Datang', scoreA: '', scoreB: '',
     },
     {
-      id: 'sch-6', sportId: 'pes', round: 'Penyisihan 1', day: 'Hari 2 • Selasa, 16 Feb 2027',
-      time: '09:30 WIB', venue: 'Auditorium Console A', teamA: 'FEB Vortex FC', teamB: 'FISIP TikiTaka',
+      id: 'sch-6', sportId: 'badminton', round: 'Penyisihan 1', day: 'Hari 2 • Selasa, 16 Feb 2027',
+      time: '09:00 WIB', venue: 'Hall Cendrawasih Ct. 1', teamA: 'FK Shuttle', teamB: 'FT Garuda BC',
       status: 'Akan Datang', scoreA: '', scoreB: '',
     },
     {
-      id: 'sch-7', sportId: 'mobile-legends', round: 'Penyisihan 1', day: 'Hari 2 • Selasa, 16 Feb 2027',
-      time: '11:00 WIB', venue: 'Main Stage MLBB', teamA: 'FT Aether', teamB: 'FMIPA Eclipse',
+      id: 'sch-7', sportId: 'pes', round: 'Penyisihan 1', day: 'Hari 2 • Selasa, 16 Feb 2027',
+      time: '11:00 WIB', venue: 'Auditorium Console A', teamA: 'FEB Vortex FC', teamB: 'FISIP TikiTaka',
       status: 'Akan Datang', scoreA: '', scoreB: '',
     },
     {
-      id: 'sch-8', sportId: 'basket-putra', round: 'Semifinal 1', day: 'Hari 2 • Selasa, 16 Feb 2027',
-      time: '14:00 WIB', venue: 'GOR Utama Lap. A', teamA: 'FT Garuda', teamB: 'FH Justice (BYE)',
-      status: 'Akan Datang', scoreA: '', scoreB: '',
-    },
-    {
-      id: 'sch-9', sportId: 'futsal', round: 'Grand Final', day: 'Hari 3 • Rabu, 17 Feb 2027',
-      time: '15:00 WIB', venue: 'Arena Indoor Futsal', teamA: 'Pemenang Semifinal 1', teamB: 'Pemenang Semifinal 2',
-      status: 'Akan Datang', scoreA: '', scoreB: '',
-    },
-    {
-      id: 'sch-10', sportId: 'mobile-legends', round: 'Grand Final', day: 'Hari 3 • Rabu, 17 Feb 2027',
-      time: '17:00 WIB', venue: 'Main Stage MLBB', teamA: 'Pemenang Semifinal 1', teamB: 'Pemenang Semifinal 2',
+      id: 'sch-8', sportId: 'mobile-legends', round: 'Penyisihan 1', day: 'Hari 2 • Selasa, 16 Feb 2027',
+      time: '13:30 WIB', venue: 'Main Stage MLBB', teamA: 'FT Aether', teamB: 'FMIPA Eclipse',
       status: 'Akan Datang', scoreA: '', scoreB: '',
     },
   ];
 
-  const INITIAL_RESULTS = [
-    {
-      id: 'res-1', sportId: 'basket-putra', round: 'Penyisihan 1', date: '15 Feb 2027',
-      teamA: 'FT Garuda', teamB: 'FEB Thunder', scoreA: '58', scoreB: '51', winner: 'A',
-      mvp: 'Aldi Saputra — FT (22 PTS, 6 REB)', note: 'FT Garuda melaju ke Semifinal 1; FEB Thunder gugur.',
-    },
-    {
-      id: 'res-2', sportId: 'basket-putri', round: 'Penyisihan 1', date: '15 Feb 2027',
-      teamA: 'FEB Srikandi', teamB: 'FK Valkyrie', scoreA: '46', scoreB: '42', winner: 'A',
-      mvp: 'Clarissa Putri — FEB (16 PTS, 5 AST)', note: 'Tembakan tiga angka menit akhir mengunci kemenangan FEB Srikandi.',
-    },
-    {
-      id: 'res-3', sportId: 'futsal', round: 'Penyisihan 1', date: '15 Feb 2027',
-      teamA: 'FT Strikers', teamB: 'FH Ksatria FC', scoreA: '4', scoreB: '2', winner: 'A',
-      mvp: 'Reza Firmansyah — FT (Hattrick)', note: 'Skema serangan balik cepat memastikan tiket Semifinal untuk FT Strikers.',
-    },
-  ];
+  const INITIAL_RESULTS = [];
 
   const FAQS = [
     {
-      q: 'Bagaimana format sistem gugur 6 tim bekerja di Olimpiade 2027?',
-      a: 'Dari 6 kontingen fakultas yang diundi menggunakan Roda Lingkaran saat Technical Meeting, 4 tim bertanding di Babak Penyisihan (2 laga) dan 2 tim beruntung memperoleh tiket BYE langsung ke Semifinal. Setiap tim yang kalah otomatis gugur.',
+      q: 'Bagaimana sistem perolehan medali dan poin Juara Umum Fakultas bekerja?',
+      a: 'Poin dihitung otomatis dari hasil babak Final & Perebutan Juara 3 di setiap cabang lomba: Medali Emas (Juara 1 Final) = 5 poin, Medali Perak (Runner-Up Final) = 3 poin, dan Medali Perunggu (Pemenang Perebutan Juara 3) = 2 poin.',
     },
     {
-      q: 'Bagaimana penghitungan Klasemen Medali Fakultas?',
-      a: 'Peringkat Juara Umum Fakultas diurutkan berdasarkan jumlah medali Emas terbanyak, diikuti Perak lalu Perunggu. Poin tambahan dihitung dengan bobot Emas = 10 poin, Perak = 5 poin, dan Perunggu = 3 poin.',
+      q: 'Bagaimana format sistem gugur 6 tim + Perebutan Juara 3 di Olimpiade 2027?',
+      a: 'Dari 6 tim hasil undian lingkaran Technical Meeting, 4 tim bermain di Penyisihan (kalah langsung gugur) dan 2 tim mendapat tiket BYE Semifinal. Pemenang Semifinal melaju ke Grand Final (Emas & Perak), sedangkan 2 tim yang kalah di Semifinal bertanding memperebutkan Juara 3 (Medali Perunggu).',
     },
     {
       q: 'Siapa yang dapat mengubah skor, bagan, dan medali di website ini?',
-      a: 'Halaman publik bersifat baca-saja (read-only) demi integritas data turnamen. Hanya panitia pelaksana yang dapat mengundi bagan, menginput skor, dan memperbarui klasemen melalui portal khusus Panitia.',
+      a: 'Halaman publik bersifat baca-saja (read-only). Hanya panitia pelaksana yang dapat mengundi bagan, menginput skor, dan mengelola jadwal melalui Portal Khusus Panitia ber-PIN.',
     },
     {
       q: 'Di mana saya bisa mengunduh Buku Panduan (Guidebook) tiap cabang lomba?',
@@ -564,10 +558,14 @@ window.OLIMPIADE_DATA = (function () {
     },
   ];
 
-  function createEmptyBracket(teams) {
+  function createEmptyBracket(teams, teamFaculties) {
     const clean = Array.isArray(teams) && teams.length === 6 ? [...teams] : ['', '', '', '', '', ''];
+    const facs = Array.isArray(teamFaculties) && teamFaculties.length === 6
+      ? [...teamFaculties]
+      : ['ft', 'feb', 'fk', 'fmipa', 'fh', 'fisip'];
     return {
       poolTeams: clean,
+      poolFaculties: facs,
       slots: ['', '', '', '', '', ''],
       matches: {
         p1: { scoreA: '', scoreB: '', winner: null },
@@ -575,37 +573,48 @@ window.OLIMPIADE_DATA = (function () {
         sf1: { scoreA: '', scoreB: '', winner: null },
         sf2: { scoreA: '', scoreB: '', winner: null },
         final: { scoreA: '', scoreB: '', winner: null },
+        thirdPlace: { scoreA: '', scoreB: '', winner: null },
       },
     };
   }
 
+  // Contoh awal:
+  // - Basket Putra sudah selesai penuh (Final + Juara 3) -> Otomatis menyumbang Emas FT, Perak FMIPA, Perunggu FH!
+  // - Futsal sudah masuk babak Final & Juara 3 -> Panitia bisa langsung coba input skor Final & Juara 3 untuk melihat medali otomatis bertambah!
   const INITIAL_BRACKETS = (function () {
     const map = {};
     COMPETITIONS.forEach((c) => {
-      map[c.id] = createEmptyBracket(c.defaultTeams);
+      map[c.id] = createEmptyBracket(c.defaultTeams, c.defaultFaculties);
     });
+
     map['basket-putra'] = {
       poolTeams: [...COMPETITIONS[0].defaultTeams],
+      poolFaculties: [...COMPETITIONS[0].defaultFaculties],
       slots: ['FT Garuda', 'FEB Thunder', 'FK Medics', 'FMIPA Orbit', 'FH Justice', 'FISIP United'],
       matches: {
-        p1: { scoreA: '58', scoreB: '51', winner: 'A', mvp: 'Aldi Saputra (22 PTS)' },
-        p2: { scoreA: '', scoreB: '', winner: null },
-        sf1: { scoreA: '', scoreB: '', winner: null },
-        sf2: { scoreA: '', scoreB: '', winner: null },
-        final: { scoreA: '', scoreB: '', winner: null },
+        p1: { scoreA: '58', scoreB: '51', winner: 'A', mvp: 'Aldi — FT (22 PTS)' },
+        p2: { scoreA: '49', scoreB: '56', winner: 'B', mvp: 'Dimas — FMIPA (19 PTS)' },
+        sf1: { scoreA: '61', scoreB: '54', winner: 'A', mvp: 'Aldi — FT (24 PTS)' },
+        sf2: { scoreA: '60', scoreB: '53', winner: 'A', mvp: 'Bima — FMIPA (21 PTS)' },
+        final: { scoreA: '64', scoreB: '59', winner: 'A', mvp: 'Aldi Saputra — FT (MVP Final)' },
+        thirdPlace: { scoreA: '52', scoreB: '48', winner: 'A', mvp: 'Rendi — FH (18 PTS)' },
       },
     };
+
     map['futsal'] = {
       poolTeams: [...COMPETITIONS[2].defaultTeams],
+      poolFaculties: [...COMPETITIONS[2].defaultFaculties],
       slots: ['FT Strikers', 'FH Ksatria FC', 'FEB Tornado', 'FMIPA Bima FC', 'FK Samudra', 'FISIP Kilat'],
       matches: {
-        p1: { scoreA: '4', scoreB: '2', winner: 'A', mvp: 'Reza Firmansyah (3 Gol)' },
-        p2: { scoreA: '', scoreB: '', winner: null },
-        sf1: { scoreA: '', scoreB: '', winner: null },
-        sf2: { scoreA: '', scoreB: '', winner: null },
+        p1: { scoreA: '4', scoreB: '2', winner: 'A', mvp: 'Reza — FT (3 Gol)' },
+        p2: { scoreA: '3', scoreB: '1', winner: 'A', mvp: 'Fikri — FEB (2 Gol)' },
+        sf1: { scoreA: '5', scoreB: '3', winner: 'A', mvp: 'Reza — FT' },
+        sf2: { scoreA: '2', scoreB: '1', winner: 'A', mvp: 'Bagus — FEB' },
         final: { scoreA: '', scoreB: '', winner: null },
+        thirdPlace: { scoreA: '', scoreB: '', winner: null },
       },
     };
+
     return map;
   })();
 
@@ -613,10 +622,106 @@ window.OLIMPIADE_DATA = (function () {
     return JSON.parse(JSON.stringify(INITIAL_BRACKETS));
   }
 
+  // Mencocokkan nama tim ke ID Fakultas (berdasarkan mapping eksplisit poolFaculties atau deteksi awalan kode fakultas)
+  function resolveTeamFacultyId(teamName, bracketState, faculties) {
+    if (!teamName || !teamName.trim()) return null;
+    const clean = teamName.trim();
+    const lower = clean.toLowerCase();
+
+    if (bracketState && Array.isArray(bracketState.poolTeams) && Array.isArray(bracketState.poolFaculties)) {
+      const idx = bracketState.poolTeams.findIndex((t) => (t || '').trim().toLowerCase() === lower);
+      if (idx !== -1 && bracketState.poolFaculties[idx]) {
+        return bracketState.poolFaculties[idx];
+      }
+    }
+
+    const sortedFacs = [...(faculties || INITIAL_FACULTIES)].sort((a, b) => b.code.length - a.code.length);
+    for (const fac of sortedFacs) {
+      const code = (fac.code || '').toLowerCase();
+      const name = (fac.name || '').toLowerCase();
+      if (
+        (code && (lower === code || lower.startsWith(code + ' ') || lower.startsWith(code + '-') || lower.includes('(' + code + ')'))) ||
+        (name && lower.includes(name))
+      ) {
+        return fac.id;
+      }
+    }
+    return null;
+  }
+
+  // Menghitung Klasemen Medali & Poin Fakultas SECARA OTOMATIS dari seluruh 7 Bagan (Final + Juara 3) + bonus manual panitia!
+  function computeFacultyStandings(brackets, faculties) {
+    const baseList = (faculties || INITIAL_FACULTIES).map((f) => ({
+      ...f,
+      autoGold: 0,
+      autoSilver: 0,
+      autoBronze: 0,
+      autoHighlights: [],
+      manualGold: Number(f.manualGold || 0),
+      manualSilver: Number(f.manualSilver || 0),
+      manualBronze: Number(f.manualBronze || 0),
+      manualNotes: Array.isArray(f.manualNotes) ? [...f.manualNotes] : [],
+    }));
+
+    const byId = {};
+    baseList.forEach((f) => { byId[f.id] = f; });
+
+    COMPETITIONS.forEach((comp) => {
+      const b = brackets && brackets[comp.id];
+      if (!b || !window.OLIMPIADE_BRACKET) return;
+      const view = window.OLIMPIADE_BRACKET.computeBracketView(b);
+
+      // 1. Juara 1 (Menang Final) -> OTOMATIS +1 EMAS (5 poin)
+      if (view.champion) {
+        const fid = resolveTeamFacultyId(view.champion, b, baseList);
+        if (fid && byId[fid]) {
+          byId[fid].autoGold += 1;
+          byId[fid].autoHighlights.push(`🥇 Emas ${comp.name}`);
+        }
+      }
+      // 2. Juara 2 (Kalah Final) -> OTOMATIS +1 PERAK (3 poin)
+      if (view.runnerUp) {
+        const fid = resolveTeamFacultyId(view.runnerUp, b, baseList);
+        if (fid && byId[fid]) {
+          byId[fid].autoSilver += 1;
+          byId[fid].autoHighlights.push(`🥈 Perak ${comp.name}`);
+        }
+      }
+      // 3. Juara 3 (Menang Perebutan Juara 3) -> OTOMATIS +1 PERUNGGU (2 poin)
+      if (view.thirdWinner) {
+        const fid = resolveTeamFacultyId(view.thirdWinner, b, baseList);
+        if (fid && byId[fid]) {
+          byId[fid].autoBronze += 1;
+          byId[fid].autoHighlights.push(`🥉 Perunggu ${comp.name}`);
+        }
+      }
+    });
+
+    return baseList
+      .map((f) => {
+        const gold = f.autoGold + f.manualGold;
+        const silver = f.autoSilver + f.manualSilver;
+        const bronze = f.autoBronze + f.manualBronze;
+        const total = gold + silver + bronze;
+        const points = gold * MEDAL_POINTS.gold + silver * MEDAL_POINTS.silver + bronze * MEDAL_POINTS.bronze;
+        const highlights = [...f.autoHighlights, ...f.manualNotes];
+        return { ...f, gold, silver, bronze, total, points, highlights };
+      })
+      .sort((a, b) => {
+        if (b.points !== a.points) return b.points - a.points;
+        if (b.gold !== a.gold) return b.gold - a.gold;
+        if (b.silver !== a.silver) return b.silver - a.silver;
+        if (b.bronze !== a.bronze) return b.bronze - a.bronze;
+        return a.name.localeCompare(b.name);
+      });
+  }
+
   return {
     ADMIN_CONFIG,
+    MEDAL_POINTS,
+    SHARED_STORAGE_KEY,
     EVENT_INFO,
-    INITIAL_FACULTY_MEDALS,
+    INITIAL_FACULTIES,
     COMPETITIONS,
     GENERAL_RULES,
     INITIAL_SCHEDULES,
@@ -625,5 +730,7 @@ window.OLIMPIADE_DATA = (function () {
     FAQS,
     createEmptyBracket,
     createInitialBrackets,
+    resolveTeamFacultyId,
+    computeFacultyStandings,
   };
 })();

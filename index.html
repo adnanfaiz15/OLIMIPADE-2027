@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OLIMPIADE 2027 — Portal Resmi Turnamen Antar-Fakultas</title>
-  <meta name="description" content="Portal publik resmi OLIMPIADE 2027: 7 Cabang Lomba, Klasemen Perolehan Medali Fakultas, Guidebook, Jadwal, Hasil, dan Bagan 6 Tim Sistem Gugur." />
+  <meta name="description" content="Portal publik resmi OLIMPIADE 2027: 7 Cabang Lomba, Klasemen Medali Fakultas Otomatis (Emas 5pt, Perak 3pt, Perunggu 2pt), Guidebook, Jadwal, Hasil, dan Bagan 6 Tim." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -34,9 +34,7 @@
       </nav>
 
       <div class="nav-actions">
-        <button type="button" class="btn-coral btn-nav-cta" id="btn-open-register-nav">
-          Daftar
-        </button>
+        <button type="button" class="btn-coral btn-nav-cta" id="btn-open-register-nav">Daftar</button>
         <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Buka Menu Navigasi" aria-expanded="false">
           <span></span><span></span><span></span>
         </button>
@@ -44,11 +42,22 @@
     </div>
   </header>
 
+  <!-- ================= LIVE RUNNING TICKER BERGERAK (ALA PORTAL KEJUARAAN) ================= -->
+  <div class="live-ticker-bar" aria-label="Info Langsung Olimpiade">
+    <div class="ticker-badge"><span class="live-pulse-dot"></span> LIVE ARENA</div>
+    <div class="ticker-viewport">
+      <div class="ticker-track" id="live-ticker-track"></div>
+    </div>
+  </div>
+
   <!-- ================= VIEWPORT UTAMA (TAMPIL PER HALAMAN ALA PORTOFOLIO) ================= -->
   <main class="views-stage" id="views-stage">
     <!-- ========== VIEW 1: BERANDA ========== -->
     <section id="view-beranda" class="app-view hero-section active" data-view-id="beranda">
       <div class="scenic-backdrop" id="hero-scenic-slot"></div>
+      <div class="floating-orbs" aria-hidden="true">
+        <span class="orb orb-1"></span><span class="orb orb-2"></span><span class="orb orb-3"></span>
+      </div>
 
       <div class="container hero-content">
         <div class="hero-glass-card">
@@ -58,7 +67,6 @@
           <h1 class="hero-title" id="hero-theme-title">Menaklukkan Cakrawala Kemenangan</h1>
           <p class="hero-subtitle" id="hero-theme-subtitle"></p>
 
-          <!-- Hitung Mundur Pertandingan -->
           <div class="countdown-panel">
             <div class="countdown-header">
               <span class="cd-label">⏳ HITUNG MUNDUR KICK-OFF PERTANDINGAN</span>
@@ -71,43 +79,35 @@
               <div class="cd-sep">:</div>
               <div class="cd-box"><span class="cd-num" data-cd="minutes">00</span><small>Menit</small></div>
               <div class="cd-sep">:</div>
-              <div class="cd-box"><span class="cd-num" data-cd="seconds">00</span><small>Detik</small></div>
+              <div class="cd-box cd-box-sec"><span class="cd-num" data-cd="seconds">00</span><small>Detik</small></div>
             </div>
           </div>
 
           <div class="hero-cta-row">
-            <button type="button" class="btn-coral btn-lg" id="btn-hero-register">
-              Daftar Tim Sekarang
-            </button>
-            <button type="button" class="btn-emerald-light btn-lg" data-go-view="lomba">
-              🃏 Jelajahi 7 Lomba &amp; Guidebook
-            </button>
-            <button type="button" class="btn-gold-outline btn-lg" data-go-view="klasemen">
-              🥇 Klasemen Medali Fakultas
-            </button>
+            <button type="button" class="btn-coral btn-lg" id="btn-hero-register">Daftar Tim Sekarang</button>
+            <button type="button" class="btn-emerald-light btn-lg" data-go-view="lomba">🃏 Jelajahi 7 Lomba &amp; Guidebook</button>
+            <button type="button" class="btn-gold-outline btn-lg" data-go-view="klasemen">🥇 Klasemen Medali Fakultas</button>
           </div>
         </div>
 
-        <!-- Strip Sorotan Terdekat + Pemimpin Klasemen (ala Porsenigama) -->
         <div class="hero-highlight-strip">
           <div class="highlight-stat highlight-clickable" data-go-view="lomba">
             <strong>7</strong>
             <span>Cabang Lomba</span>
           </div>
           <div class="highlight-stat highlight-clickable" data-go-view="klasemen">
-            <strong id="hero-leader-code">FT</strong>
-            <span id="hero-leader-label">Puncak Medali</span>
+            <strong id="hero-leader-code">🥇 FT</strong>
+            <span id="hero-leader-label">Puncak Klasemen</span>
           </div>
           <div class="highlight-stat highlight-clickable" data-go-view="bagan">
             <strong>6 Tim</strong>
-            <span>Sistem Gugur</span>
+            <span>Gugur + Juara 3</span>
           </div>
           <div class="highlight-next-match" id="hero-next-match"></div>
         </div>
 
-        <!-- Navigasi Cepat Antar-Tampilan -->
         <div class="view-pager-bar pager-light">
-          <span class="pager-indicator">Halaman <strong>1 / 8</strong> • Beranda</span>
+          <span class="pager-indicator">Halaman <strong>1 / 8</strong> • Beranda <span id="sync-status-pill" class="sync-pill">🟢 Live Sync</span></span>
           <div class="pager-btns">
             <button type="button" class="btn-pager" data-go-view="tentang">Lanjut: Tentang &amp; Maskot →</button>
           </div>
@@ -121,9 +121,7 @@
         <div class="section-banner">
           <span class="section-kicker">MENGENAL OLIMPIADE</span>
           <h2 class="section-title">Makna Olimpiade, Maskot &amp; Asal-Usul Tema</h2>
-          <p class="section-desc">
-            Menyelami filosofi sportivitas di balik kompetisi antar-fakultas serta kisah lahirnya Sang Penjaga Obor.
-          </p>
+          <p class="section-desc">Menyelami filosofi sportivitas di balik kompetisi antar-fakultas serta kisah lahirnya Sang Penjaga Obor.</p>
         </div>
 
         <div class="about-grid">
@@ -132,13 +130,11 @@
             <h3 id="about-heading">Apa Itu Olimpiade?</h3>
             <p class="about-lead" id="about-lead"></p>
             <div id="about-paragraphs" class="about-paragraphs"></div>
-
             <div class="theme-origin-box">
               <h4 id="theme-origin-title"></h4>
               <p id="theme-origin-story"></p>
             </div>
           </div>
-
           <div class="pillars-stack" id="about-pillars"></div>
         </div>
 
@@ -151,7 +147,6 @@
               <p id="mascot-epithet">Sang Rajawali Penjaga Obor &amp; Waktu</p>
             </div>
           </div>
-
           <div class="mascot-story-col">
             <span class="story-tag">🔥 ASAL-USUL MASKOT</span>
             <h3 id="mascot-origin-title">Asal-Usul Maskot ARUNA</h3>
@@ -197,14 +192,15 @@
       </div>
     </section>
 
-    <!-- ========== VIEW 4: KLASEMEN PEROLEHAN MEDALI FAKULTAS ========== -->
+    <!-- ========== VIEW 4: KLASEMEN PEROLEHAN MEDALI FAKULTAS (OTOMATIS 5 / 3 / 2 POIN) ========== -->
     <section id="view-klasemen" class="app-view section medals-section" data-view-id="klasemen">
       <div class="container">
         <div class="section-banner">
           <span class="section-kicker">🏆 KLASEMEN JUARA UMUM FAKULTAS</span>
           <h2 class="section-title">Perolehan Medali Setiap Fakultas</h2>
           <p class="section-desc">
-            Akumulasi medali <strong>Emas (10 pt)</strong>, <strong>Perak (5 pt)</strong>, dan <strong>Perunggu (3 pt)</strong> dari seluruh kontingen fakultas di 7 cabang lomba.
+            Otomatis terhitung dari hasil <strong>Grand Final</strong> &amp; <strong>Perebutan Juara 3</strong> di 7 cabang lomba!
+            Bobot Poin: <strong>🥇 Emas = 5 Poin</strong> • <strong>🥈 Perak = 3 Poin</strong> • <strong>🥉 Perunggu = 2 Poin</strong>.
           </p>
         </div>
 
@@ -215,7 +211,7 @@
           <div class="medal-table-head">
             <div>
               <h3>Papan Klasemen Resmi Kontingen Fakultas</h3>
-              <small>Diurutkan sesuai standar Olimpiade: Emas → Perak → Perunggu</small>
+              <small>Urutan berdasarkan Total Poin (Emas 5pt • Perak 3pt • Perunggu 2pt)</small>
             </div>
             <div class="medal-search-wrap">
               <input type="search" id="medal-search" class="styled-search" placeholder="🔍 Cari nama / kode fakultas..." />
@@ -227,11 +223,11 @@
                 <tr>
                   <th>Rank</th>
                   <th>Kontingen Fakultas</th>
-                  <th class="num-col">🥇 Emas</th>
-                  <th class="num-col">🥈 Perak</th>
-                  <th class="num-col">🥉 Perunggu</th>
-                  <th class="num-col">Total</th>
-                  <th class="num-col">Poin</th>
+                  <th class="num-col">🥇 Emas (5pt)</th>
+                  <th class="num-col">🥈 Perak (3pt)</th>
+                  <th class="num-col">🥉 Perunggu (2pt)</th>
+                  <th class="num-col">Total Medali</th>
+                  <th class="num-col">Total Poin</th>
                 </tr>
               </thead>
               <tbody id="medal-table-body"></tbody>
@@ -240,7 +236,7 @@
         </div>
 
         <div class="branch-winners-panel">
-          <h3 class="sub-panel-title">Status &amp; Juara per 7 Cabang Lomba</h3>
+          <h3 class="sub-panel-title">Status &amp; Pemenang per 7 Cabang Lomba</h3>
           <div class="standings-strip" id="sport-progress-strip"></div>
         </div>
 
@@ -259,7 +255,7 @@
           <span class="section-kicker">REGULASI RESMI TURNAMEN</span>
           <h2 class="section-title">Peraturan Umum &amp; Peraturan Khusus Cabor</h2>
           <p class="section-desc">
-            Seluruh cabang menerapkan format <strong>6 Tim Sistem Gugur (Kalah = Gugur)</strong> dengan menjunjung tinggi fair play.
+            Format <strong>6 Tim Sistem Gugur + Perebutan Juara 3</strong> dengan sistem poin medali <strong>5 / 3 / 2</strong>.
           </p>
         </div>
 
@@ -271,11 +267,8 @@
               <span class="story-tag">📋 PERATURAN KHUSUS CABANG LOMBA</span>
               <h3>Pilih Cabang Lomba untuk Membaca Aturan Teknis</h3>
             </div>
-            <button type="button" class="btn-emerald-sm" id="btn-rules-open-guidebook">
-              📖 Buka Buku Panduan Lengkap
-            </button>
+            <button type="button" class="btn-emerald-sm" id="btn-rules-open-guidebook">📖 Buka Buku Panduan Lengkap</button>
           </div>
-
           <div class="sport-tabs" id="rules-sport-tabs" role="tablist"></div>
           <div class="specific-rules-body" id="specific-rules-body"></div>
         </div>
@@ -294,9 +287,7 @@
         <div class="section-banner">
           <span class="section-kicker">PUSAT INFORMASI ARENA</span>
           <h2 class="section-title">Jadwal Pertandingan &amp; Hasil Laga</h2>
-          <p class="section-desc">
-            Pantau jadwal harian setiap fakultas serta skor pertandingan resmi yang telah diperbarui oleh panitia.
-          </p>
+          <p class="section-desc">Pantau jadwal harian setiap fakultas serta skor resmi yang tersinkronisasi langsung dengan panitia.</p>
         </div>
 
         <div class="schedule-controls">
@@ -304,12 +295,9 @@
             <button type="button" class="view-tab active" data-hub-tab="schedule">📅 Jadwal Pertandingan</button>
             <button type="button" class="view-tab" data-hub-tab="results">🏅 Hasil Pertandingan</button>
           </div>
-
           <div class="filter-group">
             <label for="hub-sport-filter" class="sr-only">Filter Cabang Lomba</label>
-            <select id="hub-sport-filter" class="styled-select">
-              <option value="all">Semua Cabang Lomba (7)</option>
-            </select>
+            <select id="hub-sport-filter" class="styled-select"><option value="all">Semua Cabang Lomba (7)</option></select>
           </div>
         </div>
 
@@ -335,9 +323,9 @@
       <div class="container">
         <div class="section-banner">
           <span class="section-kicker">BAGAN TURNAMEN RESMI</span>
-          <h2 class="section-title">Bagan Pertandingan 6 Tim (Sistem Gugur)</h2>
+          <h2 class="section-title">Bagan 6 Tim (Sistem Gugur + Perebutan Juara 3)</h2>
           <p class="section-desc">
-            Menampilkan hasil pengundian lingkaran Technical Meeting &amp; progres skor resmi. Setiap kekalahan langsung <strong>GUGUR</strong> hingga tersisa 1 Juara!
+            Pemenang <strong>Grand Final</strong> meraih 🥇 Emas (5 pt), Runner-Up meraih 🥈 Perak (3 pt), dan pemenang <strong>Perebutan Juara 3</strong> meraih 🥉 Perunggu (2 pt)!
           </p>
         </div>
 
@@ -374,11 +362,8 @@
                 <small id="footer-event-tagline">Menaklukkan Cakrawala Kemenangan</small>
               </div>
             </div>
-            <p>
-              Portal informasi resmi turnamen olahraga &amp; e-sports antar-fakultas. Seluruh jadwal, bagan, dan perolehan medali dikelola langsung oleh panitia pelaksana.
-            </p>
+            <p>Portal informasi resmi turnamen olahraga &amp; e-sports antar-fakultas. Seluruh jadwal, bagan, dan perolehan medali dikelola langsung oleh panitia pelaksana.</p>
           </div>
-
           <div class="footer-col">
             <h4>Kontak Panitia Pelaksana</h4>
             <ul class="footer-contact-list" id="footer-contact-list"></ul>
@@ -447,9 +432,7 @@
               <select id="reg-faculty" required></select>
             </div>
           </div>
-
           <div class="reg-sport-summary" id="reg-sport-summary"></div>
-
           <div class="form-row-2">
             <div class="form-group">
               <label for="reg-team-name">Nama Tim *</label>
@@ -460,27 +443,22 @@
               <input type="text" id="reg-captain" placeholder="Nama lengkap penanggung jawab" required />
             </div>
           </div>
-
           <div class="form-group">
             <label for="reg-phone">Nomor WhatsApp Aktif *</label>
             <input type="tel" id="reg-phone" placeholder="0812-xxxx-xxxx" required />
           </div>
-
           <div class="form-group">
             <label for="reg-members">Daftar Nama Anggota Tim (pisahkan dengan koma) *</label>
             <textarea id="reg-members" rows="3" placeholder="Contoh: Andi, Budi, Citra, Dimas, Eko..." required></textarea>
           </div>
-
           <label class="checkbox-row">
             <input type="checkbox" id="reg-agree" required />
-            <span>Kami menyetujui seluruh <b>Peraturan Lomba</b>, format <b>6 Tim Sistem Gugur</b>, dan bersedia hadir pada <b>Technical Meeting</b>.</span>
+            <span>Kami menyetujui seluruh <b>Peraturan Lomba</b>, format <b>6 Tim Sistem Gugur + Juara 3</b>, dan bersedia hadir pada <b>Technical Meeting</b>.</span>
           </label>
-
           <div class="form-submit-row">
             <button type="submit" class="btn-coral btn-lg">Kirim Pendaftaran</button>
           </div>
         </form>
-
         <div class="reg-success-box hidden" id="reg-success-box"></div>
       </div>
     </div>

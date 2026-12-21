@@ -1,5 +1,9 @@
 /* ============================================================================
- * CONTROLLER PORTAL PUBLIK OLIMPIADE 2027 (SINGLE-VIEW & READ-ONLY)
+ * CONTROLLER PORTAL PUBLIK OLIMPIADE 2027 (V3: INSTANT LIVE SYNC + AUTO MEDALS)
+ * - Otomatis sinkron langsung saat Panitia mengedit di panitia.html (localStorage
+ *   storage event di perangkat sama + Real-Time Cloud Sync via Firebase RTDB!)
+ * - Medali Emas (5 pt), Perak (3 pt), & Perunggu (2 pt) otomatis terhitung dari
+ *   hasil Grand Final & Perebutan Juara 3 seluruh 7 Bagan!
  * ============================================================================ */
 
 (function () {
@@ -9,13 +13,15 @@
   const BRACKET = window.OLIMPIADE_BRACKET;
 
   const VALID_VIEWS = ['beranda', 'tentang', 'lomba', 'klasemen', 'peraturan', 'jadwal', 'bagan', 'faq'];
+  const CLOUD_URL_OVERRIDE_KEY = 'olimpiade_2027_cloud_url';
 
   const pubState = {
     currentView: 'beranda',
     brackets: DATA.createInitialBrackets(),
     schedules: JSON.parse(JSON.stringify(DATA.INITIAL_SCHEDULES)),
     results: JSON.parse(JSON.stringify(DATA.INITIAL_RESULTS)),
-    faculties: JSON.parse(JSON.stringify(DATA.INITIAL_FACULTY_MEDALS)),
+    faculties: JSON.parse(JSON.stringify(DATA.INITIAL_FACULTIES)),
+    lastSyncStamp: 0,
     activeCategory: 'all',
     activeRulesSport: DATA.COMPETITIONS[0].id,
     activePublicBracketSport: DATA.COMPETITIONS[0].id,
@@ -30,23 +36,106 @@
     return DATA.COMPETITIONS.find((c) => c.id === id) || DATA.COMPETITIONS[0];
   }
 
-  function calcPoints(fac) {
-    return Number(fac.gold || 0) * 10 + Number(fac.silver || 0) * 5 + Number(fac.bronze || 0) * 3;
+  function showToast(msg) {
+    const wrap = document.getElementById('toast-container');
+    if (!wrap) return;
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0'; el.style.transform = 'translateY(8px)'; el.style.transition = 'all 0.25s ease';
+      setTimeout(() => el.remove(), 260);
+    }, 3200);
   }
 
-  function calcTotalMedals(fac) {
-    return Number(fac.gold || 0) + Number(fac.silver || 0) + Number(fac.bronze || 0);
+  function getEffectiveCloudUrl() {
+    const saved = localStorage.getItem(CLOUD_URL_OVERRIDE_KEY);
+    return (saved && saved.trim()) || (DATA.ADMIN_CONFIG.cloudSyncUrl || '').trim();
   }
 
-  function getSortedFaculties() {
-    return [...pubState.faculties].sort((a, b) => {
-      if (b.gold !== a.gold) return b.gold - a.gold;
-      if (b.silver !== a.silver) return b.silver - a.silver;
-      if (b.bronze !== a.bronze) return b.bronze - a.bronze;
-      return a.name.localeCompare(b.name);
+  function applyIncomingState(parsed, notify = false) {
+    if (!parsed || typeof parsed !== 'object') return false;
+    let changed = false;
+
+    if (parsed.updatedAt && parsed.updatedAt === pubState.lastSyncStamp) return false;
+    if (parsed.updatedAt) pubState.lastSyncStamp = parsed.updatedAt;
+
+    if (parsed.brackets) {
+      DATA.COMPETITIONS.forEach((c) => {
+        if (parsed.brackets[c.id]) pubState.brackets[c.id] = parsed.brackets[c.id];
+      });
+      changed = true;
+    }
+    if (Array.isArray(parsed.schedules)) { pubState.schedules = parsed.schedules; changed = true; }
+    if (Array.isArray(parsed.results)) { pubState.results = parsed.results; changed = true; }
+    if (Array.isArray(parsed.faculties)) { pubState.faculties = parsed.faculties; changed = true; }
+
+    if (changed) {
+      renderAllDynamic();
+      if (notify) showToast('🔴 Data terbaru dari Panitia otomatis diperbarui!');
+    }
+    return changed;
+  }
+
+  // 1. Baca langsung dari localStorage bersama (instant sync dengan panitia.html di browser sama!)
+  function syncFromLocalStorage(notify = false) {
+    try {
+      const raw = localStorage.getItem(DATA.SHARED_STORAGE_KEY);
+      if (!raw) return;
+      applyIncomingState(JSON.parse(raw), notify);
+    } catch (err) {
+      console.warn('Gagal membaca live localStorage:', err);
+    }
+  }
+
+  // 2. Real-time Cloud Sync (jika panitia mengisi Firebase Realtime Database URL -> otomatis sync ke SEMUA HP!)
+  async function syncFromCloud(notify = false) {
+    const url = getEffectiveCloudUrl();
+    const pill = document.getElementById('sync-status-pill');
+    if (!url) {
+      if (pill) pill.textContent = '🟢 Live Sync Aktif';
+      return;
+    }
+    try {
+      const res = await fetch(url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json) {
+        applyIncomingState(json, notify);
+        if (pill) pill.textContent = '☁️ Cloud Live Real-Time';
+      }
+    } catch {
+      if (pill) pill.textContent = '🟢 Live Sync Lokal';
+    }
+  }
+
+  function startLiveSyncWatchers() {
+    // Sinkron instan begitu tab panitia.html menyimpan perubahan di browser yang sama
+    window.addEventListener('storage', (e) => {
+      if (e.key === DATA.SHARED_STORAGE_KEY && e.newValue) {
+        try { applyIncomingState(JSON.parse(e.newValue), true); } catch {}
+      }
     });
+
+    // Sinkron saat pengguna kembali ke tab Publik
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        syncFromLocalStorage(false);
+        syncFromCloud(false);
+      }
+    });
+
+    // Polling ringan tiap 4 detik untuk Cloud Real-Time Sync lintas HP/device
+    syncFromCloud(false);
+    setInterval(() => {
+      if (!document.hidden && getEffectiveCloudUrl()) {
+        syncFromCloud(true);
+      }
+    }, 4500);
   }
 
+  // ==================== NAVIGASI SINGLE-VIEW ====================
   function switchView(viewId, updateHash = true) {
     const target = VALID_VIEWS.includes(viewId) ? viewId : 'beranda';
     pubState.currentView = target;
@@ -65,6 +154,7 @@
     }
   }
 
+  // ==================== INISIALISASI STATIS ====================
   function initStaticContent() {
     const info = DATA.EVENT_INFO;
 
@@ -75,7 +165,7 @@
 
     document.getElementById('nav-event-short').textContent = info.shortName;
     document.getElementById('nav-event-sub').textContent = `${info.name.replace(info.shortName, '').trim() || '2027'} • 7 ARENA`;
-    document.getElementById('hero-eyebrow-text').textContent = `★ ${info.name} • 7 CABANG • SISTEM GUGUR 6 TIM`;
+    document.getElementById('hero-eyebrow-text').textContent = `★ ${info.name} • 7 CABANG • EMAS 5PT • PERAK 3PT • PERUNGGU 2PT`;
     document.getElementById('hero-theme-title').textContent = info.themeTitle;
     document.getElementById('hero-theme-subtitle').textContent = info.themeSubtitle;
     document.getElementById('footer-event-name').textContent = info.name;
@@ -132,9 +222,6 @@
     const sportOptions = DATA.COMPETITIONS.map((c) => `<option value="${c.id}">${c.name} (${c.category})</option>`).join('');
     document.getElementById('hub-sport-filter').innerHTML = `<option value="all">Semua Cabang Lomba (7)</option>${sportOptions}`;
     document.getElementById('reg-sport').innerHTML = sportOptions;
-    document.getElementById('reg-faculty').innerHTML = pubState.faculties
-      .map((f) => `<option value="${f.name}">${f.code} — ${f.name}</option>`)
-      .join('');
   }
 
   function startCountdown() {
@@ -156,42 +243,63 @@
     setInterval(tick, 1000);
   }
 
-  function renderHeroHighlights() {
-    const sorted = getSortedFaculties();
-    if (sorted[0]) {
-      document.getElementById('hero-leader-code').textContent = `🥇 ${sorted[0].code}`;
-      document.getElementById('hero-leader-label').textContent = `${sorted[0].gold} Emas • Puncak Klasemen`;
+  // ==================== RUNNING TICKER & HERO HIGHLIGHTS ====================
+  function renderLiveTickerAndHero() {
+    const standings = DATA.computeFacultyStandings(pubState.brackets, pubState.faculties);
+    const top = standings[0];
+    if (top) {
+      document.getElementById('hero-leader-code').textContent = `🥇 ${top.code}`;
+      document.getElementById('hero-leader-label').textContent = `${top.points} Poin (${top.gold}E • ${top.silver}P • ${top.bronze}Pr)`;
     }
 
-    const container = document.getElementById('hero-next-match');
+    // Dropdown fakultas pada modal daftar
+    const regFac = document.getElementById('reg-faculty');
+    if (regFac) {
+      regFac.innerHTML = pubState.faculties.map((f) => `<option value="${f.name}">${f.code} — ${f.name}</option>`).join('');
+    }
+
     const live = pubState.schedules.find((s) => s.status === 'Berlangsung');
     const upcoming = pubState.schedules.find((s) => s.status === 'Akan Datang');
     const match = live || upcoming || pubState.schedules[0];
-    if (!match) return;
+    if (match) {
+      const comp = getCompetition(match.sportId);
+      document.getElementById('hero-next-match').innerHTML = `
+        <div class="next-match-info">
+          <span class="next-match-tag">${live ? '● SEDANG BERLANGSUNG' : 'LAGA TERDEKAT'} • ${comp.name.toUpperCase()}</span>
+          <strong>${match.teamA} vs ${match.teamB}</strong>
+          <small>${match.day} • ${match.time} • ${match.venue}</small>
+        </div>
+        <button type="button" class="btn-emerald-sm" data-go-view="jadwal">Lihat Jadwal →</button>
+      `;
+    }
 
-    const comp = getCompetition(match.sportId);
-    container.innerHTML = `
-      <div class="next-match-info">
-        <span class="next-match-tag">${live ? '● SEDANG BERLANGSUNG' : 'LAGA TERDEKAT'} • ${comp.name.toUpperCase()}</span>
-        <strong>${match.teamA} vs ${match.teamB}</strong>
-        <small>${match.day} • ${match.time} • ${match.venue}</small>
-      </div>
-      <button type="button" class="btn-emerald-sm" data-go-view="jadwal">Lihat Jadwal →</button>
-    `;
+    // Isi Marquee Ticker Bergerak (duplikat 2x agar seamless loop)
+    const items = [
+      `🏆 ${DATA.EVENT_INFO.name}: ${DATA.EVENT_INFO.themeTitle}`,
+      top ? `👑 Puncak Klasemen: ${top.name} (${top.points} Poin — 🥇${top.gold} 🥈${top.silver} 🥉${top.bronze})` : '',
+      live ? `🔴 LIVE SEKARANG: ${getCompetition(live.sportId).name} — ${live.teamA} (${live.scoreA || 0}) vs (${live.scoreB || 0}) ${live.teamB}` : '',
+      `⚖️ Bobot Poin Resmi: 🥇 Emas = 5 Poin • 🥈 Perak = 3 Poin • 🥉 Perunggu = 2 Poin`,
+      `🏀 7 Cabang Lomba: Basket Putra • Basket Putri • Futsal • Voli • Badminton • PES • Mobile Legends`,
+    ].filter(Boolean);
+
+    const tickerHtml = items.map((t) => `<span class="ticker-item">${t}</span><span class="ticker-sep">✦</span>`).join('');
+    document.getElementById('live-ticker-track').innerHTML = tickerHtml + tickerHtml;
   }
 
+  // ==================== 7 KARTU LOMBA ====================
   function renderCompetitions() {
     const grid = document.getElementById('competitions-grid');
     const list = pubState.activeCategory === 'all'
       ? DATA.COMPETITIONS
       : DATA.COMPETITIONS.filter((c) => c.category === pubState.activeCategory);
 
-    grid.innerHTML = list.map((c) => {
+    grid.innerHTML = list.map((c, i) => {
       const accentHex = c.cardTheme === 'crimson' ? '#B83B3B' : '#1D5B3A';
       return `
-        <div class="playing-card-wrap">
+        <div class="playing-card-wrap card-stagger" style="animation-delay:${i * 75}ms">
           <div class="playing-card-stack">
             <div class="playing-card theme-${c.cardTheme}" data-open-guidebook="${c.id}" tabindex="0" role="button" aria-label="Buka Buku Panduan ${c.name}">
+              <div class="card-sheen"></div>
               <div class="card-inner-frame">
                 <div class="card-corner-tl"><span class="suit-big">${c.suit}</span><span class="suit-dots">${c.suit}<br/>${c.suit}</span></div>
                 <div class="card-corner-tr">${c.shortCode}</div>
@@ -212,8 +320,9 @@
     }).join('');
   }
 
+  // ==================== KLASEMEN MEDALI FAKULTAS OTOMATIS (5 / 3 / 2 POIN) ====================
   function renderFacultyMedals() {
-    const sorted = getSortedFaculties();
+    const sorted = DATA.computeFacultyStandings(pubState.brackets, pubState.faculties);
     const top3 = [sorted[1], sorted[0], sorted[2]].filter(Boolean);
 
     document.getElementById('medal-podium').innerHTML = top3.map((fac) => {
@@ -232,23 +341,23 @@
             <span class="pm-pill silver">🥈 ${fac.silver}</span>
             <span class="pm-pill bronze">🥉 ${fac.bronze}</span>
           </div>
-          <div class="podium-points">${calcPoints(fac)} Poin • ${calcTotalMedals(fac)} Medali</div>
+          <div class="podium-points">${fac.points} Poin • ${fac.total} Medali</div>
         </div>
       `;
     }).join('');
 
-    const sumGold = sorted.reduce((acc, f) => acc + Number(f.gold || 0), 0);
-    const sumSilver = sorted.reduce((acc, f) => acc + Number(f.silver || 0), 0);
-    const sumBronze = sorted.reduce((acc, f) => acc + Number(f.bronze || 0), 0);
+    const sumGold = sorted.reduce((acc, f) => acc + f.gold, 0);
+    const sumSilver = sorted.reduce((acc, f) => acc + f.silver, 0);
+    const sumBronze = sorted.reduce((acc, f) => acc + f.bronze, 0);
     document.getElementById('medal-summary-strip').innerHTML = `
       <div class="ms-box"><strong>${sorted.length}</strong><span>Kontingen Fakultas</span></div>
-      <div class="ms-box gold"><strong>🥇 ${sumGold}</strong><span>Total Medali Emas</span></div>
-      <div class="ms-box silver"><strong>🥈 ${sumSilver}</strong><span>Total Medali Perak</span></div>
-      <div class="ms-box bronze"><strong>🥉 ${sumBronze}</strong><span>Total Medali Perunggu</span></div>
+      <div class="ms-box gold"><strong>🥇 ${sumGold}</strong><span>Emas (×5 Poin)</span></div>
+      <div class="ms-box silver"><strong>🥈 ${sumSilver}</strong><span>Perak (×3 Poin)</span></div>
+      <div class="ms-box bronze"><strong>🥉 ${sumBronze}</strong><span>Perunggu (×2 Poin)</span></div>
     `;
 
     const q = pubState.medalSearch.trim().toLowerCase();
-    const maxPts = Math.max(1, ...sorted.map((f) => calcPoints(f)));
+    const maxPts = Math.max(1, ...sorted.map((f) => f.points));
     const filtered = sorted.filter((f) => !q || f.name.toLowerCase().includes(q) || f.code.toLowerCase().includes(q));
 
     const tbody = document.getElementById('medal-table-body');
@@ -257,9 +366,8 @@
     } else {
       tbody.innerHTML = filtered.map((fac) => {
         const rank = sorted.indexOf(fac) + 1;
-        const pts = calcPoints(fac);
-        const pct = Math.round((pts / maxPts) * 100);
-        const highlights = (fac.highlights || []).slice(0, 3);
+        const pct = Math.round((fac.points / maxPts) * 100);
+        const highlights = (fac.highlights || []).slice(0, 4);
         return `
           <tr class="${rank <= 3 ? 'is-top-rank' : ''}">
             <td><span class="rank-badge rank-${rank}">#${rank}</span></td>
@@ -269,15 +377,15 @@
                 <div>
                   <strong>${fac.name}</strong>
                   <div class="fac-bar-track"><span class="fac-bar-fill" style="width:${pct}%;background:${fac.color}"></span></div>
-                  ${highlights.length ? `<div class="fac-highlights">${highlights.map((h) => `<span>${h}</span>`).join('')}</div>` : ''}
+                  ${highlights.length ? `<div class="fac-highlights">${highlights.map((h) => `<span>${h}</span>`).join('')}</div>` : '<small style="color:var(--ink-500)">Menunggu hasil Final &amp; Juara 3</small>'}
                 </div>
               </div>
             </td>
             <td class="num-col"><span class="medal-count gold">${fac.gold}</span></td>
             <td class="num-col"><span class="medal-count silver">${fac.silver}</span></td>
             <td class="num-col"><span class="medal-count bronze">${fac.bronze}</span></td>
-            <td class="num-col"><strong>${calcTotalMedals(fac)}</strong></td>
-            <td class="num-col"><span class="pts-pill">${pts} pt</span></td>
+            <td class="num-col"><strong>${fac.total}</strong></td>
+            <td class="num-col"><span class="pts-pill">${fac.points} pt</span></td>
           </tr>
         `;
       }).join('');
@@ -289,7 +397,7 @@
       const filled = (b.slots || []).filter((s) => s && s.trim()).length;
       let statusLabel = filled === 6 ? 'Siap Tanding' : `Undian ${filled}/6`;
       let extraClass = '';
-      if (view.champion) { statusLabel = `🏆 ${view.champion}`; extraClass = 'done'; }
+      if (view.champion) { statusLabel = `🥇 ${view.champion}`; extraClass = 'done'; }
       else if (b.matches.p1.winner || b.matches.p2.winner || b.matches.sf1.winner || b.matches.sf2.winner) statusLabel = 'Sedang Jalan';
       return `<div class="standing-chip" data-jump-bracket="${c.id}" title="Lihat Bagan ${c.name}"><strong>${c.name}</strong><span class="standing-status ${extraClass}">${statusLabel}</span></div>`;
     }).join('');
@@ -299,7 +407,6 @@
     document.getElementById('rules-sport-tabs').innerHTML = DATA.COMPETITIONS
       .map((c) => `<button type="button" class="sport-tab ${c.id === pubState.activeRulesSport ? 'active' : ''}" data-rules-sport="${c.id}">${c.suit} ${c.name}</button>`)
       .join('');
-
     const comp = getCompetition(pubState.activeRulesSport);
     document.getElementById('specific-rules-body').innerHTML = `
       <div class="specific-rules-meta">
@@ -340,7 +447,7 @@
               <div class="sch-versus"><span>${s.teamA}</span>${scoreTag}<span>${s.teamB}</span></div>
             </div>
             <div class="sch-meta-col">
-              <span class="status-pill ${statusCls}">${s.status === 'Berlangsung' ? '● ' : ''}${s.status}</span>
+              <span class="status-pill ${statusCls}">${s.status === 'Berlangsung' ? '<span class="live-pulse-dot small"></span> ' : ''}${s.status}</span>
               <span class="sch-venue">📍 ${s.venue}</span>
             </div>
           </article>
@@ -352,25 +459,27 @@
     DATA.COMPETITIONS.forEach((comp) => {
       const b = pubState.brackets[comp.id];
       const view = BRACKET.computeBracketView(b);
-      ['p1', 'p2', 'sf1', 'sf2', 'final'].forEach((mid) => {
+      ['final', 'thirdPlace', 'sf1', 'sf2', 'p1', 'p2'].forEach((mid) => {
         const m = view[mid];
-        if (m.winner && m.teamA && m.teamB) {
+        if (m && m.winner && m.teamA && m.teamB) {
+          const winName = m.winner === 'A' ? m.teamA : m.teamB;
+          const loseName = m.winner === 'A' ? m.teamB : m.teamA;
+          let note = `${winName} lolos ke babak berikutnya; ${loseName} gugur.`;
+          if (mid === 'final') note = `🥇 ${winName} meraih EMAS (+5 pt) & 🥈 ${loseName} meraih PERAK (+3 pt)!`;
+          else if (mid === 'thirdPlace') note = `🥉 ${winName} meraih PERUNGGU (+2 pt) sebagai Juara 3!`;
+          else if (mid === 'sf1' || mid === 'sf2') note = `${winName} melaju ke Grand Final; ${loseName} masuk laga Perebutan Juara 3.`;
+
           mergedResults.push({
-            sportId: comp.id, round: m.label, date: 'Hasil Resmi Bagan',
+            sportId: comp.id, round: m.label, date: 'Otomatis dari Bagan Live',
             teamA: m.teamA, teamB: m.teamB, scoreA: m.scoreA || '0', scoreB: m.scoreB || '0',
-            winner: m.winner, mvp: m.mvp || '',
-            note: mid === 'final'
-              ? `🏆 ${m.winner === 'A' ? m.teamA : m.teamB} resmi meraih JUARA 1 ${comp.name}!`
-              : `${m.winner === 'A' ? m.teamA : m.teamB} lolos ke babak berikutnya; ${m.winner === 'A' ? m.teamB : m.teamA} gugur.`,
+            winner: m.winner, mvp: m.mvp || '', note, mid,
           });
         }
       });
     });
 
     pubState.results.forEach((r) => {
-      if (!mergedResults.some((d) => d.sportId === r.sportId && d.teamA === r.teamA && d.teamB === r.teamB)) {
-        mergedResults.push(r);
-      }
+      if (!mergedResults.some((d) => d.sportId === r.sportId && d.teamA === r.teamA && d.teamB === r.teamB)) mergedResults.push(r);
     });
 
     const filteredRes = filter === 'all' ? mergedResults : mergedResults.filter((r) => r.sportId === filter);
@@ -381,6 +490,8 @@
       resGrid.innerHTML = filteredRes.map((r) => {
         const comp = getCompetition(r.sportId);
         const aWin = r.winner === 'A';
+        const winBadge = r.mid === 'final' ? '🥇 EMAS (+5pt)' : r.mid === 'thirdPlace' ? '🥉 PERUNGGU (+2pt)' : 'LOLOS ✓';
+        const loseBadge = r.mid === 'final' ? '🥈 PERAK (+3pt)' : (r.mid === 'sf1' || r.mid === 'sf2') ? 'KE JUARA 3' : 'GUGUR ✕';
         return `
           <article class="result-card">
             <div class="result-head">
@@ -388,9 +499,9 @@
               <small style="color:var(--ink-500);font-weight:700">${r.date}</small>
             </div>
             <div class="result-scoreboard">
-              <div class="res-team ${aWin ? 'is-winner' : 'is-loser'}"><strong>${r.teamA}</strong><span class="res-tag ${aWin ? 'win' : 'lose'}">${aWin ? 'LOLOS ✓' : 'GUGUR ✕'}</span></div>
+              <div class="res-team ${aWin ? 'is-winner' : (r.mid === 'final' ? '' : 'is-loser')}"><strong>${r.teamA}</strong><span class="res-tag ${aWin ? 'win' : 'lose'}">${aWin ? winBadge : loseBadge}</span></div>
               <div class="res-score-center">${r.scoreA} – ${r.scoreB}</div>
-              <div class="res-team right ${!aWin ? 'is-winner' : 'is-loser'}"><strong>${r.teamB}</strong><span class="res-tag ${!aWin ? 'win' : 'lose'}">${!aWin ? 'LOLOS ✓' : 'GUGUR ✕'}</span></div>
+              <div class="res-team right ${!aWin ? 'is-winner' : (r.mid === 'final' ? '' : 'is-loser')}"><strong>${r.teamB}</strong><span class="res-tag ${!aWin ? 'win' : 'lose'}">${!aWin ? winBadge : loseBadge}</span></div>
             </div>
             <div class="result-footer">${r.mvp ? `<div class="result-mvp">⭐ MVP: ${r.mvp}</div>` : ''}<div>${r.note}</div></div>
           </article>
@@ -407,15 +518,20 @@
     document.getElementById('public-bracket-container').innerHTML = BRACKET.renderBracketHTML(sportId, pubState.brackets[sportId], { readOnly: true });
   }
 
+  function renderAllDynamic() {
+    renderLiveTickerAndHero();
+    renderFacultyMedals();
+    renderScheduleAndResults();
+    renderPublicBracket();
+  }
+
   function openModal(id) {
     const el = document.getElementById(id);
-    if (!el) return;
-    el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden';
+    if (el) { el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; }
   }
   function closeModal(id) {
     const el = document.getElementById(id);
-    if (!el) return;
-    el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); document.body.style.overflow = '';
+    if (el) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; }
   }
 
   function openGuidebookModal(sportId) {
@@ -434,7 +550,7 @@
         <div class="gb-info-item"><small>Narahubung (CP)</small><strong>${comp.cpName} • ${comp.cpPhone}</strong></div>
       </div>
       <div class="gb-section"><h4>1. Gambaran Umum</h4><p>${comp.guidebook.overview}</p></div>
-      <div class="gb-section"><h4>2. Sistem Pertandingan (6 Tim Sistem Gugur)</h4><p>${comp.guidebook.system}</p><p><b>Durasi / Format Skor:</b> ${comp.guidebook.duration}</p></div>
+      <div class="gb-section"><h4>2. Sistem Pertandingan (6 Tim + Juara 3)</h4><p>${comp.guidebook.system}</p><p><b>Durasi / Format Skor:</b> ${comp.guidebook.duration}</p></div>
       <div class="gb-section"><h4>3. Persyaratan Peserta</h4><ul>${comp.guidebook.requirements.map((item) => `<li>${item}</li>`).join('')}</ul></div>
       <div class="gb-section"><h4>4. Perlengkapan Wajib</h4><p>${comp.guidebook.equipment}</p></div>
       <div class="gb-section"><h4>5. Peraturan Khusus ${comp.name}</h4><ol>${comp.rules.map((r) => `<li>${r}</li>`).join('')}</ol></div>
@@ -577,14 +693,13 @@
 
   function init() {
     initStaticContent();
+    syncFromLocalStorage(false);
     startCountdown();
-    renderHeroHighlights();
     renderCompetitions();
-    renderFacultyMedals();
     renderRulesSection();
-    renderScheduleAndResults();
-    renderPublicBracket();
+    renderAllDynamic();
     bindEvents();
+    startLiveSyncWatchers();
 
     const initialHash = (window.location.hash || '#beranda').replace('#', '');
     switchView(VALID_VIEWS.includes(initialHash) ? initialHash : 'beranda', false);
