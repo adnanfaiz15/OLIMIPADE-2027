@@ -228,16 +228,16 @@ window.OLIMPIADE_WHEEL = (function () {
       return Math.floor(rel / slice) % n;
     }
 
-    spin(onComplete) {
+    spin(onComplete, durationSeconds) {
       if (this.isSpinning || this.items.length === 0) return;
 
-      // Jika hanya tersisa 1 tim, tetap berikan putaran singkat penuh gaya
       this.isSpinning = true;
       const startAngle = this.angle;
-      const extraRotations = (this.items.length === 1 ? 3 : 6 + Math.random() * 3) * Math.PI * 2;
+      const customMs = Math.max(1500, Math.min(12000, Number(durationSeconds || 5) * 1000));
+      const extraRotations = (this.items.length === 1 ? 3 : Math.max(4, Math.round(customMs / 700))) * Math.PI * 2;
       const randomOffset = Math.random() * Math.PI * 2;
       const totalDelta = extraRotations + randomOffset;
-      const duration = this.items.length === 1 ? 2100 : 4400 + Math.random() * 800;
+      const duration = this.items.length === 1 ? Math.min(customMs, 2200) : customMs;
       const startTime = performance.now();
       this.lastTickIndex = this.getWinningIndex(this.angle);
 

@@ -259,7 +259,7 @@ window.OLIMPIADE_BRACKET = (function () {
               ? '<span class="bracket-hint">🔒 Mode Tampilan Publik — terhubung langsung dengan hasil resmi Panitia.</span>'
               : opts.compact
               ? ''
-              : '<span class="bracket-hint">Input skor <strong>Grand Final</strong> &amp; <strong>Juara 3</strong> → medali fakultas otomatis bertambah!</span>'
+              : '<span class="bracket-hint">Input skor <strong>Grand Final</strong> &amp; <strong>Juara 3</strong> → medali Prodi FMIPA otomatis bertambah!</span>'
           }
         </div>
 
