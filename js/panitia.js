@@ -116,6 +116,56 @@
     }, 3400);
   }
 
+  function normalizeBracket(raw, comp) {
+    const base = DATA.createEmptyBracket(comp.defaultTeams, comp.defaultFaculties);
+    if (!raw || typeof raw !== 'object') return base;
+    const slots = Array.isArray(raw.slots) ? raw.slots.slice(0, 6) : base.slots;
+    while (slots.length < 6) slots.push('');
+    const poolTeams = Array.isArray(raw.poolTeams) ? raw.poolTeams.slice(0, 6) : base.poolTeams;
+    while (poolTeams.length < 6) poolTeams.push('');
+    const poolFaculties = Array.isArray(raw.poolFaculties) ? raw.poolFaculties.slice(0, 6) : base.poolFaculties;
+    while (poolFaculties.length < 6) poolFaculties.push('');
+    const matches = { ...base.matches };
+    if (raw.matches && typeof raw.matches === 'object') {
+      ['p1', 'p2', 'sf1', 'sf2', 'final', 'thirdPlace'].forEach((k) => {
+        if (raw.matches[k]) {
+          matches[k] = {
+            scoreA: raw.matches[k].scoreA ?? '',
+            scoreB: raw.matches[k].scoreB ?? '',
+            winner: raw.matches[k].winner || null,
+            mvp: raw.matches[k].mvp || '',
+          };
+        }
+      });
+    }
+    return { poolTeams, poolFaculties, slots, matches };
+  }
+
+  async function pullFromCloudOnStart() {
+    if (!pState.cloudUrl) return;
+    try {
+      const res = await fetch(pState.cloudUrl + '?_t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json && json.brackets) {
+        DATA.COMPETITIONS.forEach((c) => {
+          if (json.brackets[c.id]) pState.brackets[c.id] = normalizeBracket(json.brackets[c.id], c);
+        });
+        if (Array.isArray(json.schedules)) pState.schedules = json.schedules;
+        if (Array.isArray(json.results)) pState.results = json.results;
+        if (Array.isArray(json.faculties)) pState.faculties = json.faculties;
+        localStorage.setItem(DATA.SHARED_STORAGE_KEY, JSON.stringify(buildSharedPayload()));
+        renderAll();
+        document.getElementById('p-sync-badge').textContent = '☁️ CLOUD LIVE SYNC AKTIF';
+      } else {
+        // Database masih kosong -> kirim data awal otomatis ke Firebase!
+        pushToCloud(buildSharedPayload(), true);
+      }
+    } catch (err) {
+      console.warn('Cloud pull awal gagal:', err);
+    }
+  }
+
   function unlockPanitiaApp() {
     document.getElementById('pin-gate-screen').classList.add('hidden');
     document.getElementById('panitia-app').classList.remove('hidden');
@@ -130,6 +180,7 @@
       ? '☁️ CLOUD LIVE SYNC AKTIF'
       : '🟢 LIVE SYNC LOKAL AKTIF';
     renderAll();
+    pullFromCloudOnStart();
     setTimeout(() => drawingWheel && drawingWheel.resize(), 60);
   }
 

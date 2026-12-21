@@ -54,16 +54,41 @@
     return (saved && saved.trim()) || (DATA.ADMIN_CONFIG.cloudSyncUrl || '').trim();
   }
 
+  function normalizeBracket(raw, comp) {
+    const base = DATA.createEmptyBracket(comp.defaultTeams, comp.defaultFaculties);
+    if (!raw || typeof raw !== 'object') return base;
+    const slots = Array.isArray(raw.slots) ? raw.slots.slice(0, 6) : base.slots;
+    while (slots.length < 6) slots.push('');
+    const poolTeams = Array.isArray(raw.poolTeams) ? raw.poolTeams.slice(0, 6) : base.poolTeams;
+    while (poolTeams.length < 6) poolTeams.push('');
+    const poolFaculties = Array.isArray(raw.poolFaculties) ? raw.poolFaculties.slice(0, 6) : base.poolFaculties;
+    while (poolFaculties.length < 6) poolFaculties.push('');
+    const matches = { ...base.matches };
+    if (raw.matches && typeof raw.matches === 'object') {
+      ['p1', 'p2', 'sf1', 'sf2', 'final', 'thirdPlace'].forEach((k) => {
+        if (raw.matches[k]) {
+          matches[k] = {
+            scoreA: raw.matches[k].scoreA ?? '',
+            scoreB: raw.matches[k].scoreB ?? '',
+            winner: raw.matches[k].winner || null,
+            mvp: raw.matches[k].mvp || '',
+          };
+        }
+      });
+    }
+    return { poolTeams, poolFaculties, slots, matches };
+  }
+
   function applyIncomingState(parsed, notify = false) {
     if (!parsed || typeof parsed !== 'object') return false;
     let changed = false;
 
-    if (parsed.updatedAt && parsed.updatedAt === pubState.lastSyncStamp) return false;
+    if (parsed.updatedAt && parsed.updatedAt <= pubState.lastSyncStamp) return false;
     if (parsed.updatedAt) pubState.lastSyncStamp = parsed.updatedAt;
 
     if (parsed.brackets) {
       DATA.COMPETITIONS.forEach((c) => {
-        if (parsed.brackets[c.id]) pubState.brackets[c.id] = parsed.brackets[c.id];
+        if (parsed.brackets[c.id]) pubState.brackets[c.id] = normalizeBracket(parsed.brackets[c.id], c);
       });
       changed = true;
     }
@@ -126,13 +151,13 @@
       }
     });
 
-    // Polling ringan tiap 4 detik untuk Cloud Real-Time Sync lintas HP/device
+    // Polling ringan tiap 3 detik untuk Cloud Real-Time Sync lintas HP/device
     syncFromCloud(false);
     setInterval(() => {
       if (!document.hidden && getEffectiveCloudUrl()) {
         syncFromCloud(true);
       }
-    }, 4500);
+    }, 3000);
   }
 
   // ==================== NAVIGASI SINGLE-VIEW ====================

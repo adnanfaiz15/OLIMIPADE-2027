@@ -12,10 +12,8 @@
 window.OLIMPIADE_DATA = (function () {
   const ADMIN_CONFIG = {
     pin: 'OLIMPIADE2027',
-    // OPSIONAL (GRATIS): Isi URL Firebase Realtime Database agar edit di laptop
-    // Panitia LANGSUNG berubah otomatis di HP semua penonton dalam 1 detik!
-    // Contoh: 'https://olimpiade-2027-default-rtdb.asia-southeast1.firebasedatabase.app/liveState.json'
-    cloudSyncUrl: '',
+    // Terhubung langsung ke Firebase Realtime Database OLIMIPADE-2027 (Auto Live Sync ke semua HP!)
+    cloudSyncUrl: 'https://olimipade-2027-default-rtdb.asia-southeast1.firebasedatabase.app/liveState.json',
     hint: 'Hubungi Koordinator IT / Acara untuk PIN Panitia',
   };
 
