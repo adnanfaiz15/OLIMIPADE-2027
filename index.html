@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=8" />
+  <link rel="stylesheet" href="css/style.css?v=9" />
 </head>
 <body class="app-shell-mode">
   <!-- ================= NAVBAR ================= -->
@@ -53,60 +53,111 @@
 
   <!-- ================= VIEWPORT UTAMA ================= -->
   <main class="views-stage" id="views-stage">
-    <!-- ========== PAGE 1: BERANDA ========== -->
-    <section id="view-beranda" class="app-view hero-section active" data-view-id="beranda">
-      <div class="scenic-backdrop" id="hero-scenic-slot"></div>
-      <div class="floating-orbs" aria-hidden="true">
-        <span class="orb orb-1"></span><span class="orb orb-2"></span><span class="orb orb-3"></span>
+    <!-- ========== PAGE 1: BERANDA + SPONSOR + FOOTER ========== -->
+    <section id="view-beranda" class="app-view beranda-page active" data-view-id="beranda">
+      <div class="hero-stage-band">
+        <div class="scenic-backdrop" id="hero-scenic-slot"></div>
+        <div class="floating-orbs" aria-hidden="true">
+          <span class="orb orb-1"></span><span class="orb orb-2"></span><span class="orb orb-3"></span>
+        </div>
+
+        <div class="container hero-content">
+          <div class="hero-glass-card hero-welcome-box">
+            <div class="hero-ornament-line" aria-hidden="true"><span></span><i></i><span></span></div>
+            <h1 class="hero-welcome-title" id="hero-welcome-heading">WELCOME OLIMIPADE 2027</h1>
+            <p class="hero-faculty-tagline" id="hero-faculty-subtitle">
+              Kompetisi Olahraga Fakultas Matematika dan Ilmu Pengetahuan Alam
+            </p>
+
+            <div class="hero-phase-wrapper" id="hero-phase-wrapper"></div>
+
+            <div class="hero-cta-row">
+              <button type="button" class="btn-emerald-light btn-lg" data-go-view="tentang">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-ico" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                Tentang &amp; Maskot
+              </button>
+              <button type="button" class="btn-coral btn-lg" id="btn-hero-guidebook">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-ico" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg>
+                Guidebook
+              </button>
+              <button type="button" class="btn-gold-outline btn-lg" data-go-view="medali">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-ico" aria-hidden="true"><circle cx="12" cy="14" r="6"/><path d="M9 8 7 2h10l-2 6"/></svg>
+                Perolehan Medali
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-highlight-strip">
+            <div class="highlight-stat highlight-clickable" data-go-view="lomba">
+              <strong>7 Cabang</strong>
+              <span>Olahraga &amp; E-Sports</span>
+            </div>
+            <div class="highlight-stat highlight-clickable" data-go-view="medali">
+              <strong id="hero-leader-code">6 Prodi</strong>
+              <span id="hero-leader-label">FMIPA</span>
+            </div>
+            <div class="highlight-stat highlight-clickable" data-go-view="berita">
+              <strong id="hero-news-count">1 Berita</strong>
+              <span>Kabar Arena</span>
+            </div>
+            <div class="highlight-next-match" id="hero-next-match"></div>
+          </div>
+
+          <div class="view-pager-bar pager-light">
+            <span class="pager-indicator">Beranda</span>
+            <button type="button" class="btn-pager" data-go-view="tentang">Tentang &amp; Maskot &rarr;</button>
+          </div>
+        </div>
       </div>
 
-      <div class="container hero-content">
-        <div class="hero-glass-card hero-welcome-box">
-          <div class="hero-ornament-line" aria-hidden="true"><span></span><i></i><span></span></div>
-          <h1 class="hero-welcome-title" id="hero-welcome-heading">WELCOME OLIMIPADE 2027</h1>
-          <p class="hero-faculty-tagline" id="hero-faculty-subtitle">
-            Kompetisi Olahraga Fakultas Matematika dan Ilmu Pengetahuan Alam
-          </p>
-
-          <div class="hero-phase-wrapper" id="hero-phase-wrapper"></div>
-
-          <div class="hero-cta-row">
-            <button type="button" class="btn-emerald-light btn-lg" data-go-view="tentang">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-ico" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-              Tentang &amp; Maskot
-            </button>
-            <button type="button" class="btn-coral btn-lg" id="btn-hero-guidebook">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-ico" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg>
-              Guidebook
-            </button>
-            <button type="button" class="btn-gold-outline btn-lg" data-go-view="medali">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-ico" aria-hidden="true"><circle cx="12" cy="14" r="6"/><path d="M9 8 7 2h10l-2 6"/></svg>
-              Perolehan Medali
-            </button>
-          </div>
-        </div>
-
-        <div class="hero-highlight-strip">
-          <div class="highlight-stat highlight-clickable" data-go-view="lomba">
-            <strong>7 Cabang</strong>
-            <span>Olahraga &amp; E-Sports</span>
-          </div>
-          <div class="highlight-stat highlight-clickable" data-go-view="medali">
-            <strong id="hero-leader-code">6 Prodi</strong>
-            <span id="hero-leader-label">FMIPA</span>
-          </div>
-          <div class="highlight-stat highlight-clickable" data-go-view="berita">
-            <strong id="hero-news-count">1 Berita</strong>
-            <span>Kabar Arena</span>
-          </div>
-          <div class="highlight-next-match" id="hero-next-match"></div>
-        </div>
-
-        <div class="view-pager-bar pager-light">
-          <span class="pager-indicator">Beranda</span>
-          <button type="button" class="btn-pager" data-go-view="tentang">Tentang &amp; Maskot &rarr;</button>
+      <!-- SPONSOR (Scroll ke bawah pada Page 1) -->
+      <div class="home-sponsor-band" id="home-sponsor-band">
+        <div class="container">
+          <h2 class="sponsor-band-title">Sponsor</h2>
+          <div class="sponsor-grid" id="home-sponsor-grid"></div>
         </div>
       </div>
+
+      <!-- FOOTER BERILUSTRASI STADION & SOSIAL MEDIA -->
+      <footer class="home-site-footer" id="home-site-footer">
+        <div class="footer-stadium-art" id="footer-stadium-slot"></div>
+        <div class="home-footer-main">
+          <div class="container">
+            <div class="home-footer-grid">
+              <div class="hf-brand-col">
+                <div class="hf-logo-row">
+                  <span id="hf-logo-slot"></span>
+                  <strong id="hf-org-name">OLIMIPADE FMIPA</strong>
+                </div>
+                <p class="hf-address" id="hf-address"></p>
+              </div>
+              <div class="hf-links-col">
+                <h4>Kompetisi</h4>
+                <ul>
+                  <li><a href="#medali" data-go-view="medali">Klasemen Medali</a></li>
+                  <li><a href="#jadwal" data-go-view="jadwal">Jadwal &amp; Hasil</a></li>
+                  <li><a href="#bagan" data-go-view="bagan">Bagan 6 Tim</a></li>
+                  <li><a href="#lomba" data-go-view="lomba">Cabang Lomba</a></li>
+                </ul>
+              </div>
+              <div class="hf-links-col">
+                <h4>Informasi</h4>
+                <ul>
+                  <li><a href="#tentang" data-go-view="tentang">Tentang &amp; Maskot</a></li>
+                  <li><a href="#berita" data-go-view="berita">Berita</a></li>
+                  <li><a href="#lomba" data-go-view="lomba">Peraturan</a></li>
+                </ul>
+              </div>
+              <div class="hf-social-col">
+                <h4>Sosial Media</h4>
+                <div class="hf-social-row" id="hf-social-row"></div>
+              </div>
+            </div>
+            <div class="hf-divider"></div>
+            <div class="hf-copyright" id="hf-copyright">&copy; 2027 OLIMIPADE FMIPA. All rights reserved.</div>
+          </div>
+        </div>
+      </footer>
     </section>
 
     <!-- ========== PAGE 2: TENTANG & MASKOT ========== -->
@@ -428,10 +479,10 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/data.js?v=8"></script>
-  <script src="js/illustrations.js?v=8"></script>
-  <script src="js/sound.js?v=8"></script>
-  <script src="js/bracket.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/data.js?v=9"></script>
+  <script src="js/illustrations.js?v=9"></script>
+  <script src="js/sound.js?v=9"></script>
+  <script src="js/bracket.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>

@@ -275,6 +275,13 @@ window.OLIMPIADE_ART = (function () {
       mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
       phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>',
       instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>',
+      youtube: '<rect x="2" y="5" width="20" height="14" rx="4"/><polygon points="10 9 15.5 12 10 15" fill="currentColor" stroke="none"/>',
+      twitter: '<path d="M4 4l16 16M20 4 4 20" stroke-width="2.2"/>',
+      tiktok: '<path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/>',
+      whatsapp: '<path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l2-5.2A8.5 8.5 0 1 1 21 11.5Z"/><path d="M9.5 9.5c.3 1.5 2 3.5 4 4.2l1.2-.8 1.5.8-.5 1.5c-.8.4-2.5.1-4.5-1.4-2-1.5-3.2-3.4-3-4.6l1.3-.7Z"/>',
+      video: '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3Z"/>',
+      image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m21 16-5-5-6 6-3-3-4 4"/>',
+      pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 14h8"/><path d="M8 18h5"/>',
       printer: '<path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>',
       link: '<path d="M10 13a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7.1-7.1L11.2 4.7"/><path d="M14 11a5 5 0 0 0-7.1 0L4.1 13.8a5 5 0 0 0 7.1 7.1l1.6-1.6"/>',
       search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
@@ -317,5 +324,77 @@ window.OLIMPIADE_ART = (function () {
     return `<span class="medal-dot medal-dot-${t}" style="width:${size}px;height:${size}px;font-size:${Math.max(9, Math.round(size * 0.62))}px" aria-hidden="true">${label}</span>`;
   }
 
-  return { getLogoSVG, getScenicBackdropSVG, getMascotArunaSVG, getSportIconSVG, icon, suitIcon, medalBadge };
+  // Ilustrasi Siluet Stadion 2D untuk Bagian Atas Footer (Selaras Tema Zamrud-Emas-Krem)
+  function getFooterStadiumSVG() {
+    return `
+      <svg class="footer-stadium-svg" viewBox="0 0 1440 180" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="ftBgGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f2e8d2" stop-opacity="0"/>
+            <stop offset="100%" stop-color="#e5d7b8" stop-opacity="0.55"/>
+          </linearGradient>
+        </defs>
+        <rect width="1440" height="180" fill="url(#ftBgGrad)"/>
+
+        <!-- Awan Sudut Kiri & Kanan -->
+        <g fill="#fffdf7" opacity="0.9">
+          <path d="M-20 180 L-20 62 Q35 55 72 95 Q115 92 145 128 Q185 130 212 180 Z"/>
+          <path d="M1460 180 L1460 62 Q1405 55 1368 95 Q1325 92 1295 128 Q1255 130 1228 180 Z"/>
+        </g>
+        <g fill="none" stroke="#184a38" stroke-width="2.5" opacity="0.22">
+          <path d="M18 175 Q60 126 118 140 Q150 146 176 176"/>
+          <path d="M1422 175 Q1380 126 1322 140 Q1290 146 1264 176"/>
+        </g>
+
+        <!-- Gawang Olahraga Kiri & Kanan -->
+        <g stroke="#184a38" stroke-width="3.2" fill="none" opacity="0.72">
+          <path d="M312 180 L328 118 L368 126 L362 180"/>
+          <path d="M322 138 L366 144 M318 158 L364 162 M340 122 L334 180 M354 124 L348 180" stroke-width="1.3" opacity="0.6"/>
+          <path d="M1128 180 L1112 118 L1072 126 L1078 180"/>
+          <path d="M1118 138 L1074 144 M1122 158 L1076 162 M1100 122 L1106 180 M1086 124 L1092 180" stroke-width="1.3" opacity="0.6"/>
+        </g>
+
+        <!-- Siluet Paviliun Stadion Utama FMIPA -->
+        <g>
+          <!-- Bendera Stadion -->
+          <g class="footer-flag-sway">
+            <line x1="572" y1="62" x2="572" y2="108" stroke="#12372a" stroke-width="2.6"/>
+            <polygon points="572,64 598,72 572,80" fill="#e09d24"/>
+            <line x1="868" y1="62" x2="868" y2="108" stroke="#12372a" stroke-width="2.6"/>
+            <polygon points="868,64 894,72 868,80" fill="#e09d24"/>
+          </g>
+          <!-- Atap Bertingkat -->
+          <polygon points="615,72 825,72 805,54 635,54" fill="#184a38"/>
+          <polygon points="585,96 855,96 838,76 602,76" fill="#22664d"/>
+          <rect x="612" y="96" width="216" height="18" fill="#12372a"/>
+          <!-- Jendela Gerbang Emas -->
+          <g fill="#f2bd4e" opacity="0.88">
+            <rect x="630" y="100" width="24" height="9" rx="1.5"/>
+            <rect x="664" y="100" width="24" height="9" rx="1.5"/>
+            <rect x="698" y="100" width="44" height="9" rx="1.5"/>
+            <rect x="752" y="100" width="24" height="9" rx="1.5"/>
+            <rect x="786" y="100" width="24" height="9" rx="1.5"/>
+          </g>
+          <!-- Sayap Kiri & Kanan Stadion -->
+          <rect x="466" y="114" width="508" height="24" fill="#1d5b44"/>
+          <rect x="406" y="138" width="628" height="42" fill="#12372a"/>
+          <!-- Tangga & Pintu Tengah -->
+          <rect x="680" y="132" width="80" height="48" fill="#0c261d"/>
+          <g fill="#2e8462" opacity="0.55">
+            <rect x="688" y="142" width="64" height="5" rx="1"/>
+            <rect x="684" y="152" width="72" height="5" rx="1"/>
+            <rect x="680" y="162" width="80" height="5" rx="1"/>
+          </g>
+          <!-- Bola 2D Sederhana di Depan Stadion -->
+          <circle cx="720" cy="171" r="6" fill="#faf4e6" stroke="#12372a" stroke-width="1.6"/>
+          <circle cx="720" cy="171" r="2.2" fill="#12372a"/>
+        </g>
+
+        <!-- Garis Dasar Menyambung ke Footer -->
+        <rect x="0" y="176" width="1440" height="6" fill="#0e2f23"/>
+      </svg>
+    `;
+  }
+
+  return { getLogoSVG, getScenicBackdropSVG, getMascotArunaSVG, getSportIconSVG, getFooterStadiumSVG, icon, suitIcon, medalBadge };
 })();

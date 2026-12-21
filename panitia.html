@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=8" />
+  <link rel="stylesheet" href="css/style.css?v=9" />
 </head>
 <body class="app-shell-mode panitia-body">
   <!-- ================= LOGIN PIN PANITIA ================= -->
@@ -92,18 +92,21 @@
       </div>
     </header>
 
+    <datalist id="venues-datalist"></datalist>
+
     <main class="views-stage">
-      <!-- ========== TAB 1: EVENT & LINK ========== -->
+      <!-- ========== TAB 1: EVENT, LOKASI, CP, LINK LOMBA, SPONSOR & FOOTER ========== -->
       <section id="pview-event" class="app-view section publish-section active" data-pview-id="event">
         <div class="container">
           <div class="section-banner">
             <span class="section-kicker">PENGATURAN UTAMA</span>
-            <h2 class="section-title">Event, Tanggal &amp; Link Lomba</h2>
+            <h2 class="section-title">Event, Link, Sponsor &amp; Footer</h2>
           </div>
 
           <div class="cms-status-strip" id="ev-phase-preview"></div>
 
           <div class="cms-card-grid">
+            <!-- Kartu 1: Tanggal & Pengaturan Dasar -->
             <div class="parchment-card">
               <h3>Tanggal Turnamen &amp; Interval Pendaftaran</h3>
               <form id="event-settings-form" class="styled-form" style="margin-top:14px">
@@ -144,26 +147,15 @@
                     <input type="number" id="ev-spin-time" min="2" max="12" step="0.5" value="5" required />
                   </div>
                   <div class="form-group">
-                    <label for="ev-location">Lokasi Turnamen</label>
-                    <input type="text" id="ev-location" required />
-                  </div>
-                </div>
-
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label for="ev-contact-wa">WhatsApp (Format 628...)</label>
-                    <input type="text" id="ev-contact-wa" placeholder="6281234567890" />
-                  </div>
-                  <div class="form-group">
-                    <label for="ev-contact-wa-display">Tampilan WhatsApp</label>
-                    <input type="text" id="ev-contact-wa-display" placeholder="+62 812-3456-7890" />
-                  </div>
-                </div>
-
-                <div class="form-row-2">
-                  <div class="form-group">
                     <label for="ev-contact-email">Email Panitia</label>
                     <input type="email" id="ev-contact-email" />
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="ev-contact-wa">WhatsApp Utama (628...)</label>
+                    <input type="text" id="ev-contact-wa" placeholder="6281234567890" />
                   </div>
                   <div class="form-group">
                     <label for="ev-instagram">Instagram</label>
@@ -177,37 +169,66 @@
               </form>
             </div>
 
-            <div class="parchment-card">
-              <h3>Link Pendaftaran &amp; Guidebook Utama</h3>
-              <div class="cms-tip-box">
-                <strong>Rekap Spreadsheet Panitia:</strong>
-                <p>Hubungkan Google Form pendaftaran ke Google Sheets (akses <em>Restricted</em> untuk panitia), lalu tempel link formulir di bawah ini.</p>
+            <!-- Kartu 2: Link Utama + Multi Lokasi + Multi CP -->
+            <div style="display:grid;gap:20px">
+              <div class="parchment-card">
+                <h3>Link Pendaftaran &amp; Guidebook Utama</h3>
+                <div class="cms-tip-box">
+                  <strong>Rekap Spreadsheet Panitia:</strong>
+                  <p>Hubungkan Google Form pendaftaran ke Google Sheets (akses <em>Restricted</em> untuk panitia), lalu tempel link formulir di bawah ini.</p>
+                </div>
+                <form id="global-links-form" class="styled-form" style="margin-top:12px">
+                  <div class="form-group">
+                    <label for="ev-global-register-url">Link Pendaftaran Utama (Google Form)</label>
+                    <input type="url" id="ev-global-register-url" placeholder="https://forms.gle/..." />
+                  </div>
+                  <div class="form-group">
+                    <label for="ev-global-guidebook-url">Link Guidebook Utama (Drive / PDF)</label>
+                    <input type="url" id="ev-global-guidebook-url" placeholder="https://drive.google.com/file/d/..." />
+                  </div>
+                  <div class="form-submit-row between">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+                      <button type="button" class="btn-emerald-sm" id="btn-copy-links-report">Salin Link</button>
+                      <button type="button" class="btn-gold-sm" id="btn-export-links-csv">Ekspor CSV</button>
+                    </div>
+                    <button type="submit" class="btn-coral btn-sm">Simpan Link</button>
+                  </div>
+                </form>
               </div>
 
-              <form id="global-links-form" class="styled-form" style="margin-top:14px">
-                <div class="form-group">
-                  <label for="ev-global-register-url">Link Pendaftaran Utama (Google Form)</label>
-                  <input type="url" id="ev-global-register-url" placeholder="https://forms.gle/..." />
-                </div>
-                <div class="form-group">
-                  <label for="ev-global-guidebook-url">Link Guidebook Utama (Drive / PDF)</label>
-                  <input type="url" id="ev-global-guidebook-url" placeholder="https://drive.google.com/file/d/..." />
-                </div>
-                <div class="form-submit-row between">
-                  <div style="display:flex;gap:8px;flex-wrap:wrap">
-                    <button type="button" class="btn-emerald-sm" id="btn-copy-links-report">Salin Daftar Link</button>
-                    <button type="button" class="btn-gold-sm" id="btn-export-links-csv">Ekspor Link (.CSV)</button>
+              <!-- Multi Lokasi Turnamen -->
+              <div class="parchment-card">
+                <h3>Opsi Lokasi / Tempat Lomba</h3>
+                <form id="venue-add-form" class="rule-add-bar" style="margin-top:10px">
+                  <input type="text" id="new-venue-input" placeholder="Tambah lokasi baru (mis. GOR Utama Lap. A)..." required />
+                  <button type="submit" class="btn-emerald-sm">Tambah Lokasi</button>
+                </form>
+                <div class="day-chips-manager" id="admin-venues-list"></div>
+              </div>
+
+              <!-- Multi Contact Person Panitia -->
+              <div class="parchment-card">
+                <h3>Contact Person Panitia</h3>
+                <form id="cp-add-form" class="styled-form" style="margin-top:10px">
+                  <div class="form-row-3">
+                    <input type="text" id="new-cp-name" placeholder="Nama CP" required />
+                    <input type="text" id="new-cp-role" placeholder="Divisi / Keterangan" />
+                    <input type="text" id="new-cp-phone" placeholder="No. HP / WA" required />
                   </div>
-                  <button type="submit" class="btn-coral btn-sm">Simpan Link</button>
-                </div>
-              </form>
+                  <div class="form-submit-row">
+                    <button type="submit" class="btn-emerald-sm">Tambah CP</button>
+                  </div>
+                </form>
+                <div class="cp-list-admin" id="admin-cps-list"></div>
+              </div>
             </div>
           </div>
 
+          <!-- Tabel Link Guidebook, Pendaftaran, Lokasi & Multi-CP per 7 Cabang (Tanpa Biaya) -->
           <div class="parchment-card" style="margin-top:24px">
             <div class="medal-table-head">
               <div>
-                <h3>Link Guidebook &amp; Pendaftaran per Cabang Lomba</h3>
+                <h3>Link Guidebook, Pendaftaran, Lokasi &amp; CP per Lomba</h3>
               </div>
               <button type="button" class="btn-coral" id="btn-save-sport-links">Simpan Link Lomba</button>
             </div>
@@ -218,18 +239,98 @@
                     <th>Cabang Lomba</th>
                     <th>Link Guidebook</th>
                     <th>Link Daftar (Google Form)</th>
-                    <th>Biaya &amp; Arena</th>
-                    <th>Narahubung (CP)</th>
+                    <th>Lokasi / Arena</th>
+                    <th>Contact Person (Bisa &gt; 1)</th>
                   </tr>
                 </thead>
                 <tbody id="admin-links-table-body"></tbody>
               </table>
             </div>
           </div>
+
+          <!-- Grid Bawah Tab 1: Upload Sponsor + Pengaturan Footer & Medsos -->
+          <div class="cms-card-grid" style="margin-top:24px">
+            <!-- Sponsor Manager -->
+            <div class="parchment-card">
+              <h3>Sponsor (Tampil di Bawah Beranda)</h3>
+              <form id="sponsor-add-form" class="styled-form" style="margin-top:12px">
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="sponsor-name-input">Nama Sponsor</label>
+                    <input type="text" id="sponsor-name-input" placeholder="Nama perusahaan / brand" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="sponsor-link-input">Tautan Website / IG (Opsional)</label>
+                    <input type="url" id="sponsor-link-input" placeholder="https://..." />
+                  </div>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="sponsor-file-input">Upload Logo Sponsor (JPG / PNG / WebP)</label>
+                    <input type="file" id="sponsor-file-input" accept="image/*" />
+                  </div>
+                  <div class="form-group">
+                    <label for="sponsor-url-input">Atau Link Gambar Logo</label>
+                    <input type="url" id="sponsor-url-input" placeholder="https://..." />
+                  </div>
+                </div>
+                <div class="form-submit-row">
+                  <button type="submit" class="btn-coral">Tambah Sponsor</button>
+                </div>
+              </form>
+              <div class="admin-sponsors-grid" id="admin-sponsors-grid"></div>
+            </div>
+
+            <!-- Footer & Sosial Media Manager -->
+            <div class="parchment-card">
+              <h3>Footer &amp; Akun Media Sosial</h3>
+              <form id="footer-settings-form" class="styled-form" style="margin-top:12px">
+                <div class="form-group">
+                  <label for="ft-org-name">Nama Lembaga / Panitia di Footer</label>
+                  <input type="text" id="ft-org-name" placeholder="OLIMIPADE FMIPA" required />
+                </div>
+                <div class="form-group">
+                  <label for="ft-address">Alamat Sekretariat / Kampus</label>
+                  <textarea id="ft-address" rows="2" placeholder="Alamat lengkap..."></textarea>
+                </div>
+                <div class="form-group">
+                  <label for="ft-copyright">Teks Copyright</label>
+                  <input type="text" id="ft-copyright" placeholder="© 2027 OLIMIPADE FMIPA. All rights reserved." />
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="ft-soc-ig">Link Instagram</label>
+                    <input type="url" id="ft-soc-ig" placeholder="https://instagram.com/..." />
+                  </div>
+                  <div class="form-group">
+                    <label for="ft-soc-yt">Link YouTube</label>
+                    <input type="url" id="ft-soc-yt" placeholder="https://youtube.com/..." />
+                  </div>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="ft-soc-x">Link X / Twitter</label>
+                    <input type="url" id="ft-soc-x" placeholder="https://x.com/..." />
+                  </div>
+                  <div class="form-group">
+                    <label for="ft-soc-tt">Link TikTok</label>
+                    <input type="url" id="ft-soc-tt" placeholder="https://tiktok.com/@..." />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="ft-soc-wa">Link WhatsApp (https://wa.me/628...)</label>
+                  <input type="url" id="ft-soc-wa" placeholder="https://wa.me/628..." />
+                </div>
+                <div class="form-submit-row">
+                  <button type="submit" class="btn-coral">Simpan Footer &amp; Medsos</button>
+                </div>
+              </form>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- ========== TAB 2: DRAWING TM (RODA & BAGAN SEJAJAR + BAGAN BISA DIGESER) ========== -->
+      <!-- ========== TAB 2: DRAWING TM (SEJAJAR + BAGAN SCROLLABLE) ========== -->
       <section id="pview-tm" class="app-view section tm-section" data-pview-id="tm">
         <div class="container tm-container">
           <div class="tm-topbar">
@@ -256,7 +357,6 @@
             </div>
           </div>
 
-          <!-- 1. Baris Ringkas Daftar 6 Tim (di Atas — agar Roda & Bagan di bawahnya tepat SEJAJAR!) -->
           <div class="tm-panel-card tm-roster-strip">
             <div class="tm-panel-head">
               <div>
@@ -272,7 +372,6 @@
             <div class="tm-team-inputs tm-team-inputs-strip" id="tm-team-inputs"></div>
           </div>
 
-          <!-- 2 & 3. Roda Undian (Kiri) SEJAJAR dengan Bagan 6 Tim (Kanan — Scrollable Horizontal!) -->
           <div class="tm-workspace-aligned">
             <div class="tm-panel-card tm-wheel-card">
               <div class="tm-panel-head">
@@ -433,7 +532,7 @@
         </div>
       </section>
 
-      <!-- ========== TAB 7: BERITA & SYNC ========== -->
+      <!-- ========== TAB 7: BERITA (FOTO/PDF/VIDEO) & SYNC ========== -->
       <section id="pview-news" class="app-view section publish-section" data-pview-id="news">
         <div class="container">
           <div class="section-banner">
@@ -465,16 +564,43 @@
                     <input type="date" id="news-date" required />
                   </div>
                 </div>
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label for="news-author">Penulis</label>
-                    <input type="text" id="news-author" value="Panitia OLIMIPADE 2027" required />
-                  </div>
-                  <div class="form-group">
-                    <label for="news-image-url">URL Gambar (Opsional)</label>
-                    <input type="url" id="news-image-url" placeholder="https://..." />
-                  </div>
+                <div class="form-group">
+                  <label for="news-author">Penulis</label>
+                  <input type="text" id="news-author" value="Panitia OLIMIPADE 2027" required />
                 </div>
+
+                <!-- Media Foto / PDF -->
+                <div class="media-upload-box">
+                  <label class="media-box-title">Foto Cover / Lampiran PDF (Opsional)</label>
+                  <div class="form-row-2">
+                    <div class="form-group">
+                      <label for="news-image-file">Upload File (JPG / PNG / PDF)</label>
+                      <input type="file" id="news-image-file" accept=".jpg,.jpeg,.png,.webp,.pdf,application/pdf" />
+                    </div>
+                    <div class="form-group">
+                      <label for="news-image-url">Atau Link Gambar</label>
+                      <input type="url" id="news-image-url" placeholder="https://..." />
+                    </div>
+                  </div>
+                  <div id="news-media-preview" class="media-preview-strip"></div>
+                </div>
+
+                <!-- Media Video -->
+                <div class="media-upload-box">
+                  <label class="media-box-title">Video Berita (YouTube / Google Drive / MP4)</label>
+                  <div class="form-row-2">
+                    <div class="form-group">
+                      <label for="news-video-url">Link YouTube / Google Drive / MP4</label>
+                      <input type="url" id="news-video-url" placeholder="https://youtube.com/... atau drive.google.com/..." />
+                    </div>
+                    <div class="form-group">
+                      <label for="news-video-file">Atau Upload Video Ringkas (MP4 &le; 2MB)</label>
+                      <input type="file" id="news-video-file" accept="video/mp4,video/webm" />
+                    </div>
+                  </div>
+                  <div id="news-video-preview" class="media-preview-strip"></div>
+                </div>
+
                 <div class="form-group">
                   <label for="news-summary">Ringkasan</label>
                   <textarea id="news-summary" rows="2" placeholder="Ringkasan singkat..." required></textarea>
@@ -585,7 +711,7 @@
     </div>
   </div>
 
-  <!-- ================= MODAL TAMBAH JADWAL ================= -->
+  <!-- ================= MODAL TAMBAH / EDIT JADWAL ================= -->
   <div class="modal-backdrop" id="modal-add-schedule" aria-hidden="true">
     <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="add-sch-title">
       <div class="modal-head">
@@ -597,6 +723,7 @@
       </div>
       <div class="modal-body">
         <form id="add-schedule-form" class="styled-form">
+          <input type="hidden" id="sch-edit-id" value="" />
           <div class="form-row-2">
             <div class="form-group">
               <label for="sch-sport">Cabang Lomba</label>
@@ -659,11 +786,11 @@
           </div>
 
           <div class="form-group">
-            <label for="sch-venue">Lokasi</label>
-            <input type="text" id="sch-venue" placeholder="GOR Utama" required />
+            <label for="sch-venue">Lokasi (Pilih Opsi atau Ketik)</label>
+            <input type="text" id="sch-venue" list="venues-datalist" placeholder="Pilih lokasi..." required />
           </div>
 
-          <button type="submit" class="btn-coral">Simpan Jadwal</button>
+          <button type="submit" class="btn-coral" id="btn-submit-sch">Simpan Jadwal</button>
         </form>
       </div>
     </div>
@@ -671,11 +798,11 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/data.js?v=8"></script>
-  <script src="js/illustrations.js?v=8"></script>
-  <script src="js/sound.js?v=8"></script>
-  <script src="js/wheel.js?v=8"></script>
-  <script src="js/bracket.js?v=8"></script>
-  <script src="js/panitia.js?v=8"></script>
+  <script src="js/data.js?v=9"></script>
+  <script src="js/illustrations.js?v=9"></script>
+  <script src="js/sound.js?v=9"></script>
+  <script src="js/wheel.js?v=9"></script>
+  <script src="js/bracket.js?v=9"></script>
+  <script src="js/panitia.js?v=9"></script>
 </body>
 </html>

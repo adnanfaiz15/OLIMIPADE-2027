@@ -58,11 +58,11 @@ window.OLIMPIADE_WHEEL = (function () {
 
     startIdleLightLoop() {
       setInterval(() => {
-        if (!this.isSpinning) {
+        if (!this.isSpinning && !document.hidden && this.canvas && this.canvas.offsetParent !== null) {
           this.bulbPhase = (this.bulbPhase + 1) % 2;
           this.draw();
         }
-      }, 650);
+      }, 800);
     }
 
     draw() {
@@ -158,28 +158,54 @@ window.OLIMPIADE_WHEEL = (function () {
         ctx.strokeStyle = '#FAF4E6';
         ctx.stroke();
 
-        // Label nama tim radial
+        // Label nama tim radial (otomatis wrap 2 baris & fit agar tidak pernah terpotong!)
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(startA + sliceAngle / 2);
-        ctx.textAlign = 'right';
+        ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = palette.text;
 
-        const maxLen = count <= 3 ? 18 : 15;
-        const label =
-          item.name.length > maxLen ? item.name.slice(0, maxLen - 1) + '…' : item.name;
-        const fontSize = size < 320 ? 12 : count <= 4 ? 15 : 13.5;
+        const innerSafe = 44;
+        const outerSafe = wheelRadius - 14;
+        const maxWidth = Math.max(60, outerSafe - innerSafe);
+        const midX = (innerSafe + outerSafe) / 2;
+        const rawName = String(item.name || '').trim();
+
+        let fontSize = size < 320 ? 11.5 : count <= 4 ? 14 : 12.5;
         ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
         ctx.shadowColor = 'rgba(0,0,0,0.22)';
-        ctx.shadowBlur = 3;
-        ctx.fillText(label, wheelRadius - 20, 0);
+        ctx.shadowBlur = 2;
 
-        // Nomor urut kecil dekat pusat
-        ctx.shadowBlur = 0;
-        ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
-        ctx.globalAlpha = 0.72;
-        ctx.fillText(`#${item.colorIndex + 1}`, wheelRadius * 0.44, 0);
+        // Cek apakah muat 1 baris; jika panjang & ada spasi (mis. "Ilmu Lingkungan"), pecah 2 baris rapi
+        if (ctx.measureText(rawName).width <= maxWidth) {
+          ctx.fillText(rawName, midX, 0);
+        } else if (rawName.includes(' ')) {
+          const words = rawName.split(/\s+/);
+          let line1 = words[0];
+          let line2 = words.slice(1).join(' ');
+          // Seimbangkan 2 baris jika lebih dari 2 kata
+          if (words.length > 2) {
+            const half = Math.ceil(words.length / 2);
+            line1 = words.slice(0, half).join(' ');
+            line2 = words.slice(half).join(' ');
+          }
+          fontSize = Math.max(9.5, fontSize - 1);
+          ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+          while (fontSize > 9 && (ctx.measureText(line1).width > maxWidth || ctx.measureText(line2).width > maxWidth)) {
+            fontSize -= 0.5;
+            ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+          }
+          const lh = fontSize * 1.18;
+          ctx.fillText(line1, midX, -lh / 2, maxWidth);
+          ctx.fillText(line2, midX, lh / 2, maxWidth);
+        } else {
+          while (fontSize > 9 && ctx.measureText(rawName).width > maxWidth) {
+            fontSize -= 0.5;
+            ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+          }
+          ctx.fillText(rawName, midX, 0, maxWidth);
+        }
         ctx.restore();
       }
 

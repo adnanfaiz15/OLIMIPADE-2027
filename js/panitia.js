@@ -15,6 +15,7 @@
   const pState = {
     currentView: 'event',
     settings: JSON.parse(JSON.stringify(DATA.INITIAL_SETTINGS)),
+    sponsors: JSON.parse(JSON.stringify(DATA.INITIAL_SPONSORS || [])),
     prodis: JSON.parse(JSON.stringify(DATA.INITIAL_PRODIS)),
     competitions: JSON.parse(JSON.stringify(DATA.INITIAL_COMPETITIONS)),
     generalRules: JSON.parse(JSON.stringify(DATA.INITIAL_GENERAL_RULES)),
@@ -33,6 +34,16 @@
     activeSchSportFilter: 'all',
     activeSchDayFilter: 'all',
     scoreModalCtx: null,
+
+    // Staging media untuk form berita (foto / pdf / video upload)
+    draftNewsMedia: {
+      imageDataUrl: '',
+      pdfDataUrl: '',
+      pdfName: '',
+      videoDataUrl: '',
+      videoName: '',
+    },
+    draftSponsorImg: '',
   };
 
   let drawingWheel = null;
@@ -45,6 +56,13 @@
 
   function getComp(id) {
     return pState.competitions.find((c) => c.id === id) || pState.competitions[0];
+  }
+
+  function ensureSportContacts(comp) {
+    if (!Array.isArray(comp.contacts) || comp.contacts.length === 0) {
+      comp.contacts = [{ name: comp.cpName || '', phone: comp.cpPhone || '' }];
+    }
+    return comp.contacts;
   }
 
   function showToast(msg) {
@@ -105,6 +123,35 @@
     return `Hari ${indexHint} • ${pretty}`;
   }
 
+  // Kompresi gambar ringan lewat Canvas agar cepat sinkron ke Firebase Cloud
+  function compressImageFile(file, maxWidth = 900, preservePng = false) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const isPng = preservePng && /png|webp/i.test(file.type);
+          resolve(isPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.8));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   function getCloudUrl() {
     const saved = localStorage.getItem(CLOUD_URL_OVERRIDE_KEY);
     return (saved && saved.trim()) || (DATA.ADMIN_CONFIG.cloudSyncUrl || '').trim();
@@ -146,6 +193,7 @@
       schemaVersion: 4,
       updatedAt: Date.now(),
       settings: pState.settings,
+      sponsors: pState.sponsors,
       prodis: pState.prodis,
       competitions: pState.competitions,
       generalRules: pState.generalRules,
@@ -159,20 +207,29 @@
   function applyPayload(parsed) {
     if (!parsed || typeof parsed !== 'object') return false;
     if (parsed.settings && typeof parsed.settings === 'object') {
-      pState.settings = { ...DATA.INITIAL_SETTINGS, ...parsed.settings };
+      pState.settings = {
+        ...DATA.INITIAL_SETTINGS,
+        ...parsed.settings,
+        socials: { ...(DATA.INITIAL_SETTINGS.socials || {}), ...(parsed.settings.socials || {}) },
+        venues: Array.isArray(parsed.settings.venues) ? parsed.settings.venues : DATA.INITIAL_SETTINGS.venues,
+        contacts: Array.isArray(parsed.settings.contacts) ? parsed.settings.contacts : DATA.INITIAL_SETTINGS.contacts,
+      };
     }
+    pState.sponsors = Array.isArray(parsed.sponsors) ? parsed.sponsors : [];
     if (Array.isArray(parsed.prodis) && parsed.prodis.length > 0) {
       pState.prodis = parsed.prodis;
     }
     if (Array.isArray(parsed.competitions) && parsed.competitions.length > 0) {
       pState.competitions = parsed.competitions.map((c) => {
         const def = DATA.INITIAL_COMPETITIONS.find((d) => d.id === c.id) || {};
-        return {
+        const merged = {
           ...def,
           ...c,
           guidebook: { ...(def.guidebook || {}), ...(c.guidebook || {}) },
           rules: Array.isArray(c.rules) ? c.rules : (def.rules || []),
         };
+        ensureSportContacts(merged);
+        return merged;
       });
     }
     if (Array.isArray(parsed.generalRules) && parsed.generalRules.length > 0) {
@@ -241,7 +298,7 @@
       return true;
     } catch (err) {
       setSyncBadge('CLOUD GAGAL');
-      if (fb) fb.innerHTML = `<span class="err">Gagal konek ke Cloud (${escapeHtml(err.message)}). Periksa Rules Firebase.</span>`;
+      if (fb) fb.innerHTML = `<span class="err">Gagal konek ke Cloud (${escapeHtml(err.message)}).</span>`;
       if (verbose) showToast('Gagal konek ke URL Cloud.');
       return false;
     }
@@ -310,12 +367,15 @@
       renderPublishStats();
     } else if (viewId === 'event') {
       renderEventSettingsForm();
+      renderVenuesAndContacts();
       renderSportLinksTable();
+      renderSponsorsAdmin();
+      renderFooterForm();
       renderEventPhasePreview();
     }
   }
 
-  // ==================== TAB 1: EVENT & LINK ====================
+  // ==================== TAB 1: EVENT, LOKASI, CP, LINK, SPONSOR & FOOTER ====================
   function renderEventPhasePreview() {
     const el = document.getElementById('ev-phase-preview');
     if (!el) return;
@@ -352,8 +412,8 @@
         <strong>${regOpen ? 'Dibuka (Tombol Tampil)' : 'Tutup (Tombol Disembunyikan)'}</strong>
       </div>
       <div class="cms-pill status-neutral">
-        <small>Spin Time TM</small>
-        <strong>${escapeHtml(s.spinTimeSec || 5)} Detik</strong>
+        <small>Sponsor &amp; Lokasi</small>
+        <strong>${pState.sponsors.length} Sponsor &bull; ${(s.venues || []).length} Lokasi</strong>
       </div>
       <div class="cms-pill status-neutral">
         <small>Link Terisi</small>
@@ -371,9 +431,7 @@
     document.getElementById('ev-reg-open').value = isoToDatetimeLocal(s.regOpenDate);
     document.getElementById('ev-reg-close').value = isoToDatetimeLocal(s.regCloseDate);
     document.getElementById('ev-spin-time').value = s.spinTimeSec || 5;
-    document.getElementById('ev-location').value = s.location || '';
     document.getElementById('ev-contact-wa').value = s.contactWhatsapp || '';
-    document.getElementById('ev-contact-wa-display').value = s.contactWhatsappDisplay || '';
     document.getElementById('ev-contact-email').value = s.contactEmail || '';
     document.getElementById('ev-instagram').value = s.instagram || '';
 
@@ -386,63 +444,153 @@
     if (tmVal) tmVal.textContent = `${s.spinTimeSec || 5} dtk`;
   }
 
+  function renderVenuesAndContacts() {
+    const venues = Array.isArray(pState.settings.venues) ? pState.settings.venues : [];
+    const dl = document.getElementById('venues-datalist');
+    if (dl) {
+      dl.innerHTML = venues.map((v) => `<option value="${escapeHtml(v)}"></option>`).join('');
+    }
+
+    const vList = document.getElementById('admin-venues-list');
+    if (vList) {
+      vList.innerHTML = venues.length === 0
+        ? '<div class="day-empty-hint">Belum ada opsi lokasi.</div>'
+        : venues.map((v, idx) => `
+          <div class="day-chip-item">
+            <strong>${escapeHtml(v)}</strong>
+            <button type="button" class="btn-tiny danger" data-del-venue="${idx}" title="Hapus">${ART.icon('close', 12)}</button>
+          </div>
+        `).join('');
+    }
+
+    const cps = Array.isArray(pState.settings.contacts) ? pState.settings.contacts : [];
+    const cpList = document.getElementById('admin-cps-list');
+    if (cpList) {
+      cpList.innerHTML = cps.length === 0
+        ? '<div class="day-empty-hint">Belum ada Contact Person utama.</div>'
+        : cps.map((cp, idx) => `
+          <div class="cp-chip-row">
+            <div>
+              <strong>${escapeHtml(cp.name)}</strong>
+              <small>${cp.role ? escapeHtml(cp.role) + ' &bull; ' : ''}${escapeHtml(cp.phone)}</small>
+            </div>
+            <button type="button" class="btn-tiny danger" data-del-main-cp="${idx}" title="Hapus">${ART.icon('close', 12)}</button>
+          </div>
+        `).join('');
+    }
+  }
+
   function renderSportLinksTable() {
     const tbody = document.getElementById('admin-links-table-body');
     if (!tbody) return;
-    tbody.innerHTML = pState.competitions.map((c) => `
-      <tr>
-        <td>
-          <strong>${escapeHtml(c.name)}</strong>
-          <small style="display:block;color:var(--ink-500)">${escapeHtml(c.category)}</small>
-        </td>
-        <td>
-          <input type="url" class="tbl-input" data-link-sport="${c.id}" data-link-field="guidebookUrl"
-            value="${escapeHtml(c.guidebookUrl || '')}" placeholder="https://drive.google.com/..." />
-        </td>
-        <td>
-          <input type="url" class="tbl-input" data-link-sport="${c.id}" data-link-field="registerUrl"
-            value="${escapeHtml(c.registerUrl || '')}" placeholder="https://forms.gle/..." />
-        </td>
-        <td>
-          <div class="tbl-stack">
-            <input type="text" class="tbl-input" data-link-sport="${c.id}" data-link-field="registrationFee"
-              value="${escapeHtml(c.registrationFee || '')}" placeholder="Biaya" />
-            <input type="text" class="tbl-input" data-link-sport="${c.id}" data-link-field="venue"
-              value="${escapeHtml(c.venue || '')}" placeholder="Arena" />
-          </div>
-        </td>
-        <td>
-          <div class="tbl-stack">
-            <input type="text" class="tbl-input" data-link-sport="${c.id}" data-link-field="cpName"
-              value="${escapeHtml(c.cpName || '')}" placeholder="Nama CP" />
-            <input type="text" class="tbl-input" data-link-sport="${c.id}" data-link-field="cpPhone"
-              value="${escapeHtml(c.cpPhone || '')}" placeholder="No HP" />
-          </div>
-        </td>
-      </tr>
-    `).join('');
+    tbody.innerHTML = pState.competitions.map((c) => {
+      const cps = ensureSportContacts(c);
+      return `
+        <tr>
+          <td>
+            <strong>${escapeHtml(c.name)}</strong>
+            <small style="display:block;color:var(--ink-500)">${escapeHtml(c.category)}</small>
+          </td>
+          <td>
+            <input type="url" class="tbl-input" data-link-sport="${c.id}" data-link-field="guidebookUrl"
+              value="${escapeHtml(c.guidebookUrl || '')}" placeholder="https://drive.google.com/..." />
+          </td>
+          <td>
+            <input type="url" class="tbl-input" data-link-sport="${c.id}" data-link-field="registerUrl"
+              value="${escapeHtml(c.registerUrl || '')}" placeholder="https://forms.gle/..." />
+          </td>
+          <td>
+            <input type="text" class="tbl-input" list="venues-datalist" data-link-sport="${c.id}" data-link-field="venue"
+              value="${escapeHtml(c.venue || '')}" placeholder="Pilih / ketik lokasi..." />
+          </td>
+          <td>
+            <div class="sport-cp-stack">
+              ${cps.map((cp, i) => `
+                <div class="sport-cp-row">
+                  <input type="text" class="tbl-input" data-sport-cp-id="${c.id}" data-sport-cp-idx="${i}" data-sport-cp-field="name" value="${escapeHtml(cp.name || '')}" placeholder="Nama CP" />
+                  <input type="text" class="tbl-input" data-sport-cp-id="${c.id}" data-sport-cp-idx="${i}" data-sport-cp-field="phone" value="${escapeHtml(cp.phone || '')}" placeholder="No HP" />
+                  ${cps.length > 1 ? `<button type="button" class="btn-tiny danger" data-del-sport-cp="${c.id}" data-del-sport-cp-idx="${i}" title="Hapus CP">${ART.icon('close', 11)}</button>` : ''}
+                </div>
+              `).join('')}
+              <button type="button" class="btn-tiny-light" data-add-sport-cp="${c.id}">+ Tambah CP</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
   }
 
-  function saveAllSportLinksFromTable() {
+  function flushSportLinksInputs() {
     document.querySelectorAll('[data-link-sport][data-link-field]').forEach((inp) => {
       const sid = inp.getAttribute('data-link-sport');
       const field = inp.getAttribute('data-link-field');
       const comp = pState.competitions.find((c) => c.id === sid);
       if (comp && field) comp[field] = inp.value.trim();
     });
+
+    document.querySelectorAll('[data-sport-cp-id]').forEach((inp) => {
+      const sid = inp.getAttribute('data-sport-cp-id');
+      const idx = Number(inp.getAttribute('data-sport-cp-idx'));
+      const field = inp.getAttribute('data-sport-cp-field');
+      const comp = pState.competitions.find((c) => c.id === sid);
+      if (comp) {
+        const list = ensureSportContacts(comp);
+        if (list[idx]) list[idx][field] = inp.value.trim();
+        comp.cpName = (list[0] && list[0].name) || '';
+        comp.cpPhone = (list[0] && list[0].phone) || '';
+      }
+    });
+  }
+
+  function saveAllSportLinksFromTable() {
+    flushSportLinksInputs();
     syncToPublic(true);
     SOUND.playPop();
-    showToast('Link cabang lomba tersimpan.');
+    showToast('Link, lokasi, dan CP lomba tersimpan.');
+  }
+
+  function renderSponsorsAdmin() {
+    const grid = document.getElementById('admin-sponsors-grid');
+    if (!grid) return;
+    if (pState.sponsors.length === 0) {
+      grid.innerHTML = `<div class="day-empty-hint" style="margin-top:14px">Belum ada logo sponsor yang diupload.</div>`;
+      return;
+    }
+    grid.innerHTML = pState.sponsors.map((sp) => `
+      <div class="admin-sponsor-item">
+        <div class="admin-sponsor-thumb">
+          <img src="${escapeHtml(sp.imageUrl)}" alt="${escapeHtml(sp.name)}" />
+        </div>
+        <div class="admin-sponsor-meta">
+          <strong>${escapeHtml(sp.name)}</strong>
+          <small>${sp.linkUrl ? escapeHtml(sp.linkUrl) : 'Tanpa tautan'}</small>
+        </div>
+        <button type="button" class="btn-tiny danger" data-del-sponsor="${escapeHtml(sp.id)}">Hapus</button>
+      </div>
+    `).join('');
+  }
+
+  function renderFooterForm() {
+    const s = pState.settings;
+    const soc = s.socials || {};
+    document.getElementById('ft-org-name').value = s.footerOrgName || 'OLIMIPADE FMIPA';
+    document.getElementById('ft-address').value = s.footerAddress || '';
+    document.getElementById('ft-copyright').value = s.footerCopyright || '© 2027 OLIMIPADE FMIPA. All rights reserved.';
+    document.getElementById('ft-soc-ig').value = soc.instagram || '';
+    document.getElementById('ft-soc-yt').value = soc.youtube || '';
+    document.getElementById('ft-soc-x').value = soc.twitter || '';
+    document.getElementById('ft-soc-tt').value = soc.tiktok || '';
+    document.getElementById('ft-soc-wa').value = soc.whatsapp || '';
   }
 
   function exportLinksCSV() {
     const s = pState.settings;
     const rows = [
-      ['Cabang Lomba', 'Kategori', 'Link Guidebook', 'Link Pendaftaran (Google Form)', 'Biaya', 'Arena', 'CP Nama', 'CP Telepon'],
-      ['[UTAMA]', 'Semua Cabang', s.globalGuidebookUrl || '-', s.globalRegisterUrl || '-', '-', s.location || '-', 'Panitia Utama', s.contactWhatsappDisplay || '-'],
+      ['Cabang Lomba', 'Kategori', 'Link Guidebook', 'Link Pendaftaran (Google Form)', 'Lokasi', 'Contact Person'],
+      ['[UTAMA]', 'Semua Cabang', s.globalGuidebookUrl || '-', s.globalRegisterUrl || '-', (s.venues || []).join(' / ') || '-', (s.contacts || []).map((c) => `${c.name} (${c.phone})`).join(' | ') || '-'],
       ...pState.competitions.map((c) => [
         c.name, c.category, c.guidebookUrl || s.globalGuidebookUrl || '-', c.registerUrl || s.globalRegisterUrl || '-',
-        c.registrationFee || '-', c.venue || '-', c.cpName || '-', c.cpPhone || '-',
+        c.venue || '-', ensureSportContacts(c).map((cp) => `${cp.name} (${cp.phone})`).join(' | '),
       ]),
     ];
     const csv = '\uFEFF' + rows.map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\r\n');
@@ -466,7 +614,7 @@
       `Daftar Utama: ${s.globalRegisterUrl || '-'}`,
       '',
       ...pState.competitions.map((c, idx) =>
-        `${idx + 1}. ${c.name}\n   Guidebook: ${c.guidebookUrl || s.globalGuidebookUrl || '-'}\n   Daftar: ${c.registerUrl || s.globalRegisterUrl || '-'}\n   CP: ${c.cpName} (${c.cpPhone})`
+        `${idx + 1}. ${c.name}\n   Guidebook: ${c.guidebookUrl || s.globalGuidebookUrl || '-'}\n   Daftar: ${c.registerUrl || s.globalRegisterUrl || '-'}\n   Lokasi: ${c.venue || '-'}\n   CP: ${ensureSportContacts(c).map((cp) => `${cp.name} (${cp.phone})`).join(', ')}`
       ),
     ];
     const text = lines.join('\n');
@@ -507,6 +655,12 @@
     document.getElementById('sch-sport').innerHTML = opts;
     document.getElementById('p-sch-filter').innerHTML =
       `<option value="all">Semua Cabang Lomba (${pState.competitions.length})</option>` + opts;
+  }
+
+  function removeLinkedSchedulesForSport(sportId) {
+    const before = pState.schedules.length;
+    pState.schedules = pState.schedules.filter((s) => !(s.sportId === sportId && s.linkedMatchId));
+    return before - pState.schedules.length;
   }
 
   function renderTMStudio() {
@@ -563,12 +717,14 @@
         ? 'Undian Selesai (6/6)'
         : `Putar Roda → ${BRACKET.SLOT_LABELS[nextSlot].short} (${pState.settings.spinTimeSec || 5} dtk)`;
 
+    const sportSchedules = pState.schedules.filter((s) => s.sportId === sportId);
     document.getElementById('tm-bracket-container').innerHTML = BRACKET.renderBracketHTML(sportId, bState, {
       readOnly: false,
       manualMode: pState.tmMode === 'manual',
       activeTargetSlot: pState.tmMode === 'auto' ? nextSlot : -1,
       lastPlacedSlot: pState.lastPlacedSlot,
       compact: true,
+      schedules: sportSchedules,
     });
   }
 
@@ -651,8 +807,9 @@
       .map((c) => `<button type="button" class="sport-tab ${c.id === pState.activeAdminBracketSport ? 'active' : ''}" data-admin-bracket-sport="${c.id}">${escapeHtml(c.name)}</button>`)
       .join('');
     const sid = pState.activeAdminBracketSport;
+    const sportSchedules = pState.schedules.filter((s) => s.sportId === sid);
     document.getElementById('admin-bracket-container').innerHTML = BRACKET.renderBracketHTML(
-      sid, pState.brackets[sid], { readOnly: false, manualMode: false }
+      sid, pState.brackets[sid], { readOnly: false, manualMode: false, schedules: sportSchedules }
     );
   }
 
@@ -690,7 +847,7 @@
     openModal('modal-score');
   }
 
-  // ==================== TAB 4: HARI & JADWAL ====================
+  // ==================== TAB 4: HARI & JADWAL (DENGAN OPSI EDIT) ====================
   function renderDaysAndSchedules() {
     const sortedDays = [...pState.days].sort((a, b) => String(a.dateIso || '').localeCompare(String(b.dateIso || '')));
     pState.days = sortedDays;
@@ -762,6 +919,13 @@
         }
       }
 
+      const actionBtnRow = `
+        <div class="sch-btn-pair">
+          <button type="button" class="btn-emerald-sm" data-edit-sch="${s.id}" style="flex:1;justify-content:center;padding:6px 10px;font-size:0.78rem">Edit</button>
+          <button type="button" class="btn-tiny danger" data-sch-del="${s.id}" style="flex:1">Hapus</button>
+        </div>
+      `;
+
       const rightControls = isLinked
         ? `
           <select class="p-sch-status-select" data-sch-status="${s.id}">
@@ -774,7 +938,7 @@
               ? `<button type="button" class="btn-coral btn-sm" data-open-score="${s.linkedMatchId}" data-sport="${s.sportId}">Input Skor</button>`
               : `<span class="sch-wait-chip">Menunggu Tim</span>`
           }
-          <button type="button" class="btn-tiny danger" data-sch-del="${s.id}">Hapus</button>
+          ${actionBtnRow}
         `
         : `
           <select class="p-sch-status-select" data-sch-status="${s.id}">
@@ -787,7 +951,7 @@
             <span>-</span>
             <input type="text" data-sch-score-b="${s.id}" value="${escapeHtml(displayScoreB)}" placeholder="Skor B" />
           </div>
-          <button type="button" class="btn-tiny danger" data-sch-del="${s.id}">Hapus</button>
+          ${actionBtnRow}
         `;
 
       return `
@@ -814,11 +978,11 @@
     }).join('');
   }
 
-  function autofillScheduleModalFromBracket() {
+  function autofillScheduleModalFromBracket(preserveVenue = false) {
     const sid = document.getElementById('sch-sport').value;
     const mid = document.getElementById('sch-linked-match').value;
     const comp = getComp(sid);
-    document.getElementById('sch-venue').value = comp.venue || '';
+    if (!preserveVenue) document.getElementById('sch-venue').value = comp.venue || '';
     if (mid && pState.brackets[sid]) {
       const view = BRACKET.computeBracketView(pState.brackets[sid]);
       const m = view[mid];
@@ -828,6 +992,28 @@
         document.getElementById('sch-team-b').value = m.teamB || m.placeholderB || 'Slot Kosong';
       }
     }
+  }
+
+  function openEditScheduleModal(schId) {
+    const s = pState.schedules.find((x) => x.id === schId);
+    if (!s) return;
+    renderDaysAndSchedules();
+    document.getElementById('sch-edit-id').value = s.id;
+    document.getElementById('add-sch-title').textContent = 'Edit Jadwal';
+    document.getElementById('btn-submit-sch').textContent = 'Simpan Perubahan';
+    document.getElementById('sch-sport').value = s.sportId;
+    document.getElementById('sch-linked-match').value = s.linkedMatchId || '';
+    const daySel = document.getElementById('sch-day-select');
+    if (pState.days.some((d) => d.id === s.dayId)) daySel.value = s.dayId;
+    else daySel.value = '__custom';
+    document.getElementById('sch-date-iso').value = s.dateIso || todayDateIso();
+    document.getElementById('sch-time').value = s.time || '09:00 WIB';
+    document.getElementById('sch-round').value = s.round || '';
+    document.getElementById('sch-status').value = s.status || 'Akan Datang';
+    document.getElementById('sch-team-a').value = s.teamA || '';
+    document.getElementById('sch-team-b').value = s.teamB || '';
+    document.getElementById('sch-venue').value = s.venue || '';
+    openModal('modal-add-schedule');
   }
 
   // ==================== TAB 5: PERATURAN ====================
@@ -933,7 +1119,48 @@
     `).join('');
   }
 
-  // ==================== TAB 7: BERITA & SYNC ====================
+  // ==================== TAB 7: BERITA (FOTO / PDF / VIDEO) & SYNC ====================
+  function renderNewsMediaPreviews() {
+    const mp = document.getElementById('news-media-preview');
+    const vp = document.getElementById('news-video-preview');
+    const dm = pState.draftNewsMedia;
+
+    if (mp) {
+      const chips = [];
+      if (dm.imageDataUrl) {
+        chips.push(`
+          <div class="media-preview-chip">
+            <img src="${dm.imageDataUrl}" alt="Pratinjau" />
+            <span>Foto terlampir</span>
+            <button type="button" class="btn-tiny danger" id="btn-clear-draft-img">${ART.icon('close', 11)}</button>
+          </div>
+        `);
+      }
+      if (dm.pdfDataUrl) {
+        chips.push(`
+          <div class="media-preview-chip">
+            ${ART.icon('pdf', 16)}
+            <span>${escapeHtml(dm.pdfName || 'Dokumen.pdf')}</span>
+            <button type="button" class="btn-tiny danger" id="btn-clear-draft-pdf">${ART.icon('close', 11)}</button>
+          </div>
+        `);
+      }
+      mp.innerHTML = chips.join('');
+    }
+
+    if (vp) {
+      vp.innerHTML = dm.videoDataUrl
+        ? `
+          <div class="media-preview-chip">
+            ${ART.icon('video', 16)}
+            <span>${escapeHtml(dm.videoName || 'Video terlampir')}</span>
+            <button type="button" class="btn-tiny danger" id="btn-clear-draft-vid">${ART.icon('close', 11)}</button>
+          </div>
+        `
+        : '';
+    }
+  }
+
   function renderNewsAdmin() {
     const sorted = [...pState.news].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     const el = document.getElementById('admin-news-list');
@@ -946,6 +1173,8 @@
         <div class="sch-badges">
           <span class="sport-chip">${escapeHtml(n.category || 'Berita')}</span>
           <span class="round-chip">${formatDateID(n.date)}</span>
+          ${n.videoUrl || n.videoDataUrl ? `<span class="round-chip media-chip">${ART.icon('video', 11)} Video</span>` : ''}
+          ${n.pdfDataUrl || n.pdfUrl ? `<span class="round-chip media-chip">${ART.icon('pdf', 11)} PDF</span>` : ''}
         </div>
         <h4>${escapeHtml(n.title)}</h4>
         <p>${escapeHtml(n.summary || (n.content || '').slice(0, 120))}</p>
@@ -965,6 +1194,8 @@
     document.getElementById('news-editor-form').reset();
     document.getElementById('news-date').value = todayDateIso();
     document.getElementById('news-author').value = 'Panitia OLIMIPADE 2027';
+    pState.draftNewsMedia = { imageDataUrl: '', pdfDataUrl: '', pdfName: '', videoDataUrl: '', videoName: '' };
+    renderNewsMediaPreviews();
   }
 
   function renderPublishStats() {
@@ -999,6 +1230,7 @@ window.OLIMPIADE_DATA = (function () {
   const MEDAL_POINTS = ${JSON.stringify(DATA.MEDAL_POINTS, null, 2)};
   const SHARED_STORAGE_KEY = ${JSON.stringify(DATA.SHARED_STORAGE_KEY)};
   const INITIAL_SETTINGS = ${JSON.stringify(pState.settings, null, 2)};
+  const INITIAL_SPONSORS = ${JSON.stringify(pState.sponsors, null, 2)};
   const EVENT_STATIC = ${JSON.stringify(DATA.EVENT_STATIC, null, 2)};
   const INITIAL_PRODIS = ${JSON.stringify(pState.prodis, null, 2)};
   const INITIAL_COMPETITIONS = ${JSON.stringify(pState.competitions, null, 2)};
@@ -1024,7 +1256,7 @@ window.OLIMPIADE_DATA = (function () {
 
   return {
     ADMIN_CONFIG, MEDAL_POINTS, SHARED_STORAGE_KEY,
-    INITIAL_SETTINGS, EVENT_STATIC, INITIAL_PRODIS,
+    INITIAL_SETTINGS, INITIAL_SPONSORS, EVENT_STATIC, INITIAL_PRODIS,
     INITIAL_COMPETITIONS, INITIAL_GENERAL_RULES,
     INITIAL_DAYS, INITIAL_SCHEDULES, INITIAL_NEWS,
     createEmptyBracket, createInitialBrackets, resolveTeamProdiId, computeProdiStandings,
@@ -1043,7 +1275,10 @@ window.OLIMPIADE_DATA = (function () {
   function renderAllPanels() {
     populateSportSelects();
     renderEventSettingsForm();
+    renderVenuesAndContacts();
     renderSportLinksTable();
+    renderSponsorsAdmin();
+    renderFooterForm();
     renderEventPhasePreview();
     renderTMStudio();
     renderAdminBracketView();
@@ -1085,6 +1320,7 @@ window.OLIMPIADE_DATA = (function () {
       document.getElementById('pin-input').value = '';
     });
 
+    // TAB 1 FORMS
     document.getElementById('event-settings-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const openIso = datetimeLocalToIso(document.getElementById('ev-opening-date').value);
@@ -1108,9 +1344,7 @@ window.OLIMPIADE_DATA = (function () {
       pState.settings.regOpenDate = regOpenIso;
       pState.settings.regCloseDate = regCloseIso;
       pState.settings.spinTimeSec = Math.max(2, Math.min(12, Number(document.getElementById('ev-spin-time').value || 5)));
-      pState.settings.location = document.getElementById('ev-location').value.trim();
       pState.settings.contactWhatsapp = document.getElementById('ev-contact-wa').value.trim();
-      pState.settings.contactWhatsappDisplay = document.getElementById('ev-contact-wa-display').value.trim();
       pState.settings.contactEmail = document.getElementById('ev-contact-email').value.trim();
       pState.settings.instagram = document.getElementById('ev-instagram').value.trim();
 
@@ -1129,10 +1363,91 @@ window.OLIMPIADE_DATA = (function () {
       showToast('Link utama tersimpan.');
     });
 
+    // Multi Lokasi
+    document.getElementById('venue-add-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('new-venue-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!Array.isArray(pState.settings.venues)) pState.settings.venues = [];
+      pState.settings.venues.push(val);
+      inp.value = '';
+      syncToPublic(true);
+      renderVenuesAndContacts();
+      SOUND.playPop();
+      showToast('Lokasi ditambahkan.');
+    });
+
+    // Multi CP Panitia Utama
+    document.getElementById('cp-add-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('new-cp-name').value.trim();
+      const role = document.getElementById('new-cp-role').value.trim();
+      const phone = document.getElementById('new-cp-phone').value.trim();
+      if (!name || !phone) return;
+      if (!Array.isArray(pState.settings.contacts)) pState.settings.contacts = [];
+      pState.settings.contacts.push({ name, role, phone });
+      e.target.reset();
+      syncToPublic(true);
+      renderVenuesAndContacts();
+      SOUND.playPop();
+      showToast('Contact Person ditambahkan.');
+    });
+
+    // Upload Logo Sponsor
+    document.getElementById('sponsor-file-input').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        pState.draftSponsorImg = await compressImageFile(file, 480, true);
+        showToast('Logo sponsor siap ditambahkan.');
+      } catch {
+        showToast('Gagal membaca file gambar.');
+      }
+    });
+
+    document.getElementById('sponsor-add-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('sponsor-name-input').value.trim();
+      const linkUrl = document.getElementById('sponsor-link-input').value.trim();
+      const urlInput = document.getElementById('sponsor-url-input').value.trim();
+      const imageUrl = pState.draftSponsorImg || urlInput;
+      if (!imageUrl) {
+        showToast('Upload gambar logo atau masukkan link gambar terlebih dahulu.');
+        return;
+      }
+      pState.sponsors.push({ id: 'sp-' + Date.now(), name, imageUrl, linkUrl });
+      pState.draftSponsorImg = '';
+      e.target.reset();
+      syncToPublic(true);
+      renderSponsorsAdmin();
+      SOUND.playPop();
+      showToast('Sponsor ditambahkan ke Beranda.');
+    });
+
+    // Footer & Medsos
+    document.getElementById('footer-settings-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      pState.settings.footerOrgName = document.getElementById('ft-org-name').value.trim();
+      pState.settings.footerAddress = document.getElementById('ft-address').value.trim();
+      pState.settings.footerCopyright = document.getElementById('ft-copyright').value.trim();
+      pState.settings.socials = {
+        instagram: document.getElementById('ft-soc-ig').value.trim(),
+        youtube: document.getElementById('ft-soc-yt').value.trim(),
+        twitter: document.getElementById('ft-soc-x').value.trim(),
+        tiktok: document.getElementById('ft-soc-tt').value.trim(),
+        whatsapp: document.getElementById('ft-soc-wa').value.trim(),
+      };
+      syncToPublic(true);
+      SOUND.playPop();
+      showToast('Footer & media sosial tersimpan.');
+    });
+
     document.getElementById('btn-save-sport-links').addEventListener('click', saveAllSportLinksFromTable);
     document.getElementById('btn-export-links-csv').addEventListener('click', exportLinksCSV);
     document.getElementById('btn-copy-links-report').addEventListener('click', copyLinksReport);
 
+    // TAB 2: DRAWING TM
     document.getElementById('tm-sport-select').addEventListener('change', (e) => {
       pState.activeTmSport = e.target.value;
       pState.tmTargetSlot = 0;
@@ -1199,25 +1514,27 @@ window.OLIMPIADE_DATA = (function () {
     });
 
     document.getElementById('btn-tm-clear-all').addEventListener('click', () => {
-      if (!confirm('Reset seluruh tim & bagan cabang ini?')) return;
+      if (!confirm('Reset seluruh tim, bagan, dan jadwal terhubung untuk cabang ini?')) return;
       pState.brackets[pState.activeTmSport] = DATA.createEmptyBracket(pState.prodis);
       pState.brackets[pState.activeTmSport].poolTeams = ['', '', '', '', '', ''];
       pState.brackets[pState.activeTmSport].poolFaculties = ['', '', '', '', '', ''];
       pState.tmTargetSlot = 0;
-      syncLinkedSchedulesForSport(pState.activeTmSport);
+      const removed = removeLinkedSchedulesForSport(pState.activeTmSport);
       syncToPublic(true);
       renderAllPanels();
+      showToast(removed > 0 ? `Bagan & ${removed} jadwal terhubung dihapus.` : 'Bagan direset.');
     });
 
     document.getElementById('btn-reset-slots-only').addEventListener('click', () => {
+      if (!confirm('Kosongkan seluruh slot bagan dan hapus jadwal terhubung cabang ini?')) return;
       const b = pState.brackets[pState.activeTmSport];
       b.slots = ['', '', '', '', '', ''];
       Object.keys(b.matches).forEach((k) => { b.matches[k] = { scoreA: '', scoreB: '', winner: null, mvp: '' }; });
       pState.tmTargetSlot = 0;
-      syncLinkedSchedulesForSport(pState.activeTmSport);
+      const removed = removeLinkedSchedulesForSport(pState.activeTmSport);
       syncToPublic(true);
       renderAllPanels();
-      showToast('Slot bagan dikosongkan.');
+      showToast(removed > 0 ? `Slot bagan & ${removed} jadwal terhubung dihapus.` : 'Slot bagan dikosongkan.');
     });
 
     document.getElementById('btn-spin-wheel').addEventListener('click', () => handleSpinOnce(false));
@@ -1227,6 +1544,7 @@ window.OLIMPIADE_DATA = (function () {
       handleSpinOnce(true);
     });
 
+    // TAB 3: SCORE MODAL
     const autoSuggestWinner = () => {
       const a = Number(document.getElementById('score-input-a').value);
       const b = Number(document.getElementById('score-input-b').value);
@@ -1284,6 +1602,7 @@ window.OLIMPIADE_DATA = (function () {
       showToast('Skor dihapus.');
     });
 
+    // TAB 4: HARI & JADWAL (TAMBAH + EDIT)
     document.getElementById('day-date-input').addEventListener('change', (e) => {
       if (e.target.value) {
         document.getElementById('day-label-input').value = formatDayAutoLabel(e.target.value, pState.days.length + 1);
@@ -1304,6 +1623,9 @@ window.OLIMPIADE_DATA = (function () {
 
     document.getElementById('btn-p-open-add-sch').addEventListener('click', () => {
       renderDaysAndSchedules();
+      document.getElementById('sch-edit-id').value = '';
+      document.getElementById('add-sch-title').textContent = 'Tambah Jadwal';
+      document.getElementById('btn-submit-sch').textContent = 'Simpan Jadwal';
       const daySel = document.getElementById('sch-day-select');
       if (pState.days.length > 0) {
         daySel.value = pState.days[0].id;
@@ -1313,7 +1635,9 @@ window.OLIMPIADE_DATA = (function () {
         document.getElementById('sch-date-iso').value = (pState.settings.openingDate || todayDateIso()).slice(0, 10);
       }
       document.getElementById('sch-linked-match').value = 'p1';
-      autofillScheduleModalFromBracket();
+      document.getElementById('sch-time').value = '09:00 WIB';
+      document.getElementById('sch-status').value = 'Akan Datang';
+      autofillScheduleModalFromBracket(false);
       openModal('modal-add-schedule');
     });
 
@@ -1321,8 +1645,8 @@ window.OLIMPIADE_DATA = (function () {
       const found = pState.days.find((d) => d.id === e.target.value);
       if (found) document.getElementById('sch-date-iso').value = found.dateIso;
     });
-    document.getElementById('sch-sport').addEventListener('change', autofillScheduleModalFromBracket);
-    document.getElementById('sch-linked-match').addEventListener('change', autofillScheduleModalFromBracket);
+    document.getElementById('sch-sport').addEventListener('change', () => autofillScheduleModalFromBracket(false));
+    document.getElementById('sch-linked-match').addEventListener('change', () => autofillScheduleModalFromBracket(true));
 
     document.getElementById('p-sch-filter').addEventListener('change', (e) => {
       pState.activeSchSportFilter = e.target.value;
@@ -1335,6 +1659,7 @@ window.OLIMPIADE_DATA = (function () {
 
     document.getElementById('add-schedule-form').addEventListener('submit', (e) => {
       e.preventDefault();
+      const editId = document.getElementById('sch-edit-id').value;
       const sportId = document.getElementById('sch-sport').value;
       const linkedMatchId = document.getElementById('sch-linked-match').value || '';
       const dateIso = document.getElementById('sch-date-iso').value;
@@ -1350,8 +1675,8 @@ window.OLIMPIADE_DATA = (function () {
         dayId = dayObj.id;
       }
 
-      const newSch = {
-        id: 'sch-' + Date.now(),
+      const payloadObj = {
+        id: editId || ('sch-' + Date.now()),
         sportId,
         linkedMatchId,
         dayId: dayObj.id,
@@ -1363,20 +1688,31 @@ window.OLIMPIADE_DATA = (function () {
         teamB: document.getElementById('sch-team-b').value.trim(),
         venue: document.getElementById('sch-venue').value.trim(),
         status: document.getElementById('sch-status').value,
-        scoreA: '',
-        scoreB: '',
       };
 
-      pState.schedules.push(newSch);
+      if (editId) {
+        const idx = pState.schedules.findIndex((s) => s.id === editId);
+        if (idx !== -1) {
+          pState.schedules[idx] = { ...pState.schedules[idx], ...payloadObj };
+        }
+        showToast('Jadwal diperbarui.');
+      } else {
+        pState.schedules.push({ ...payloadObj, scoreA: '', scoreB: '' });
+        showToast('Jadwal ditambahkan.');
+      }
+
       if (linkedMatchId) syncLinkedSchedulesForSport(sportId);
       syncToPublic(true);
       closeModal('modal-add-schedule');
       e.target.reset();
+      document.getElementById('sch-edit-id').value = '';
       renderDaysAndSchedules();
+      renderTMStudio();
+      renderAdminBracketView();
       SOUND.playPop();
-      showToast('Jadwal ditambahkan.');
     });
 
+    // TAB 5: PERATURAN
     document.getElementById('form-add-specific-rule').addEventListener('submit', (e) => {
       e.preventDefault();
       const inp = document.getElementById('input-new-specific-rule');
@@ -1405,6 +1741,7 @@ window.OLIMPIADE_DATA = (function () {
       showToast('Peraturan umum ditambahkan.');
     });
 
+    // TAB 6: PRODI
     document.getElementById('btn-add-prodi').addEventListener('click', () => {
       const id = 'prodi-' + Date.now();
       pState.prodis.push({
@@ -1417,6 +1754,57 @@ window.OLIMPIADE_DATA = (function () {
       showToast('Prodi baru ditambahkan.');
     });
 
+    // TAB 7: BERITA (FOTO / PDF / VIDEO UPLOAD)
+    document.getElementById('news-image-file').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+        if (file.size > 1.8 * 1024 * 1024) {
+          showToast('File PDF terlalu besar (maks 1,8 MB). Upload ke Google Drive lalu tempel link.');
+          e.target.value = '';
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          pState.draftNewsMedia.pdfDataUrl = reader.result;
+          pState.draftNewsMedia.pdfName = file.name;
+          renderNewsMediaPreviews();
+          showToast('File PDF dilampirkan.');
+        };
+        reader.readAsDataURL(file);
+      } else if (file.type.startsWith('image/')) {
+        try {
+          pState.draftNewsMedia.imageDataUrl = await compressImageFile(file, 900, false);
+          renderNewsMediaPreviews();
+          showToast('Foto berita dilampirkan.');
+        } catch {
+          showToast('Gagal memproses file gambar.');
+        }
+      } else {
+        showToast('Format file harus JPG, PNG, WebP, atau PDF.');
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('news-video-file').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 2.2 * 1024 * 1024) {
+        showToast('Video > 2 MB sebaiknya diupload ke YouTube atau Google Drive, lalu tempel link-nya di kolom Link Video.');
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        pState.draftNewsMedia.videoDataUrl = reader.result;
+        pState.draftNewsMedia.videoName = file.name;
+        renderNewsMediaPreviews();
+        showToast('Video MP4 dilampirkan.');
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
     document.getElementById('news-editor-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const editId = document.getElementById('news-edit-id').value;
@@ -1427,6 +1815,12 @@ window.OLIMPIADE_DATA = (function () {
         date: document.getElementById('news-date').value || todayDateIso(),
         author: document.getElementById('news-author').value.trim() || 'Panitia OLIMIPADE 2027',
         imageUrl: document.getElementById('news-image-url').value.trim(),
+        imageDataUrl: pState.draftNewsMedia.imageDataUrl || '',
+        pdfDataUrl: pState.draftNewsMedia.pdfDataUrl || '',
+        pdfName: pState.draftNewsMedia.pdfName || '',
+        videoUrl: document.getElementById('news-video-url').value.trim(),
+        videoDataUrl: pState.draftNewsMedia.videoDataUrl || '',
+        videoName: pState.draftNewsMedia.videoName || '',
         summary: document.getElementById('news-summary').value.trim(),
         content: document.getElementById('news-content').value.trim(),
       };
@@ -1492,6 +1886,7 @@ window.OLIMPIADE_DATA = (function () {
     document.getElementById('btn-p-reset-default').addEventListener('click', () => {
       if (!confirm('Reset seluruh data ke kondisi awal?')) return;
       pState.settings = JSON.parse(JSON.stringify(DATA.INITIAL_SETTINGS));
+      pState.sponsors = JSON.parse(JSON.stringify(DATA.INITIAL_SPONSORS || []));
       pState.prodis = JSON.parse(JSON.stringify(DATA.INITIAL_PRODIS));
       pState.competitions = JSON.parse(JSON.stringify(DATA.INITIAL_COMPETITIONS));
       pState.generalRules = JSON.parse(JSON.stringify(DATA.INITIAL_GENERAL_RULES));
@@ -1504,9 +1899,68 @@ window.OLIMPIADE_DATA = (function () {
       showToast('Data dikembalikan ke awal.');
     });
 
+    // ==================== DELEGATED EVENTS ====================
     document.addEventListener('click', (e) => {
       const pviewBtn = e.target.closest('[data-pview]');
       if (pviewBtn) { SOUND.playClick(); switchPanitiaView(pviewBtn.getAttribute('data-pview')); return; }
+
+      if (e.target.closest('#btn-clear-draft-img')) { pState.draftNewsMedia.imageDataUrl = ''; renderNewsMediaPreviews(); return; }
+      if (e.target.closest('#btn-clear-draft-pdf')) { pState.draftNewsMedia.pdfDataUrl = ''; pState.draftNewsMedia.pdfName = ''; renderNewsMediaPreviews(); return; }
+      if (e.target.closest('#btn-clear-draft-vid')) { pState.draftNewsMedia.videoDataUrl = ''; pState.draftNewsMedia.videoName = ''; renderNewsMediaPreviews(); return; }
+
+      const delVenue = e.target.closest('[data-del-venue]');
+      if (delVenue) {
+        const idx = Number(delVenue.getAttribute('data-del-venue'));
+        pState.settings.venues.splice(idx, 1);
+        syncToPublic(true);
+        renderVenuesAndContacts();
+        return;
+      }
+
+      const delMainCp = e.target.closest('[data-del-main-cp]');
+      if (delMainCp) {
+        const idx = Number(delMainCp.getAttribute('data-del-main-cp'));
+        pState.settings.contacts.splice(idx, 1);
+        syncToPublic(true);
+        renderVenuesAndContacts();
+        return;
+      }
+
+      const addSportCp = e.target.closest('[data-add-sport-cp]');
+      if (addSportCp) {
+        flushSportLinksInputs();
+        const sid = addSportCp.getAttribute('data-add-sport-cp');
+        const comp = pState.competitions.find((c) => c.id === sid);
+        if (comp) {
+          ensureSportContacts(comp).push({ name: '', phone: '' });
+          renderSportLinksTable();
+        }
+        return;
+      }
+
+      const delSportCp = e.target.closest('[data-del-sport-cp]');
+      if (delSportCp) {
+        flushSportLinksInputs();
+        const sid = delSportCp.getAttribute('data-del-sport-cp');
+        const idx = Number(delSportCp.getAttribute('data-del-sport-cp-idx'));
+        const comp = pState.competitions.find((c) => c.id === sid);
+        if (comp && Array.isArray(comp.contacts) && comp.contacts.length > 1) {
+          comp.contacts.splice(idx, 1);
+          renderSportLinksTable();
+          syncToPublic(true);
+        }
+        return;
+      }
+
+      const delSponsor = e.target.closest('[data-del-sponsor]');
+      if (delSponsor) {
+        const id = delSponsor.getAttribute('data-del-sponsor');
+        pState.sponsors = pState.sponsors.filter((s) => s.id !== id);
+        syncToPublic(true);
+        renderSponsorsAdmin();
+        showToast('Sponsor dihapus.');
+        return;
+      }
 
       const adminBracketTab = e.target.closest('[data-admin-bracket-sport]');
       if (adminBracketTab) {
@@ -1541,6 +1995,12 @@ window.OLIMPIADE_DATA = (function () {
         return;
       }
 
+      const editSch = e.target.closest('[data-edit-sch]');
+      if (editSch) {
+        openEditScheduleModal(editSch.getAttribute('data-edit-sch'));
+        return;
+      }
+
       const delDay = e.target.closest('[data-del-day]');
       if (delDay) {
         const id = delDay.getAttribute('data-del-day');
@@ -1557,6 +2017,8 @@ window.OLIMPIADE_DATA = (function () {
         pState.schedules = pState.schedules.filter((s) => s.id !== id);
         syncToPublic(true);
         renderDaysAndSchedules();
+        renderTMStudio();
+        renderAdminBracketView();
         showToast('Jadwal dihapus.');
         return;
       }
@@ -1619,8 +2081,17 @@ window.OLIMPIADE_DATA = (function () {
         document.getElementById('news-date').value = item.date || todayDateIso();
         document.getElementById('news-author').value = item.author || '';
         document.getElementById('news-image-url').value = item.imageUrl || '';
+        document.getElementById('news-video-url').value = item.videoUrl || '';
         document.getElementById('news-summary').value = item.summary || '';
         document.getElementById('news-content').value = item.content || '';
+        pState.draftNewsMedia = {
+          imageDataUrl: item.imageDataUrl || '',
+          pdfDataUrl: item.pdfDataUrl || '',
+          pdfName: item.pdfName || '',
+          videoDataUrl: item.videoDataUrl || '',
+          videoName: item.videoName || '',
+        };
+        renderNewsMediaPreviews();
         document.getElementById('news-form-heading').textContent = 'Edit Berita';
         document.getElementById('btn-submit-news').textContent = 'Simpan Perubahan';
         document.getElementById('btn-cancel-edit-news').classList.remove('hidden');
@@ -1660,7 +2131,9 @@ window.OLIMPIADE_DATA = (function () {
         const idx = Number(e.target.getAttribute('data-slot'));
         pState.brackets[sid].slots[idx] = e.target.value;
         BRACKET.sanitizeDownstream(pState.brackets[sid]);
-        syncLinkedSchedulesForSport(sid);
+        const anyFilled = pState.brackets[sid].slots.some((x) => x && x.trim());
+        if (!anyFilled) removeLinkedSchedulesForSport(sid);
+        else syncLinkedSchedulesForSport(sid);
         syncToPublic(true);
         return;
       }
@@ -1693,7 +2166,9 @@ window.OLIMPIADE_DATA = (function () {
         const idx = Number(e.target.getAttribute('data-slot'));
         pState.brackets[sid].slots[idx] = e.target.value;
         BRACKET.sanitizeDownstream(pState.brackets[sid]);
-        syncLinkedSchedulesForSport(sid);
+        const anyFilled = pState.brackets[sid].slots.some((x) => x && x.trim());
+        if (!anyFilled) removeLinkedSchedulesForSport(sid);
+        else syncLinkedSchedulesForSport(sid);
         syncToPublic(true);
         renderTMStudio();
         renderAdminBracketView();

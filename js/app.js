@@ -14,6 +14,7 @@
   const pubState = {
     currentView: 'beranda',
     settings: JSON.parse(JSON.stringify(DATA.INITIAL_SETTINGS)),
+    sponsors: JSON.parse(JSON.stringify(DATA.INITIAL_SPONSORS || [])),
     prodis: JSON.parse(JSON.stringify(DATA.INITIAL_PRODIS)),
     competitions: JSON.parse(JSON.stringify(DATA.INITIAL_COMPETITIONS)),
     generalRules: JSON.parse(JSON.stringify(DATA.INITIAL_GENERAL_RULES)),
@@ -35,12 +36,24 @@
     currentGuidebookSport: DATA.INITIAL_COMPETITIONS[0].id,
   };
 
+  let lastRenderedPhase = null;
+
   function escapeHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
   function getComp(id) {
     return pubState.competitions.find((c) => c.id === id) || pubState.competitions[0];
+  }
+
+  function formatSportContactsText(comp) {
+    if (Array.isArray(comp.contacts) && comp.contacts.length > 0) {
+      return comp.contacts
+        .filter((cp) => (cp.name || '').trim() || (cp.phone || '').trim())
+        .map((cp) => `${cp.name || 'CP'}${cp.phone ? ' (' + cp.phone + ')' : ''}`)
+        .join(' • ');
+    }
+    return [comp.cpName, comp.cpPhone ? `(${comp.cpPhone})` : ''].filter(Boolean).join(' ') || '—';
   }
 
   function formatDateID(iso, withTime = false) {
@@ -80,6 +93,35 @@
     }, 3200);
   }
 
+  // ==================== EMBED VIDEO (YOUTUBE / DRIVE / MP4) ====================
+  function buildVideoEmbedHTML(videoUrl, videoDataUrl) {
+    if (videoDataUrl && videoDataUrl.startsWith('data:video/')) {
+      return `<div class="news-video-frame"><video controls playsinline preload="metadata" src="${videoDataUrl}"></video></div>`;
+    }
+    const raw = (videoUrl || '').trim();
+    if (!raw) return '';
+
+    // 1. YouTube (watch, youtu.be, shorts, embed)
+    const ytMatch = raw.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    if (ytMatch) {
+      return `<div class="news-video-frame"><iframe src="https://www.youtube.com/embed/${escapeHtml(ytMatch[1])}" title="Video Berita" allowfullscreen loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>`;
+    }
+
+    // 2. Google Drive Video
+    const gdMatch = raw.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([A-Za-z0-9_-]+)/);
+    if (gdMatch) {
+      return `<div class="news-video-frame"><iframe src="https://drive.google.com/file/d/${escapeHtml(gdMatch[1])}/preview" title="Video Google Drive" allow="autoplay" allowfullscreen loading="lazy"></iframe></div>`;
+    }
+
+    // 3. Direct MP4 / WebM / Ogg
+    if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(raw)) {
+      return `<div class="news-video-frame"><video controls playsinline preload="metadata" src="${escapeHtml(raw)}"></video></div>`;
+    }
+
+    // 4. Link video lain (TikTok / Instagram / dll.)
+    return `<div class="gb-external-banner">${ART.icon('video', 15)} Tautan Video: <a href="${escapeHtml(raw)}" target="_blank" rel="noopener"><b>Tonton Video &rarr;</b></a></div>`;
+  }
+
   // ==================== CLOUD & LOCAL LIVE SYNC ====================
   function normalizeBracket(raw) {
     const base = DATA.createEmptyBracket(pubState.prodis);
@@ -112,8 +154,15 @@
     if (parsed.updatedAt) pubState.lastSyncStamp = parsed.updatedAt;
 
     if (parsed.settings && typeof parsed.settings === 'object') {
-      pubState.settings = { ...pubState.settings, ...parsed.settings };
+      pubState.settings = {
+        ...DATA.INITIAL_SETTINGS,
+        ...parsed.settings,
+        socials: { ...(DATA.INITIAL_SETTINGS.socials || {}), ...(parsed.settings.socials || {}) },
+        venues: Array.isArray(parsed.settings.venues) ? parsed.settings.venues : DATA.INITIAL_SETTINGS.venues,
+        contacts: Array.isArray(parsed.settings.contacts) ? parsed.settings.contacts : DATA.INITIAL_SETTINGS.contacts,
+      };
     }
+    pubState.sponsors = Array.isArray(parsed.sponsors) ? parsed.sponsors : [];
     if (Array.isArray(parsed.prodis) && parsed.prodis.length > 0) {
       pubState.prodis = parsed.prodis;
     }
@@ -136,7 +185,7 @@
     pubState.news = Array.isArray(parsed.news) ? parsed.news : [];
 
     renderAll();
-    if (notify) showToast('Data pertandingan diperbarui.');
+    if (notify) showToast('Data diperbarui.');
     return true;
   }
 
@@ -207,19 +256,20 @@
     });
     document.getElementById('nav-links').classList.remove('open');
     window.scrollTo({ top: 0, behavior: 'instant' });
+    if (target === 'beranda') renderHeroPhaseCard(false);
     if (updateHash && window.location.hash !== `#${target}`) {
       history.replaceState(null, '', `#${target}`);
     }
   }
 
-  // ==================== PAGE 1: 3-FASE DINAMIS ====================
+  // ==================== PAGE 1: 3-FASE DINAMIS (60 FPS NO DOM THRASHING) ====================
   function renderRegistrationButtonState() {
     const open = isRegistrationOpen();
     const navBtn = document.getElementById('btn-open-register-nav');
     if (navBtn) navBtn.classList.toggle('hidden', !open);
   }
 
-  function renderHeroPhaseCard() {
+  function renderHeroPhaseCard(forceRebuild = false) {
     renderRegistrationButtonState();
     const wrap = document.getElementById('hero-phase-wrapper');
     if (!wrap) return;
@@ -235,6 +285,15 @@
       const minutes = String(Math.floor((diff / 60000) % 60)).padStart(2, '0');
       const seconds = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
 
+      if (!forceRebuild && lastRenderedPhase === 'countdown' && document.getElementById('cd-secs')) {
+        document.getElementById('cd-days').textContent = days;
+        document.getElementById('cd-hours').textContent = hours;
+        document.getElementById('cd-mins').textContent = minutes;
+        document.getElementById('cd-secs').textContent = seconds;
+        return;
+      }
+
+      lastRenderedPhase = 'countdown';
       wrap.innerHTML = `
         <div class="countdown-panel phase-countdown">
           <div class="countdown-header">
@@ -242,13 +301,13 @@
             <span class="cd-date-badge">${formatDateID(pubState.settings.openingDate, true)}</span>
           </div>
           <div class="countdown-grid">
-            <div class="cd-box"><span class="cd-num">${days}</span><small>Hari</small></div>
+            <div class="cd-box"><span class="cd-num" id="cd-days">${days}</span><small>Hari</small></div>
             <div class="cd-sep">:</div>
-            <div class="cd-box"><span class="cd-num">${hours}</span><small>Jam</small></div>
+            <div class="cd-box"><span class="cd-num" id="cd-hours">${hours}</span><small>Jam</small></div>
             <div class="cd-sep">:</div>
-            <div class="cd-box"><span class="cd-num">${minutes}</span><small>Menit</small></div>
+            <div class="cd-box"><span class="cd-num" id="cd-mins">${minutes}</span><small>Menit</small></div>
             <div class="cd-sep">:</div>
-            <div class="cd-box cd-box-sec"><span class="cd-num">${seconds}</span><small>Detik</small></div>
+            <div class="cd-box cd-box-sec"><span class="cd-num" id="cd-secs">${seconds}</span><small>Detik</small></div>
           </div>
           <div class="phase-sub-dates">
             <span>${ART.icon('calendar', 14)} ${formatDateID(pubState.settings.openingDate)} – ${formatDateID(pubState.settings.closingDate)}</span>
@@ -256,6 +315,8 @@
         </div>
       `;
     } else if (now >= openMs && now <= closeMs) {
+      if (!forceRebuild && lastRenderedPhase === 'live') return;
+      lastRenderedPhase = 'live';
       wrap.innerHTML = `
         <div class="phase-live-card">
           <div class="phase-live-pill"><span class="live-pulse-dot"></span> SEDANG BERLANGSUNG</div>
@@ -266,6 +327,8 @@
         </div>
       `;
     } else {
+      if (!forceRebuild && lastRenderedPhase === 'finished') return;
+      lastRenderedPhase = 'finished';
       const standings = DATA.computeProdiStandings(pubState.brackets, pubState.prodis, pubState.competitions);
       const anyMedal = standings.some((p) => p.total > 0);
       const champ = standings[0];
@@ -292,6 +355,65 @@
     }
   }
 
+  // ==================== PAGE 1 BOTTOM: SPONSOR & FOOTER STADION ====================
+  function renderSponsorsAndHomeFooter() {
+    const s = pubState.settings;
+    const sponsorGrid = document.getElementById('home-sponsor-grid');
+    if (sponsorGrid) {
+      if (pubState.sponsors.length === 0) {
+        sponsorGrid.innerHTML = `
+          <div class="sponsor-empty-card">
+            <span>Open Sponsorship</span>
+            <small>OLIMIPADE 2027 FMIPA</small>
+          </div>
+        `;
+      } else {
+        sponsorGrid.innerHTML = pubState.sponsors.map((sp) => {
+          const inner = `
+            <div class="sponsor-sheen" aria-hidden="true"></div>
+            <img src="${escapeHtml(sp.imageUrl)}" alt="${escapeHtml(sp.name || 'Sponsor')}" loading="lazy" />
+          `;
+          if (sp.linkUrl && sp.linkUrl.trim()) {
+            return `<a href="${escapeHtml(sp.linkUrl)}" target="_blank" rel="noopener" class="sponsor-logo-card" title="${escapeHtml(sp.name || 'Sponsor')}">${inner}</a>`;
+          }
+          return `<div class="sponsor-logo-card" title="${escapeHtml(sp.name || 'Sponsor')}">${inner}</div>`;
+        }).join('');
+      }
+    }
+
+    const orgEl = document.getElementById('hf-org-name');
+    if (orgEl) orgEl.textContent = s.footerOrgName || s.eventName || 'OLIMIPADE FMIPA';
+
+    const addrEl = document.getElementById('hf-address');
+    if (addrEl) {
+      const addrLines = String(s.footerAddress || s.location || '').split(/\n+/).filter(Boolean);
+      addrEl.innerHTML = addrLines.map(escapeHtml).join('<br/>');
+    }
+
+    const copyEl = document.getElementById('hf-copyright');
+    if (copyEl) copyEl.textContent = s.footerCopyright || '© 2027 OLIMIPADE FMIPA. All rights reserved.';
+
+    const socRow = document.getElementById('hf-social-row');
+    if (socRow) {
+      const soc = s.socials || {};
+      const entries = [
+        { key: 'instagram', label: 'Instagram', icon: 'instagram', url: soc.instagram },
+        { key: 'youtube', label: 'YouTube', icon: 'youtube', url: soc.youtube },
+        { key: 'twitter', label: 'X / Twitter', icon: 'twitter', url: soc.twitter },
+        { key: 'tiktok', label: 'TikTok', icon: 'tiktok', url: soc.tiktok },
+        { key: 'whatsapp', label: 'WhatsApp', icon: 'whatsapp', url: soc.whatsapp },
+      ].filter((item) => item.url && item.url.trim());
+
+      socRow.innerHTML = entries.length > 0
+        ? entries.map((item) => `
+            <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="hf-social-btn" aria-label="${item.label}" title="${item.label}">
+              ${ART.icon(item.icon, 18)}
+            </a>
+          `).join('')
+        : `<small style="opacity:0.75">Belum ada tautan media sosial.</small>`;
+    }
+  }
+
   function renderHeroAndTicker() {
     const s = pubState.settings;
     document.getElementById('nav-event-short').textContent = s.shortName || 'OLIMIPADE';
@@ -302,12 +424,18 @@
     document.getElementById('footer-event-tagline').textContent = s.facultySubtitle || '';
     document.getElementById('hero-news-count').textContent = `${pubState.news.length} Berita`;
 
-    document.getElementById('footer-contact-list').innerHTML = `
-      <li>${ART.icon('pin', 15)} ${escapeHtml(s.location)}</li>
-      <li>${ART.icon('mail', 15)} ${escapeHtml(s.contactEmail)}</li>
-      <li>${ART.icon('phone', 15)} ${escapeHtml(s.contactWhatsappDisplay)}</li>
-      <li>${ART.icon('instagram', 15)} ${escapeHtml(s.instagram)}</li>
-    `;
+    // Render multi-lokasi & multi-CP di kontak Page Berita
+    const venuesList = Array.isArray(s.venues) && s.venues.length ? s.venues : [s.location].filter(Boolean);
+    const cpList = Array.isArray(s.contacts) && s.contacts.length
+      ? s.contacts
+      : [{ name: 'Panitia', role: 'WhatsApp', phone: s.contactWhatsappDisplay }];
+
+    document.getElementById('footer-contact-list').innerHTML = [
+      ...venuesList.slice(0, 3).map((v) => `<li>${ART.icon('pin', 15)} ${escapeHtml(v)}</li>`),
+      s.contactEmail ? `<li>${ART.icon('mail', 15)} ${escapeHtml(s.contactEmail)}</li>` : '',
+      ...cpList.map((cp) => `<li>${ART.icon('phone', 15)} ${escapeHtml(cp.name)}${cp.role ? ' (' + escapeHtml(cp.role) + ')' : ''}: ${escapeHtml(cp.phone)}</li>`),
+      s.instagram ? `<li>${ART.icon('instagram', 15)} ${escapeHtml(s.instagram)}</li>` : '',
+    ].filter(Boolean).join('');
 
     const standings = DATA.computeProdiStandings(pubState.brackets, pubState.prodis, pubState.competitions);
     const hasMedals = standings.some((p) => p.total > 0);
@@ -418,7 +546,7 @@
         : `<span class="card-reg-closed-pill">${now < openMs ? 'Pendaftaran Belum Dibuka' : 'Pendaftaran Ditutup'}</span>`;
 
       return `
-        <div class="playing-card-wrap card-stagger" style="animation-delay:${i * 70}ms">
+        <div class="playing-card-wrap card-stagger" style="animation-delay:${i * 55}ms">
           <div class="playing-card-stack">
             <div class="playing-card theme-${c.cardTheme}" data-open-guidebook="${c.id}" tabindex="0" role="button">
               <div class="card-sheen"></div>
@@ -450,8 +578,8 @@
       <div class="specific-rules-meta">
         <div class="meta-pill-box"><small>Format</small><strong>${escapeHtml(comp.format)}</strong></div>
         <div class="meta-pill-box"><small>Skuad</small><strong>${escapeHtml(comp.rosterSize)}</strong></div>
-        <div class="meta-pill-box"><small>Arena</small><strong>${escapeHtml(comp.venue)}</strong></div>
-        <div class="meta-pill-box"><small>Narahubung</small><strong>${escapeHtml(comp.cpName)} (${escapeHtml(comp.cpPhone)})</strong></div>
+        <div class="meta-pill-box"><small>Lokasi</small><strong>${escapeHtml(comp.venue)}</strong></div>
+        <div class="meta-pill-box"><small>Contact Person</small><strong>${escapeHtml(formatSportContactsText(comp))}</strong></div>
       </div>
       <ol class="rules-ol">${(comp.rules || []).map((r) => `<li>${escapeHtml(r)}</li>`).join('')}</ol>
     `;
@@ -637,14 +765,15 @@
     }
   }
 
-  // ==================== BAGAN 6 TIM ====================
+  // ==================== BAGAN 6 TIM (MENAMPILKAN WAKTU & LOKASI LAGA) ====================
   function renderPublicBracket() {
     document.getElementById('public-bracket-tabs').innerHTML = pubState.competitions
       .map((c) => `<button type="button" class="sport-tab ${c.id === pubState.activePublicBracketSport ? 'active' : ''}" data-public-bracket-sport="${c.id}">${escapeHtml(c.name)}</button>`)
       .join('');
     const sid = pubState.activePublicBracketSport;
+    const sportSchedules = pubState.schedules.filter((s) => s.sportId === sid);
     document.getElementById('public-bracket-container').innerHTML = BRACKET.renderBracketHTML(
-      sid, pubState.brackets[sid], { readOnly: true }
+      sid, pubState.brackets[sid], { readOnly: true, schedules: sportSchedules }
     );
   }
 
@@ -740,7 +869,14 @@
     }).join('');
   }
 
-  // ==================== PAGE 6: BERITA ====================
+  // ==================== PAGE 6: BERITA (FOTO / VIDEO / PDF) ====================
+  function renderNewsMediaBadges(item) {
+    const badges = [];
+    if (item.videoUrl || item.videoDataUrl) badges.push(`<span class="round-chip media-chip">${ART.icon('video', 12)} Video</span>`);
+    if (item.pdfDataUrl || item.pdfUrl) badges.push(`<span class="round-chip media-chip">${ART.icon('pdf', 12)} PDF</span>`);
+    return badges.join('');
+  }
+
   function renderNewsPage() {
     const sortedNews = [...pubState.news].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     const filtered = pubState.activeNewsCat === 'all'
@@ -763,17 +899,19 @@
     }
 
     const [first, ...rest] = filtered;
+    const firstImg = first.imageDataUrl || first.imageUrl;
     featSlot.innerHTML = `
       <article class="news-featured-card" data-read-news="${escapeHtml(first.id)}" tabindex="0" role="button">
         ${
-          first.imageUrl
-            ? `<div class="news-feat-media"><img src="${escapeHtml(first.imageUrl)}" alt="${escapeHtml(first.title)}" /></div>`
-            : `<div class="news-feat-media news-placeholder-art">${ART.icon('news', 46)}<small>${escapeHtml(first.category || 'Berita')}</small></div>`
+          firstImg
+            ? `<div class="news-feat-media"><img src="${escapeHtml(firstImg)}" alt="${escapeHtml(first.title)}" loading="lazy" /></div>`
+            : `<div class="news-feat-media news-placeholder-art">${ART.icon(first.videoUrl || first.videoDataUrl ? 'video' : 'news', 46)}<small>${escapeHtml(first.category || 'Berita')}</small></div>`
         }
         <div class="news-feat-body">
           <div class="sch-badges">
             <span class="sport-chip">${escapeHtml(first.category || 'Pengumuman')}</span>
             <span class="round-chip">${formatDateID(first.date)}</span>
+            ${renderNewsMediaBadges(first)}
           </div>
           <h3>${escapeHtml(first.title)}</h3>
           <p>${escapeHtml(first.summary || (first.content || '').slice(0, 180))}</p>
@@ -785,24 +923,28 @@
       </article>
     `;
 
-    gridEl.innerHTML = rest.map((n) => `
-      <article class="news-card" data-read-news="${escapeHtml(n.id)}" tabindex="0" role="button">
-        ${
-          n.imageUrl
-            ? `<div class="news-card-img"><img src="${escapeHtml(n.imageUrl)}" alt="${escapeHtml(n.title)}" /></div>`
-            : `<div class="news-card-img news-placeholder-art small">${ART.icon('news', 34)}</div>`
-        }
-        <div class="news-card-body">
-          <div class="sch-badges">
-            <span class="sport-chip">${escapeHtml(n.category || 'Berita')}</span>
-            <span class="round-chip">${formatDateID(n.date)}</span>
+    gridEl.innerHTML = rest.map((n) => {
+      const imgSrc = n.imageDataUrl || n.imageUrl;
+      return `
+        <article class="news-card" data-read-news="${escapeHtml(n.id)}" tabindex="0" role="button">
+          ${
+            imgSrc
+              ? `<div class="news-card-img"><img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(n.title)}" loading="lazy" /></div>`
+              : `<div class="news-card-img news-placeholder-art small">${ART.icon(n.videoUrl || n.videoDataUrl ? 'video' : 'news', 34)}</div>`
+          }
+          <div class="news-card-body">
+            <div class="sch-badges">
+              <span class="sport-chip">${escapeHtml(n.category || 'Berita')}</span>
+              <span class="round-chip">${formatDateID(n.date)}</span>
+              ${renderNewsMediaBadges(n)}
+            </div>
+            <h4>${escapeHtml(n.title)}</h4>
+            <p>${escapeHtml(n.summary || (n.content || '').slice(0, 120))}</p>
+            <span class="news-read-more">Baca Artikel &rarr;</span>
           </div>
-          <h4>${escapeHtml(n.title)}</h4>
-          <p>${escapeHtml(n.summary || (n.content || '').slice(0, 120))}</p>
-          <span class="news-read-more">Baca Artikel &rarr;</span>
-        </div>
-      </article>
-    `).join('');
+        </article>
+      `;
+    }).join('');
   }
 
   // ==================== MODALS ====================
@@ -812,7 +954,15 @@
   }
   function closeModal(id) {
     const el = document.getElementById(id);
-    if (el) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; }
+    if (el) {
+      el.classList.remove('open');
+      el.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      if (id === 'modal-news') {
+        const body = document.getElementById('news-modal-body');
+        if (body) body.innerHTML = '';
+      }
+    }
   }
 
   function openGuidebookModal(sportId) {
@@ -836,10 +986,9 @@
       <div class="gb-grid-info">
         <div class="gb-info-item"><small>Format</small><strong>${escapeHtml(comp.format)}</strong></div>
         <div class="gb-info-item"><small>Skuad</small><strong>${escapeHtml(comp.rosterSize)}</strong></div>
-        <div class="gb-info-item"><small>Biaya</small><strong>${escapeHtml(comp.registrationFee)}</strong></div>
         <div class="gb-info-item"><small>Hadiah</small><strong>${escapeHtml(comp.prizePool)}</strong></div>
-        <div class="gb-info-item"><small>Arena</small><strong>${escapeHtml(comp.venue)}</strong></div>
-        <div class="gb-info-item"><small>Narahubung</small><strong>${escapeHtml(comp.cpName)} • ${escapeHtml(comp.cpPhone)}</strong></div>
+        <div class="gb-info-item"><small>Lokasi</small><strong>${escapeHtml(comp.venue)}</strong></div>
+        <div class="gb-info-item" style="grid-column:1 / -1"><small>Contact Person</small><strong>${escapeHtml(formatSportContactsText(comp))}</strong></div>
       </div>
       <div class="gb-section"><h4>1. Gambaran Umum</h4><p>${escapeHtml(comp.guidebook.overview)}</p></div>
       <div class="gb-section"><h4>2. Sistem Pertandingan</h4><p>${escapeHtml(comp.guidebook.system)}</p><p><b>Durasi:</b> ${escapeHtml(comp.guidebook.duration)}</p></div>
@@ -882,7 +1031,7 @@
             <div class="reg-link-item">
               <div>
                 <strong>${escapeHtml(c.name)}</strong>
-                <small>${escapeHtml(c.registrationFee)} • CP: ${escapeHtml(c.cpName)} (${escapeHtml(c.cpPhone)})</small>
+                <small>${escapeHtml(c.venue)} &bull; CP: ${escapeHtml(formatSportContactsText(c))}</small>
               </div>
               ${
                 url
@@ -902,18 +1051,37 @@
     if (!item) return;
     document.getElementById('news-modal-kicker').textContent = `${(item.category || 'BERITA').toUpperCase()} • ${formatDateID(item.date)}`;
     document.getElementById('news-modal-title').textContent = item.title;
+
+    const imgSrc = item.imageDataUrl || item.imageUrl || '';
+    const videoHtml = buildVideoEmbedHTML(item.videoUrl, item.videoDataUrl);
+    const pdfSrc = item.pdfDataUrl || item.pdfUrl || '';
+    const pdfHtml = pdfSrc
+      ? `
+        <div class="news-pdf-box">
+          <div class="news-pdf-head">
+            <span>${ART.icon('pdf', 16)} Lampiran Dokumen: <strong>${escapeHtml(item.pdfName || 'Dokumen PDF')}</strong></span>
+            <a href="${escapeHtml(pdfSrc)}" download="${escapeHtml(item.pdfName || 'dokumen-olimipade.pdf')}" target="_blank" rel="noopener" class="btn-emerald-sm">Buka / Unduh PDF</a>
+          </div>
+          ${pdfSrc.startsWith('data:application/pdf') ? `<iframe src="${pdfSrc}" class="news-pdf-frame" title="Pratinjau PDF"></iframe>` : ''}
+        </div>
+      `
+      : '';
+
     const paragraphs = String(item.content || item.summary || '').split(/\n+/).filter(Boolean);
     document.getElementById('news-modal-body').innerHTML = `
-      ${item.imageUrl ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.title)}" class="news-modal-cover" />` : ''}
+      ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.title)}" class="news-modal-cover" />` : ''}
+      ${videoHtml}
       <div class="news-modal-meta">${escapeHtml(item.author || 'Panitia Pelaksana')} &bull; ${formatDateID(item.date)}</div>
       <div class="news-article-body">${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>
+      ${pdfHtml}
     `;
     openModal('modal-news');
   }
 
   function renderAll() {
-    renderHeroPhaseCard();
+    renderHeroPhaseCard(true);
     renderHeroAndTicker();
+    renderSponsorsAndHomeFooter();
     renderCompetitionsAndRules();
     renderScheduleAndResults();
     renderPublicBracket();
@@ -1032,6 +1200,8 @@
   function init() {
     document.getElementById('nav-logo-slot').innerHTML = ART.getLogoSVG();
     document.getElementById('footer-logo-slot').innerHTML = ART.getLogoSVG();
+    document.getElementById('hf-logo-slot').innerHTML = ART.getLogoSVG();
+    document.getElementById('footer-stadium-slot').innerHTML = ART.getFooterStadiumSVG();
     document.getElementById('hero-scenic-slot').innerHTML = ART.getScenicBackdropSVG();
     document.getElementById('lomba-scenic-slot').innerHTML = ART.getScenicBackdropSVG();
 
@@ -1040,12 +1210,14 @@
     renderAll();
     bindEvents();
 
-    setInterval(renderHeroPhaseCard, 1000);
+    setInterval(() => {
+      if (!document.hidden && pubState.currentView === 'beranda') renderHeroPhaseCard(false);
+    }, 1000);
 
     syncFromCloud(false);
     setInterval(() => {
       if (!document.hidden && getCloudUrl()) syncFromCloud(true);
-    }, 3000);
+    }, 4500);
 
     const initHash = (window.location.hash || '#beranda').replace('#', '');
     switchView(VALID_VIEWS.includes(initHash) ? initHash : 'beranda', false);

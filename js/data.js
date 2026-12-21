@@ -44,13 +44,37 @@ window.OLIMPIADE_DATA = (function () {
     // Link global (opsional — jika per cabang kosong, memakai link utama ini; output Google Form -> Spreadsheet Panitia)
     globalRegisterUrl: '',
     globalGuidebookUrl: '',
-    // Kontak & lokasi
-    location: 'GOR FMIPA Nusantara & Auditorium Digital',
+    // Kontak, multi-lokasi, multi-CP, dan footer medsos
+    location: 'GOR FMIPA Nusantara',
+    venues: [
+      'GOR FMIPA Nusantara — Lapangan A',
+      'GOR FMIPA Nusantara — Lapangan B',
+      'Arena Indoor Futsal Center',
+      'Hall Bulutangkis Cendrawasih',
+      'Auditorium Digital FMIPA',
+    ],
+    contacts: [
+      { name: 'Sekretariat OLIMIPADE', role: 'Info Umum', phone: '0812-3456-7890' },
+      { name: 'Koordinator Lomba', role: 'Teknis Pertandingan', phone: '0813-9876-5432' },
+    ],
     contactEmail: 'panitia@olimipadefmipa.id',
     contactWhatsapp: '6281234567890',
     contactWhatsappDisplay: '+62 812-3456-7890',
     instagram: '@olimipade.fmipa',
+    footerOrgName: 'OLIMIPADE FMIPA',
+    footerAddress: 'Fakultas Matematika dan Ilmu Pengetahuan Alam\nGedung Sekretariat Bersama Mahasiswa FMIPA',
+    footerCopyright: '© 2027 OLIMIPADE FMIPA. All rights reserved.',
+    socials: {
+      instagram: 'https://instagram.com/',
+      youtube: '',
+      twitter: '',
+      tiktok: '',
+      whatsapp: 'https://wa.me/6281234567890',
+    },
   };
+
+  // Sponsor Awal (bisa upload/hapus di Web Panitia Tab Event & Link / Sponsor)
+  const INITIAL_SPONSORS = [];
 
   const EVENT_STATIC = {
     about: {
@@ -565,6 +589,7 @@ window.OLIMPIADE_DATA = (function () {
     MEDAL_POINTS,
     SHARED_STORAGE_KEY,
     INITIAL_SETTINGS,
+    INITIAL_SPONSORS,
     EVENT_STATIC,
     INITIAL_PRODIS,
     INITIAL_COMPETITIONS,

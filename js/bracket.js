@@ -197,6 +197,16 @@ window.OLIMPIADE_BRACKET = (function () {
     }
 
     const extraCls = match.id === 'final' ? 'is-final' : match.id === 'thirdPlace' ? 'is-third' : '';
+    const schList = Array.isArray(options.schedules) ? options.schedules : [];
+    const linkedSch = schList.find((s) => s.linkedMatchId === match.id);
+    const schStripHtml = linkedSch
+      ? `
+        <div class="bk-match-schedule">
+          <span>${ico('calendar', 11)} ${escapeHtml(linkedSch.dayLabel || linkedSch.dateIso || '')}${linkedSch.time ? ' • ' + escapeHtml(linkedSch.time) : ''}</span>
+          ${linkedSch.venue ? `<span>${ico('pin', 11)} ${escapeHtml(linkedSch.venue)}</span>` : ''}
+        </div>
+      `
+      : '';
 
     return `
       <div class="bk-match ${extraCls} ${canScore ? 'can-score' : ''}" data-match-id="${match.id}">
@@ -214,6 +224,7 @@ window.OLIMPIADE_BRACKET = (function () {
             score: match.scoreB, isWinner: isWinB, isLoser: isWinA, matchId: match.id, slotIndex: match.slotB, isBye: Boolean(match.isByeB), ...options,
           })}
         </div>
+        ${schStripHtml}
       </div>
     `;
   }
@@ -227,6 +238,7 @@ window.OLIMPIADE_BRACKET = (function () {
       activeTargetSlot: !readOnly && typeof opts.activeTargetSlot === 'number' ? opts.activeTargetSlot : -1,
       lastPlacedSlot: typeof opts.lastPlacedSlot === 'number' ? opts.lastPlacedSlot : -1,
       poolTeams: (state && state.poolTeams) || [],
+      schedules: Array.isArray(opts.schedules) ? opts.schedules : [],
     };
     const filledCount = ((state && state.slots) || []).filter((s) => s && s.trim()).length;
     const isUnseededPublic = readOnly && filledCount === 0;
