@@ -1,15 +1,5 @@
 /* ============================================================================
- * CONTROLLER PANEL PANITIA OLIMIPADE 2027 FMIPA (V4: FULL CMS + AUTO SYNC)
- * - Mengelola 100% isi Web Publish:
- *   1. Event, Tanggal Opening & Closing (3 Fase Page 1), Interval Daftar, Spin Time
- *   2. Link Guidebook & Link Pendaftaran (Google Form -> Spreadsheet) + Ekspor CSV
- *   3. Drawing Lingkaran 6 Tim (dengan Spin Time dinamis) + Bagan Sistem Gugur + Juara 3
- *   4. Otomatisasi 1 Pintu: Input skor di Bagan -> auto-update Jadwal Terhubung,
- *      Hasil Laga, Medali Prodi (Emas 5pt, Perak 3pt, Perunggu 2pt), Podium & Juara Umum!
- *   5. Hari Turnamen & Jadwal Pertandingan (terhubung ke Slot Bagan)
- *   6. Editor Peraturan Umum & Peraturan Khusus 7 Cabang Lomba
- *   7. Manajemen Prodi FMIPA & Medali
- *   8. Redaksi Berita (Page 6) + Firebase Cloud Real-Time Sync + Backup JSON / data.js
+ * CONTROLLER PANEL PANITIA OLIMIPADE 2027 FMIPA
  * ============================================================================ */
 
 (function () {
@@ -69,7 +59,7 @@
       el.style.transform = 'translateY(8px)';
       el.style.transition = 'all 0.25s ease';
       setTimeout(() => el.remove(), 260);
-    }, 3400);
+    }, 3200);
   }
 
   function todayDateIso() {
@@ -221,12 +211,12 @@
     if (pushCloud && getCloudUrl()) {
       scheduleCloudPush(payload);
     } else {
-      setSyncBadge('🟢 LOKAL TERSIMPAN');
+      setSyncBadge('LOKAL TERSIMPAN');
     }
   }
 
   function scheduleCloudPush(payload) {
-    setSyncBadge('⏳ MENGIRIM CLOUD...');
+    setSyncBadge('MENYIMPAN...');
     clearTimeout(cloudPushTimer);
     cloudPushTimer = setTimeout(() => pushToCloud(payload, false), 380);
   }
@@ -235,7 +225,7 @@
     const url = getCloudUrl();
     const fb = document.getElementById('cloud-sync-feedback');
     if (!url) {
-      setSyncBadge('🟢 LOKAL AKTIF');
+      setSyncBadge('LOKAL AKTIF');
       return false;
     }
     try {
@@ -245,18 +235,14 @@
         body: JSON.stringify(payload || buildSharedPayload()),
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      setSyncBadge('☁️ CLOUD LIVE TERSINKRON');
-      if (fb) {
-        fb.innerHTML = `<span class="ok">✅ Berhasil push V4 live ke Cloud (${new Date().toLocaleTimeString('id-ID')})! Semua HP peserta otomatis ter-update dalam ≤ 3 detik.</span>`;
-      }
-      if (verbose) showToast('☁️ Data V4 berhasil di-push LIVE ke seluruh HP penonton!');
+      setSyncBadge('TERSINKRON');
+      if (fb) fb.innerHTML = `<span class="ok">Tersimpan ke Cloud (${new Date().toLocaleTimeString('id-ID')}).</span>`;
+      if (verbose) showToast('Data tersimpan ke Cloud.');
       return true;
     } catch (err) {
-      setSyncBadge('⚠️ CLOUD GAGAL (LOKAL AKTIF)');
-      if (fb) {
-        fb.innerHTML = `<span class="err">⚠️ Gagal konek ke Cloud (${escapeHtml(err.message)}). Pastikan Rules Firebase RTDB mengizinkan write &amp; URL diakhiri /liveState.json.</span>`;
-      }
-      if (verbose) showToast('Gagal konek ke URL Cloud. Cek Rules Firebase RTDB.');
+      setSyncBadge('CLOUD GAGAL');
+      if (fb) fb.innerHTML = `<span class="err">Gagal konek ke Cloud (${escapeHtml(err.message)}). Periksa Rules Firebase.</span>`;
+      if (verbose) showToast('Gagal konek ke URL Cloud.');
       return false;
     }
   }
@@ -273,23 +259,23 @@
         applyPayload(json);
         try { localStorage.setItem(DATA.SHARED_STORAGE_KEY, JSON.stringify(json)); } catch {}
         renderAllPanels();
-        setSyncBadge('☁️ CLOUD LIVE AKTIF');
-        if (fb) fb.innerHTML = `<span class="ok">✅ Data V4 terbaru dari Cloud berhasil dimuat (${new Date().toLocaleTimeString('id-ID')}).</span>`;
-        if (verbose) showToast('☁️ Data terbaru dari Cloud berhasil dimuat!');
+        setSyncBadge('TERSINKRON');
+        if (fb) fb.innerHTML = `<span class="ok">Data Cloud dimuat (${new Date().toLocaleTimeString('id-ID')}).</span>`;
+        if (verbose) showToast('Data Cloud dimuat.');
         return true;
       } else {
-        if (fb) fb.innerHTML = `<span class="ok">ℹ️ Database Cloud masih versi lama / kosong. Klik <b>Simpan &amp; Push Live ke Cloud Sekarang</b> untuk mengaktifkan data V4!</span>`;
-        if (verbose) showToast('Database Cloud belum memakai format V4. Klik Simpan & Push Live!');
+        if (fb) fb.innerHTML = `<span class="ok">Klik Simpan &amp; Push ke Cloud untuk sinkronisasi awal.</span>`;
+        if (verbose) showToast('Database Cloud belum terisi data terbaru.');
         return false;
       }
     } catch (err) {
-      if (fb) fb.innerHTML = `<span class="err">⚠️ Gagal menarik data Cloud (${escapeHtml(err.message)}).</span>`;
-      if (verbose) showToast('Gagal menarik data dari Cloud.');
+      if (fb) fb.innerHTML = `<span class="err">Gagal memuat Cloud (${escapeHtml(err.message)}).</span>`;
+      if (verbose) showToast('Gagal menarik data Cloud.');
       return false;
     }
   }
 
-  // ==================== PIN LOGIN & NAVIGATION ====================
+  // ==================== LOGIN & NAVIGASI ====================
   function unlockPanel() {
     document.getElementById('pin-gate-screen').classList.add('hidden');
     document.getElementById('panitia-app').classList.remove('hidden');
@@ -329,7 +315,7 @@
     }
   }
 
-  // ==================== TAB 1: EVENT, FASE, INTERVAL DAFTAR & LINK LOMBA ====================
+  // ==================== TAB 1: EVENT & LINK ====================
   function renderEventPhasePreview() {
     const el = document.getElementById('ev-phase-preview');
     if (!el) return;
@@ -340,17 +326,15 @@
     const regOpenMs = new Date(s.regOpenDate).getTime();
     const regCloseMs = new Date(s.regCloseDate).getTime();
 
-    let phaseLabel = '⏳ Fase 1: Countdown H- Opening';
+    let phaseLabel = 'Countdown Opening';
     let phaseCls = 'status-amber';
     if (now >= openMs && now <= closeMs) {
-      phaseLabel = '🔥 Fase 2: Sedang Berlangsung';
+      phaseLabel = 'Sedang Berlangsung';
       phaseCls = 'status-emerald';
     } else if (now > closeMs) {
       const standings = DATA.computeProdiStandings(pState.brackets, pState.prodis, pState.competitions);
       const anyMedal = standings.some((p) => p.total > 0);
-      phaseLabel = anyMedal && standings[0]
-        ? `🏆 Fase 3: Selesai • Juara Umum ${standings[0].name}`
-        : '🏆 Fase 3: Kompetisi Selesai';
+      phaseLabel = anyMedal && standings[0] ? `Selesai • Juara Umum ${standings[0].name}` : 'Kompetisi Selesai';
       phaseCls = 'status-gold';
     }
 
@@ -360,20 +344,20 @@
 
     el.innerHTML = `
       <div class="cms-pill ${phaseCls}">
-        <small>Tampilan Page 1 Saat Ini</small>
+        <small>Status Beranda</small>
         <strong>${escapeHtml(phaseLabel)}</strong>
       </div>
       <div class="cms-pill ${regOpen ? 'status-emerald' : 'status-muted'}">
-        <small>Tombol Daftar di Web Publish</small>
-        <strong>${regOpen ? '✨ MUNCUL (Pendaftaran Dibuka)' : '🔒 TERSEMBUNYI (Di Luar Interval)'}</strong>
+        <small>Pendaftaran Publik</small>
+        <strong>${regOpen ? 'Dibuka (Tombol Tampil)' : 'Tutup (Tombol Disembunyikan)'}</strong>
       </div>
       <div class="cms-pill status-neutral">
-        <small>Spin Time Roda TM</small>
-        <strong>⏱️ ${escapeHtml(s.spinTimeSec || 5)} Detik</strong>
+        <small>Spin Time TM</small>
+        <strong>${escapeHtml(s.spinTimeSec || 5)} Detik</strong>
       </div>
       <div class="cms-pill status-neutral">
-        <small>Kelengkapan Link Lomba</small>
-        <strong>📖 ${gbCount}/7 Guidebook • 📝 ${regCount}/7 Daftar</strong>
+        <small>Link Terisi</small>
+        <strong>${gbCount}/7 Guidebook &bull; ${regCount}/7 Daftar</strong>
       </div>
     `;
   }
@@ -396,7 +380,6 @@
     document.getElementById('ev-global-register-url').value = s.globalRegisterUrl || '';
     document.getElementById('ev-global-guidebook-url').value = s.globalGuidebookUrl || '';
 
-    // Sinkron juga slider Spin Time di tab Drawing TM
     const tmRange = document.getElementById('tm-spin-time-range');
     const tmVal = document.getElementById('tm-spin-time-val');
     if (tmRange) tmRange.value = s.spinTimeSec || 5;
@@ -409,7 +392,7 @@
     tbody.innerHTML = pState.competitions.map((c) => `
       <tr>
         <td>
-          <strong>${c.suit} ${escapeHtml(c.name)}</strong>
+          <strong>${escapeHtml(c.name)}</strong>
           <small style="display:block;color:var(--ink-500)">${escapeHtml(c.category)}</small>
         </td>
         <td>
@@ -423,9 +406,9 @@
         <td>
           <div class="tbl-stack">
             <input type="text" class="tbl-input" data-link-sport="${c.id}" data-link-field="registrationFee"
-              value="${escapeHtml(c.registrationFee || '')}" placeholder="Biaya daftar..." />
+              value="${escapeHtml(c.registrationFee || '')}" placeholder="Biaya" />
             <input type="text" class="tbl-input" data-link-sport="${c.id}" data-link-field="venue"
-              value="${escapeHtml(c.venue || '')}" placeholder="Arena / Lapangan..." />
+              value="${escapeHtml(c.venue || '')}" placeholder="Arena" />
           </div>
         </td>
         <td>
@@ -433,7 +416,7 @@
             <input type="text" class="tbl-input" data-link-sport="${c.id}" data-link-field="cpName"
               value="${escapeHtml(c.cpName || '')}" placeholder="Nama CP" />
             <input type="text" class="tbl-input" data-link-sport="${c.id}" data-link-field="cpPhone"
-              value="${escapeHtml(c.cpPhone || '')}" placeholder="No HP CP" />
+              value="${escapeHtml(c.cpPhone || '')}" placeholder="No HP" />
           </div>
         </td>
       </tr>
@@ -441,8 +424,7 @@
   }
 
   function saveAllSportLinksFromTable() {
-    const inputs = document.querySelectorAll('[data-link-sport][data-link-field]');
-    inputs.forEach((inp) => {
+    document.querySelectorAll('[data-link-sport][data-link-field]').forEach((inp) => {
       const sid = inp.getAttribute('data-link-sport');
       const field = inp.getAttribute('data-link-field');
       const comp = pState.competitions.find((c) => c.id === sid);
@@ -450,14 +432,14 @@
     });
     syncToPublic(true);
     SOUND.playPop();
-    showToast('🔗 Seluruh Link Guidebook & Pendaftaran 7 cabang tersimpan & live!');
+    showToast('Link cabang lomba tersimpan.');
   }
 
   function exportLinksCSV() {
     const s = pState.settings;
     const rows = [
       ['Cabang Lomba', 'Kategori', 'Link Guidebook', 'Link Pendaftaran (Google Form)', 'Biaya', 'Arena', 'CP Nama', 'CP Telepon'],
-      ['[UTAMA / GLOBAL]', 'Semua Cabang', s.globalGuidebookUrl || '-', s.globalRegisterUrl || '-', '-', s.location || '-', 'Panitia Utama', s.contactWhatsappDisplay || '-'],
+      ['[UTAMA]', 'Semua Cabang', s.globalGuidebookUrl || '-', s.globalRegisterUrl || '-', '-', s.location || '-', 'Panitia Utama', s.contactWhatsappDisplay || '-'],
       ...pState.competitions.map((c) => [
         c.name, c.category, c.guidebookUrl || s.globalGuidebookUrl || '-', c.registerUrl || s.globalRegisterUrl || '-',
         c.registrationFee || '-', c.venue || '-', c.cpName || '-', c.cpPhone || '-',
@@ -470,27 +452,26 @@
     a.download = `daftar-link-olimipade-2027-${todayDateIso()}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
-    showToast('📥 Daftar Link Guidebook & Pendaftaran berhasil diekspor ke CSV (Excel)!');
+    showToast('Daftar link diekspor ke CSV.');
   }
 
   function copyLinksReport() {
     const s = pState.settings;
     const lines = [
-      `📌 DAFTAR LINK RESMI ${s.eventName || 'OLIMIPADE 2027'} FMIPA`,
-      `📅 Opening: ${formatDateID(s.openingDate, true)} | Closing: ${formatDateID(s.closingDate, true)}`,
-      `✨ Pendaftaran: ${formatDateID(s.regOpenDate, true)} s/d ${formatDateID(s.regCloseDate, true)}`,
+      `DAFTAR LINK ${s.eventName || 'OLIMIPADE 2027'} FMIPA`,
+      `Opening: ${formatDateID(s.openingDate, true)} | Closing: ${formatDateID(s.closingDate, true)}`,
+      `Pendaftaran: ${formatDateID(s.regOpenDate, true)} s/d ${formatDateID(s.regCloseDate, true)}`,
       '',
-      `📖 Guidebook Utama: ${s.globalGuidebookUrl || '(belum diisi)'}`,
-      `📝 Daftar Utama: ${s.globalRegisterUrl || '(belum diisi)'}`,
+      `Guidebook Utama: ${s.globalGuidebookUrl || '-'}`,
+      `Daftar Utama: ${s.globalRegisterUrl || '-'}`,
       '',
-      '--- PER CABANG LOMBA ---',
       ...pState.competitions.map((c, idx) =>
-        `${idx + 1}. ${c.name}\n   📖 Guidebook: ${c.guidebookUrl || s.globalGuidebookUrl || '(belum diisi)'}\n   📝 Daftar: ${c.registerUrl || s.globalRegisterUrl || '(belum diisi)'}\n   📞 CP: ${c.cpName} (${c.cpPhone})`
+        `${idx + 1}. ${c.name}\n   Guidebook: ${c.guidebookUrl || s.globalGuidebookUrl || '-'}\n   Daftar: ${c.registerUrl || s.globalRegisterUrl || '-'}\n   CP: ${c.cpName} (${c.cpPhone})`
       ),
     ];
     const text = lines.join('\n');
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => showToast('📋 Seluruh daftar link berhasil disalin ke clipboard!'));
+      navigator.clipboard.writeText(text).then(() => showToast('Daftar link disalin ke clipboard.'));
     } else {
       const ta = document.createElement('textarea');
       ta.value = text;
@@ -498,11 +479,11 @@
       ta.select();
       document.execCommand('copy');
       ta.remove();
-      showToast('📋 Seluruh daftar link berhasil disalin!');
+      showToast('Daftar link disalin.');
     }
   }
 
-  // ==================== TAB 2: STUDIO DRAWING TM (6 TIM + PRODI + SPIN TIME) ====================
+  // ==================== TAB 2: DRAWING TM ====================
   function getRemainingPoolItems(bState) {
     const placed = new Set(bState.slots.map((s) => (s || '').trim().toLowerCase()).filter(Boolean));
     const list = [];
@@ -519,14 +500,13 @@
   }
 
   function populateSportSelects() {
-    const opts = pState.competitions.map((c) => `<option value="${c.id}">${escapeHtml(c.name)} (${escapeHtml(c.category)})</option>`).join('');
+    const opts = pState.competitions.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
     document.getElementById('tm-sport-select').innerHTML = opts;
     document.getElementById('tm-sport-select').value = pState.activeTmSport;
 
-    document.getElementById('sch-sport').innerHTML = pState.competitions.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+    document.getElementById('sch-sport').innerHTML = opts;
     document.getElementById('p-sch-filter').innerHTML =
-      `<option value="all">Semua Cabang Lomba (${pState.competitions.length})</option>` +
-      pState.competitions.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      `<option value="all">Semua Cabang Lomba (${pState.competitions.length})</option>` + opts;
   }
 
   function renderTMStudio() {
@@ -539,17 +519,17 @@
     const nextSlot = findNextEmptySlot(bState, pState.tmTargetSlot);
     pState.tmTargetSlot = nextSlot;
 
-    document.getElementById('tm-sport-meta-label').textContent = `${comp.name} • 6 Tim • Sistem Gugur + Juara 3`;
-    document.getElementById('tm-bracket-heading').textContent = `3. Bagan 6 Tim + Juara 3 — ${comp.name}`;
+    document.getElementById('tm-sport-meta-label').textContent = `${comp.name} • 6 Tim • Sistem Gugur`;
+    document.getElementById('tm-bracket-heading').textContent = `3. Bagan 6 Tim — ${comp.name}`;
     document.getElementById('tm-bracket-mode-hint').textContent =
       pState.tmMode === 'manual'
-        ? 'Mode Manual aktif — pilih/ketik nama tim langsung pada 6 kotak slot bagan.'
-        : 'Mode Otomatis aktif — klik slot kosong untuk memilih target undian, lalu putar roda!';
+        ? 'Mode Manual — isi nama tim pada slot bagan.'
+        : 'Mode Otomatis — klik slot kosong untuk memilih target undian.';
     document.getElementById('tm-remaining-badge').textContent = `Sisa ${remaining.length} Tim`;
     document.getElementById('tm-next-slot-info').textContent =
       nextSlot !== -1
-        ? `Target Undian Berikutnya: ${BRACKET.SLOT_LABELS[nextSlot].title}`
-        : 'Seluruh 6 tim telah masuk ke bagan! Siap bertanding 🏆';
+        ? `Target: ${BRACKET.SLOT_LABELS[nextSlot].title}`
+        : 'Seluruh 6 tim telah masuk bagan.';
 
     const placedSet = new Set(bState.slots.map((s) => (s || '').trim().toLowerCase()).filter(Boolean));
     const prodiOptions = pState.prodis.map((p) => ({ id: p.id, code: p.code, name: p.name }));
@@ -561,12 +541,12 @@
       return `
         <div class="tm-team-field ${isDrawn ? 'is-drawn' : ''}">
           <span class="tm-color-dot" style="background:${col}"></span>
-          <input type="text" data-pool-idx="${idx}" value="${escapeHtml(team)}" placeholder="Nama Tim ${idx + 1}..." maxlength="28" />
-          <select class="tm-fac-select" data-pool-fac="${idx}" title="Asal Prodi FMIPA (untuk medali otomatis)">
-            <option value="">Prodi?</option>
+          <input type="text" data-pool-idx="${idx}" value="${escapeHtml(team)}" placeholder="Tim ${idx + 1}" maxlength="28" />
+          <select class="tm-fac-select" data-pool-fac="${idx}" title="Asal Prodi">
+            <option value="">Prodi</option>
             ${prodiOptions.map((p) => `<option value="${p.id}" ${p.id === selProdi ? 'selected' : ''}>${escapeHtml(p.code)}</option>`).join('')}
           </select>
-          ${isDrawn ? '<span class="tm-drawn-check">✓</span>' : ''}
+          ${isDrawn ? `<span class="tm-drawn-check">${ART.icon('check', 13)}</span>` : ''}
         </div>
       `;
     }).join('');
@@ -580,8 +560,8 @@
     autoBtn.disabled = !canSpin;
     spinBtn.textContent =
       remaining.length === 0 || nextSlot === -1
-        ? '✓ Semua 6 Tim Sudah Diundi'
-        : `🎡 PUTAR RODA → ${BRACKET.SLOT_LABELS[nextSlot].short} (${pState.settings.spinTimeSec || 5} dtk)`;
+        ? 'Undian Selesai (6/6)'
+        : `Putar Roda → ${BRACKET.SLOT_LABELS[nextSlot].short} (${pState.settings.spinTimeSec || 5} dtk)`;
 
     document.getElementById('tm-bracket-container').innerHTML = BRACKET.renderBracketHTML(sportId, bState, {
       readOnly: false,
@@ -600,14 +580,14 @@
     const targetSlot = findNextEmptySlot(bState, pState.tmTargetSlot);
 
     if (remaining.length === 0 || targetSlot === -1) {
-      showToast('Semua slot telah terisi! Klik "Ulangi Undian Bagan" jika ingin mengundi ulang.');
+      showToast('Semua slot sudah terisi.');
       return;
     }
 
     const ann = document.getElementById('tm-draw-announcement');
     ann.classList.remove('celebrate');
     const dur = isQuickAuto ? Math.min(2.2, Number(pState.settings.spinTimeSec || 5)) : Number(pState.settings.spinTimeSec || 5);
-    ann.innerHTML = `🎡 Memutar roda (${dur} detik) untuk <strong>${BRACKET.SLOT_LABELS[targetSlot].title}</strong>...`;
+    ann.innerHTML = `Mengundi <strong>${BRACKET.SLOT_LABELS[targetSlot].title}</strong>...`;
     document.getElementById('btn-spin-wheel').disabled = true;
 
     drawingWheel.spin((picked) => {
@@ -621,11 +601,9 @@
 
       const isBye = BRACKET.SLOT_LABELS[targetSlot].isBye;
       ann.classList.add('celebrate');
-      ann.innerHTML = isBye
-        ? `⭐ <strong>${escapeHtml(picked.name)}</strong> meraih <strong>${BRACKET.SLOT_LABELS[targetSlot].title}</strong>! Langsung lolos Semifinal!`
-        : `🎯 <strong>${escapeHtml(picked.name)}</strong> menempati <strong>${BRACKET.SLOT_LABELS[targetSlot].title}</strong>!`;
+      ann.innerHTML = `<strong>${escapeHtml(picked.name)}</strong> masuk ke <strong>${BRACKET.SLOT_LABELS[targetSlot].title}</strong>`;
 
-      SOUND.playFanfare();
+      SOUND.playFanfare(isBye);
       WHEEL.launchConfetti(isBye || getRemainingPoolItems(bState).length === 0);
       renderTMStudio();
       renderAdminBracketView();
@@ -638,13 +616,13 @@
         } else {
           pState.isAutoDrawing = false;
           renderTMStudio();
-          showToast('Seluruh 6 tim selesai diundi & langsung LIVE di Web Publish! 🏆');
+          showToast('Seluruh 6 tim selesai diundi.');
         }
       }
     }, dur);
   }
 
-  // ==================== TAB 3: BAGAN & SKOR (SINGLE-ENTRY AUTOMATION!) ====================
+  // ==================== TAB 3: BAGAN & SKOR ====================
   function syncLinkedSchedulesForSport(sportId) {
     const b = pState.brackets[sportId];
     if (!b) return;
@@ -670,7 +648,7 @@
 
   function renderAdminBracketView() {
     document.getElementById('admin-bracket-tabs').innerHTML = pState.competitions
-      .map((c) => `<button type="button" class="sport-tab ${c.id === pState.activeAdminBracketSport ? 'active' : ''}" data-admin-bracket-sport="${c.id}">${c.suit} ${escapeHtml(c.name)}</button>`)
+      .map((c) => `<button type="button" class="sport-tab ${c.id === pState.activeAdminBracketSport ? 'active' : ''}" data-admin-bracket-sport="${c.id}">${escapeHtml(c.name)}</button>`)
       .join('');
     const sid = pState.activeAdminBracketSport;
     document.getElementById('admin-bracket-container').innerHTML = BRACKET.renderBracketHTML(
@@ -693,7 +671,7 @@
     const view = BRACKET.computeBracketView(bState);
     const match = view[matchId];
     if (!match || !match.teamA || !match.teamB) {
-      showToast('Kedua tim belum terisi pada laga ini!');
+      showToast('Kedua tim belum terisi.');
       return;
     }
 
@@ -702,36 +680,24 @@
     document.getElementById('score-modal-title').textContent = `${match.teamA} vs ${match.teamB}`;
     document.getElementById('score-team-a-name').textContent = match.teamA;
     document.getElementById('score-team-b-name').textContent = match.teamB;
-    document.getElementById('winner-label-a').textContent = `${match.teamA} Menang`;
-    document.getElementById('winner-label-b').textContent = `${match.teamB} Menang`;
+    document.getElementById('winner-label-a').textContent = match.teamA;
+    document.getElementById('winner-label-b').textContent = match.teamB;
     document.getElementById('score-input-a').value = match.scoreA !== '' ? match.scoreA : '';
     document.getElementById('score-input-b').value = match.scoreB !== '' ? match.scoreB : '';
     document.getElementById('score-mvp').value = match.mvp || '';
-
-    const noteEl = document.getElementById('score-impact-note');
-    if (matchId === 'final') {
-      noteEl.innerHTML = '🏆 <strong>Otomatisasi Grand Final:</strong> Pemenang → <b>🥇 Emas (+5 pt)</b> • Kalah → <b>🥈 Perak (+3 pt)</b> + update Jadwal, Hasil &amp; Klasemen Prodi!';
-    } else if (matchId === 'thirdPlace') {
-      noteEl.innerHTML = '🥉 <strong>Otomatisasi Juara 3:</strong> Pemenang → <b>🥉 Perunggu (+2 pt)</b> otomatis masuk ke Klasemen Prodi FMIPA!';
-    } else if (matchId === 'sf1' || matchId === 'sf2') {
-      noteEl.innerHTML = '⚡ <strong>Otomatisasi Semifinal:</strong> Pemenang → <b>Grand Final</b> • Kalah → <b>Perebutan Juara 3</b> + Jadwal Terhubung ikut terisi!';
-    } else {
-      noteEl.innerHTML = '🔥 <strong>Otomatisasi Penyisihan:</strong> Pemenang lolos ke <b>Semifinal</b> • Kalah = <b>Gugur</b> + Jadwal &amp; Hasil otomatis ter-update!';
-    }
 
     document.querySelectorAll('input[name="match-winner"]').forEach((r) => { r.checked = r.value === match.winner; });
     openModal('modal-score');
   }
 
-  // ==================== TAB 4: HARI TURNAMEN & JADWAL PERTANDINGAN ====================
+  // ==================== TAB 4: HARI & JADWAL ====================
   function renderDaysAndSchedules() {
-    // 1. Daftar Hari Turnamen
     const sortedDays = [...pState.days].sort((a, b) => String(a.dateIso || '').localeCompare(String(b.dateIso || '')));
     pState.days = sortedDays;
 
     const daysListEl = document.getElementById('admin-days-list');
     if (sortedDays.length === 0) {
-      daysListEl.innerHTML = `<div class="day-empty-hint">Belum ada Hari Turnamen ditambahkan. Tambahkan tanggal hari pertandingan di atas (mis. Hari 1, Hari 2, dst) — meskipun belum ada laga, Web Publish akan menampilkannya dengan keterangan <em>"Jadwal belum tersedia"</em>.</div>`;
+      daysListEl.innerHTML = `<div class="day-empty-hint">Belum ada hari turnamen.</div>`;
     } else {
       daysListEl.innerHTML = sortedDays.map((d) => {
         const count = pState.schedules.filter((s) => s.dayId === d.id || s.dateIso === d.dateIso).length;
@@ -739,15 +705,14 @@
           <div class="day-chip-item">
             <div>
               <strong>${escapeHtml(d.label)}</strong>
-              <small>${escapeHtml(d.dateIso)} • ${count} Laga</small>
+              <small>${escapeHtml(d.dateIso)} &bull; ${count} Laga</small>
             </div>
-            <button type="button" class="btn-tiny danger" data-del-day="${escapeHtml(d.id)}" title="Hapus Hari">✕</button>
+            <button type="button" class="btn-tiny danger" data-del-day="${escapeHtml(d.id)}" title="Hapus">${ART.icon('close', 13)}</button>
           </div>
         `;
       }).join('');
     }
 
-    // Populate day filter & modal day select
     const dayFilter = document.getElementById('p-sch-day-filter');
     dayFilter.innerHTML = `<option value="all">Semua Hari (${sortedDays.length})</option>` +
       sortedDays.map((d) => `<option value="${escapeHtml(d.id)}" ${d.id === pState.activeSchDayFilter ? 'selected' : ''}>${escapeHtml(d.label)}</option>`).join('');
@@ -755,9 +720,8 @@
     const modalDaySel = document.getElementById('sch-day-select');
     modalDaySel.innerHTML =
       sortedDays.map((d) => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.label)}</option>`).join('') +
-      `<option value="__custom">+ Pilih Tanggal Baru (Otomatis Buat Hari)</option>`;
+      `<option value="__custom">Tanggal Baru</option>`;
 
-    // 2. Daftar Pertandingan
     const list = pState.schedules
       .filter((s) => (pState.activeSchSportFilter === 'all' || s.sportId === pState.activeSchSportFilter))
       .filter((s) => (pState.activeSchDayFilter === 'all' || s.dayId === pState.activeSchDayFilter))
@@ -767,10 +731,9 @@
     if (list.length === 0) {
       schListEl.innerHTML = `
         <div class="empty-notice-card">
-          <div class="notice-icon-circle">📅</div>
-          <span class="notice-badge">BELUM ADA JADWAL</span>
-          <h3>Belum Ada Pertandingan Terdaftar</h3>
-          <p>Klik tombol <strong>+ Tambah Jadwal Pertandingan</strong> di atas dan hubungkan ke <strong>Slot Bagan</strong> agar nama tim &amp; skor sinkron otomatis!</p>
+          <div class="notice-icon-circle">${ART.icon('calendar', 26)}</div>
+          <h3>Belum Ada Jadwal</h3>
+          <p>Klik Tambah Jadwal untuk menambahkan pertandingan.</p>
         </div>
       `;
       return;
@@ -802,29 +765,29 @@
       const rightControls = isLinked
         ? `
           <select class="p-sch-status-select" data-sch-status="${s.id}">
-            <option value="Akan Datang" ${s.status === 'Akan Datang' ? 'selected' : ''}>⏳ Akan Datang</option>
-            <option value="Berlangsung" ${s.status === 'Berlangsung' ? 'selected' : ''}>🔴 Berlangsung</option>
-            <option value="Selesai" ${s.status === 'Selesai' ? 'selected' : ''}>✅ Selesai</option>
+            <option value="Akan Datang" ${s.status === 'Akan Datang' ? 'selected' : ''}>Akan Datang</option>
+            <option value="Berlangsung" ${s.status === 'Berlangsung' ? 'selected' : ''}>Berlangsung</option>
+            <option value="Selesai" ${s.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
           </select>
           ${
             canOpenBracketScore
-              ? `<button type="button" class="btn-coral btn-sm" data-open-score="${s.linkedMatchId}" data-sport="${s.sportId}">📝 Input/Edit Skor Bagan</button>`
-              : `<span class="sch-wait-chip">⏳ Menunggu tim di Bagan</span>`
+              ? `<button type="button" class="btn-coral btn-sm" data-open-score="${s.linkedMatchId}" data-sport="${s.sportId}">Input Skor</button>`
+              : `<span class="sch-wait-chip">Menunggu Tim</span>`
           }
-          <button type="button" class="btn-tiny danger" data-sch-del="${s.id}">🗑️ Hapus Jadwal</button>
+          <button type="button" class="btn-tiny danger" data-sch-del="${s.id}">Hapus</button>
         `
         : `
           <select class="p-sch-status-select" data-sch-status="${s.id}">
-            <option value="Akan Datang" ${s.status === 'Akan Datang' ? 'selected' : ''}>⏳ Akan Datang</option>
-            <option value="Berlangsung" ${s.status === 'Berlangsung' ? 'selected' : ''}>🔴 Berlangsung</option>
-            <option value="Selesai" ${s.status === 'Selesai' ? 'selected' : ''}>✅ Selesai</option>
+            <option value="Akan Datang" ${s.status === 'Akan Datang' ? 'selected' : ''}>Akan Datang</option>
+            <option value="Berlangsung" ${s.status === 'Berlangsung' ? 'selected' : ''}>Berlangsung</option>
+            <option value="Selesai" ${s.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
           </select>
           <div class="admin-sch-score-pair">
             <input type="text" data-sch-score-a="${s.id}" value="${escapeHtml(displayScoreA)}" placeholder="Skor A" />
             <span>-</span>
             <input type="text" data-sch-score-b="${s.id}" value="${escapeHtml(displayScoreB)}" placeholder="Skor B" />
           </div>
-          <button type="button" class="btn-tiny danger" data-sch-del="${s.id}">🗑️ Hapus</button>
+          <button type="button" class="btn-tiny danger" data-sch-del="${s.id}">Hapus</button>
         `;
 
       return `
@@ -837,14 +800,13 @@
             <div class="sch-badges">
               <span class="sport-chip">${escapeHtml(comp.name)}</span>
               <span class="round-chip">${escapeHtml(s.round)}</span>
-              ${isLinked ? '<span class="round-chip auto-link-chip">🔗 Sinkron Otomatis Bagan</span>' : ''}
             </div>
             <div class="sch-versus">
               <span>${escapeHtml(displayA)}</span>
               ${displayScoreA !== '' && displayScoreB !== '' ? `<span class="sch-score-inline">${escapeHtml(displayScoreA)} – ${escapeHtml(displayScoreB)}</span>` : '<span class="sch-vs-pill">VS</span>'}
               <span>${escapeHtml(displayB)}</span>
             </div>
-            <div class="sch-venue" style="margin-top:4px">📍 ${escapeHtml(s.venue)}</div>
+            <div class="sch-venue" style="margin-top:4px">${ART.icon('pin', 13)} ${escapeHtml(s.venue)}</div>
           </div>
           <div class="admin-sch-actions">${rightControls}</div>
         </article>
@@ -861,28 +823,28 @@
       const view = BRACKET.computeBracketView(pState.brackets[sid]);
       const m = view[mid];
       if (m) {
-        document.getElementById('sch-round').value = m.label.replace(/^[^\w]+/, '').trim();
-        document.getElementById('sch-team-a').value = m.teamA || m.placeholderA || 'Slot Kosong (Undian)';
-        document.getElementById('sch-team-b').value = m.teamB || m.placeholderB || 'Slot Kosong (Undian)';
+        document.getElementById('sch-round').value = m.label;
+        document.getElementById('sch-team-a').value = m.teamA || m.placeholderA || 'Slot Kosong';
+        document.getElementById('sch-team-b').value = m.teamB || m.placeholderB || 'Slot Kosong';
       }
     }
   }
 
-  // ==================== TAB 5: EDITOR PERATURAN (UMUM + 7 CABANG) ====================
+  // ==================== TAB 5: PERATURAN ====================
   function renderRulesEditor() {
     document.getElementById('admin-rules-sport-tabs').innerHTML = pState.competitions
-      .map((c) => `<button type="button" class="sport-tab ${c.id === pState.activeRulesSport ? 'active' : ''}" data-admin-rules-sport="${c.id}">${c.suit} ${escapeHtml(c.name)}</button>`)
+      .map((c) => `<button type="button" class="sport-tab ${c.id === pState.activeRulesSport ? 'active' : ''}" data-admin-rules-sport="${c.id}">${escapeHtml(c.name)}</button>`)
       .join('');
 
     const comp = getComp(pState.activeRulesSport);
     const specList = document.getElementById('admin-specific-rules-list');
     specList.innerHTML = (comp.rules || []).length === 0
-      ? '<p style="color:var(--ink-500);font-size:0.88rem">Belum ada poin peraturan khusus. Tambahkan di bawah.</p>'
+      ? '<p style="color:var(--ink-500);font-size:0.88rem">Belum ada poin peraturan.</p>'
       : comp.rules.map((r, idx) => `
         <div class="rule-edit-row">
           <span class="rule-edit-num">${idx + 1}.</span>
           <input type="text" class="rule-edit-input" data-edit-spec-rule="${idx}" value="${escapeHtml(r)}" />
-          <button type="button" class="btn-tiny danger" data-del-spec-rule="${idx}" title="Hapus poin">✕</button>
+          <button type="button" class="btn-tiny danger" data-del-spec-rule="${idx}" title="Hapus">${ART.icon('close', 13)}</button>
         </div>
       `).join('');
 
@@ -892,14 +854,14 @@
         <div class="rule-edit-head">
           <span class="rule-num">${escapeHtml(g.num || String(idx + 1).padStart(2, '0'))}</span>
           <input type="text" class="rule-edit-title" data-edit-gen-field="title" data-edit-gen-idx="${idx}" value="${escapeHtml(g.title)}" />
-          <button type="button" class="btn-tiny danger" data-del-gen-rule="${idx}">🗑️ Hapus</button>
+          <button type="button" class="btn-tiny danger" data-del-gen-rule="${idx}">Hapus</button>
         </div>
         <textarea rows="2" class="rule-edit-desc" data-edit-gen-field="desc" data-edit-gen-idx="${idx}">${escapeHtml(g.desc)}</textarea>
       </div>
     `).join('');
   }
 
-  // ==================== TAB 6: PRODI & MEDALI ====================
+  // ==================== TAB 6: MEDALI PRODI ====================
   function renderAdminMedals() {
     const standings = DATA.computeProdiStandings(pState.brackets, pState.prodis, pState.competitions);
     const hasMedals = standings.some((p) => p.total > 0);
@@ -911,17 +873,21 @@
           <div class="af-title-row">
             <span class="fac-mini-shield" style="background:${p.color}">${escapeHtml(p.code)}</span>
             <div>
-              <span class="af-rank-tag">${hasMedals ? `Peringkat #${idx + 1}` : 'Urut Abjad (0 Medali)'} • Total ${p.points} Poin (${p.total} Medali)</span>
+              <span class="af-rank-tag">${hasMedals ? `Peringkat #${idx + 1}` : 'Urut Abjad'} &bull; ${p.points} Poin (${p.total} Medali)</span>
               <input type="text" class="af-name-input" data-prodi-field="name" data-prodi-id="${p.id}" value="${escapeHtml(p.name)}" />
             </div>
           </div>
-          <button type="button" class="btn-tiny danger" data-del-prodi="${p.id}" title="Hapus Prodi">✕</button>
+          <button type="button" class="btn-tiny danger" data-del-prodi="${p.id}" title="Hapus">${ART.icon('close', 13)}</button>
         </div>
 
         <div class="af-auto-box">
-          <strong>🤖 Otomatis dari 7 Bagan (Emas 5pt • Perak 3pt • Perunggu 2pt):</strong>
-          <span>🥇 ${p.autoGold} Emas • 🥈 ${p.autoSilver} Perak • 🥉 ${p.autoBronze} Perunggu</span>
-          ${p.autoHighlights.length ? `<small>${p.autoHighlights.map(escapeHtml).join(' • ')}</small>` : '<small>Otomatis bertambah saat Grand Final &amp; Juara 3 selesai diinput.</small>'}
+          <strong>Medali dari Bagan</strong>
+          <span class="af-medal-inline">
+            ${ART.medalBadge('gold', 14)} ${p.autoGold} Emas &nbsp;&bull;&nbsp;
+            ${ART.medalBadge('silver', 14)} ${p.autoSilver} Perak &nbsp;&bull;&nbsp;
+            ${ART.medalBadge('bronze', 14)} ${p.autoBronze} Perunggu
+          </span>
+          ${p.autoHighlights.length ? `<small>${p.autoHighlights.map(escapeHtml).join(' • ')}</small>` : ''}
         </div>
 
         <div class="af-meta-inputs">
@@ -930,33 +896,33 @@
         </div>
 
         <div class="af-highlights-field">
-          <label>Motto Prodi:</label>
-          <input type="text" data-prodi-field="motto" data-prodi-id="${p.id}" value="${escapeHtml(p.motto || '')}" placeholder="Motto prodi..." />
+          <label>Motto Prodi</label>
+          <input type="text" data-prodi-field="motto" data-prodi-id="${p.id}" value="${escapeHtml(p.motto || '')}" placeholder="Motto..." />
         </div>
 
         <div>
-          <small style="font-weight:700;color:var(--ink-500);display:block;margin-bottom:6px">Penyesuaian Manual Tambahan (Opsional):</small>
+          <small style="font-weight:700;color:var(--ink-500);display:block;margin-bottom:6px">Penyesuaian Tambahan</small>
           <div class="af-counters">
             <div class="af-counter gold">
-              <span>🥇 +Emas</span>
+              <span>${ART.medalBadge('gold', 13)} Emas</span>
               <div class="counter-ctrl">
-                <button type="button" data-medal-delta="-1" data-medal-type="manualGold" data-prodi-id="${p.id}">−</button>
+                <button type="button" data-medal-delta="-1" data-medal-type="manualGold" data-prodi-id="${p.id}">&minus;</button>
                 <strong>${p.manualGold}</strong>
                 <button type="button" data-medal-delta="1" data-medal-type="manualGold" data-prodi-id="${p.id}">+</button>
               </div>
             </div>
             <div class="af-counter silver">
-              <span>🥈 +Perak</span>
+              <span>${ART.medalBadge('silver', 13)} Perak</span>
               <div class="counter-ctrl">
-                <button type="button" data-medal-delta="-1" data-medal-type="manualSilver" data-prodi-id="${p.id}">−</button>
+                <button type="button" data-medal-delta="-1" data-medal-type="manualSilver" data-prodi-id="${p.id}">&minus;</button>
                 <strong>${p.manualSilver}</strong>
                 <button type="button" data-medal-delta="1" data-medal-type="manualSilver" data-prodi-id="${p.id}">+</button>
               </div>
             </div>
             <div class="af-counter bronze">
-              <span>🥉 +Perunggu</span>
+              <span>${ART.medalBadge('bronze', 13)} Perunggu</span>
               <div class="counter-ctrl">
-                <button type="button" data-medal-delta="-1" data-medal-type="manualBronze" data-prodi-id="${p.id}">−</button>
+                <button type="button" data-medal-delta="-1" data-medal-type="manualBronze" data-prodi-id="${p.id}">&minus;</button>
                 <strong>${p.manualBronze}</strong>
                 <button type="button" data-medal-delta="1" data-medal-type="manualBronze" data-prodi-id="${p.id}">+</button>
               </div>
@@ -967,25 +933,25 @@
     `).join('');
   }
 
-  // ==================== TAB 7: BERITA OLIMIPADE & CLOUD LIVE SYNC ====================
+  // ==================== TAB 7: BERITA & SYNC ====================
   function renderNewsAdmin() {
     const sorted = [...pState.news].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     const el = document.getElementById('admin-news-list');
     if (sorted.length === 0) {
-      el.innerHTML = `<p style="color:var(--ink-500);font-size:0.88rem">Belum ada berita. Tulis berita pertama di formulir sebelah kiri!</p>`;
+      el.innerHTML = `<p style="color:var(--ink-500);font-size:0.88rem">Belum ada berita.</p>`;
       return;
     }
     el.innerHTML = sorted.map((n) => `
       <article class="news-admin-item">
         <div class="sch-badges">
           <span class="sport-chip">${escapeHtml(n.category || 'Berita')}</span>
-          <span class="round-chip">📅 ${formatDateID(n.date)}</span>
+          <span class="round-chip">${formatDateID(n.date)}</span>
         </div>
         <h4>${escapeHtml(n.title)}</h4>
         <p>${escapeHtml(n.summary || (n.content || '').slice(0, 120))}</p>
         <div class="news-admin-actions">
-          <button type="button" class="btn-emerald-sm" data-edit-news="${escapeHtml(n.id)}">✏️ Edit</button>
-          <button type="button" class="btn-tiny danger" data-del-news="${escapeHtml(n.id)}">🗑️ Hapus</button>
+          <button type="button" class="btn-emerald-sm" data-edit-news="${escapeHtml(n.id)}">Edit</button>
+          <button type="button" class="btn-tiny danger" data-del-news="${escapeHtml(n.id)}">Hapus</button>
         </div>
       </article>
     `).join('');
@@ -993,12 +959,12 @@
 
   function resetNewsForm() {
     document.getElementById('news-edit-id').value = '';
-    document.getElementById('news-form-heading').textContent = '✍️ Tulis / Edit Berita Baru (Page 6)';
-    document.getElementById('btn-submit-news').textContent = '📰 Publikasikan Berita & Push Live';
+    document.getElementById('news-form-heading').textContent = 'Tulis Berita Baru';
+    document.getElementById('btn-submit-news').textContent = 'Publikasikan Berita';
     document.getElementById('btn-cancel-edit-news').classList.add('hidden');
     document.getElementById('news-editor-form').reset();
     document.getElementById('news-date').value = todayDateIso();
-    document.getElementById('news-author').value = 'Panitia Pelaksana OLIMIPADE 2027';
+    document.getElementById('news-author').value = 'Panitia OLIMIPADE 2027';
   }
 
   function renderPublishStats() {
@@ -1016,9 +982,9 @@
     const totalGold = standings.reduce((a, p) => a + p.gold, 0);
 
     el.innerHTML = `
-      <div class="pstat"><strong>${drawnSports} / ${pState.competitions.length}</strong><span>Cabor Selesai Undian</span></div>
-      <div class="pstat"><strong>${scoredMatches}</strong><span>Laga Bagan Terinput</span></div>
-      <div class="pstat"><strong>🥇 ${totalGold}</strong><span>Total Medali Emas</span></div>
+      <div class="pstat"><strong>${drawnSports} / ${pState.competitions.length}</strong><span>Cabor Diundi</span></div>
+      <div class="pstat"><strong>${scoredMatches}</strong><span>Laga Selesai</span></div>
+      <div class="pstat"><strong>${totalGold}</strong><span>Medali Emas</span></div>
       <div class="pstat"><strong>${pState.schedules.length} / ${pState.news.length}</strong><span>Jadwal / Berita</span></div>
     `;
   }
@@ -1026,11 +992,7 @@
   function generateExportedDataJS() {
     const cloudUrl = getCloudUrl();
     const adminCfg = { ...DATA.ADMIN_CONFIG, cloudSyncUrl: cloudUrl };
-    const code = `/* ============================================================================
- * KONFIGURASI PUSAT OLIMIPADE 2027 FMIPA — DIEKSPOR DARI PANEL PANITIA (V4)
- * Diekspor: ${new Date().toLocaleString('id-ID')}
- * Timpa ke: D:\\Faizz\\Projectt\\OLIMIPADE-2027\\js\\data.js -> Commit & Push!
- * ============================================================================ */
+    const code = `/* KONFIGURASI PUSAT OLIMIPADE 2027 FMIPA — DIEKSPOR ${new Date().toLocaleString('id-ID')} */
 
 window.OLIMPIADE_DATA = (function () {
   const ADMIN_CONFIG = ${JSON.stringify(adminCfg, null, 2)};
@@ -1075,7 +1037,7 @@ window.OLIMPIADE_DATA = (function () {
     a.download = 'data.js';
     a.click();
     URL.revokeObjectURL(a.href);
-    showToast('💾 File data.js V4 berhasil diunduh! Timpa ke folder js/data.js lalu Push GitHub Desktop.');
+    showToast('File data.js berhasil diunduh.');
   }
 
   function renderAllPanels() {
@@ -1113,7 +1075,6 @@ window.OLIMPIADE_DATA = (function () {
     if (panelBound) return;
     panelBound = true;
 
-    // Navbar & Logout
     document.getElementById('p-nav-toggle').addEventListener('click', () => {
       document.getElementById('p-nav-links').classList.toggle('open');
     });
@@ -1124,7 +1085,6 @@ window.OLIMPIADE_DATA = (function () {
       document.getElementById('pin-input').value = '';
     });
 
-    // TAB 1: Event Settings & Global Links
     document.getElementById('event-settings-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const openIso = datetimeLocalToIso(document.getElementById('ev-opening-date').value);
@@ -1133,11 +1093,11 @@ window.OLIMPIADE_DATA = (function () {
       const regCloseIso = datetimeLocalToIso(document.getElementById('ev-reg-close').value);
 
       if (new Date(closeIso) <= new Date(openIso)) {
-        showToast('⚠️ Tanggal Closing Ceremony harus setelah Opening Ceremony!');
+        showToast('Tanggal Closing harus setelah Opening.');
         return;
       }
       if (new Date(regCloseIso) <= new Date(regOpenIso)) {
-        showToast('⚠️ Tanggal Tutup Pendaftaran harus setelah Buka Pendaftaran!');
+        showToast('Tanggal Tutup Pendaftaran harus setelah Buka.');
         return;
       }
 
@@ -1157,7 +1117,7 @@ window.OLIMPIADE_DATA = (function () {
       renderEventSettingsForm();
       syncToPublic(true);
       SOUND.playPop();
-      showToast('✅ Pengaturan Event, Tanggal & Interval Daftar tersimpan & LIVE!');
+      showToast('Pengaturan event tersimpan.');
     });
 
     document.getElementById('global-links-form').addEventListener('submit', (e) => {
@@ -1166,14 +1126,13 @@ window.OLIMPIADE_DATA = (function () {
       pState.settings.globalGuidebookUrl = document.getElementById('ev-global-guidebook-url').value.trim();
       syncToPublic(true);
       SOUND.playPop();
-      showToast('🔗 Link Pendaftaran & Guidebook Utama berhasil disimpan!');
+      showToast('Link utama tersimpan.');
     });
 
     document.getElementById('btn-save-sport-links').addEventListener('click', saveAllSportLinksFromTable);
     document.getElementById('btn-export-links-csv').addEventListener('click', exportLinksCSV);
     document.getElementById('btn-copy-links-report').addEventListener('click', copyLinksReport);
 
-    // TAB 2: Drawing TM + Spin Time Slider
     document.getElementById('tm-sport-select').addEventListener('change', (e) => {
       pState.activeTmSport = e.target.value;
       pState.tmTargetSlot = 0;
@@ -1201,12 +1160,12 @@ window.OLIMPIADE_DATA = (function () {
 
     document.getElementById('btn-tm-sound').addEventListener('click', (e) => {
       const enabled = SOUND.toggle();
-      e.currentTarget.textContent = enabled ? '🔊 Suara: ON' : '🔇 Suara: OFF';
+      e.currentTarget.textContent = enabled ? 'Suara: ON' : 'Suara: OFF';
     });
     document.getElementById('btn-tm-fullscreen').addEventListener('click', (e) => {
       const sec = document.getElementById('pview-tm');
       const full = sec.classList.toggle('is-fullscreen');
-      e.currentTarget.textContent = full ? '✕ Keluar Penuh' : '🖥️ Layar Penuh';
+      e.currentTarget.textContent = full ? 'Keluar Penuh' : 'Layar Penuh';
       if (drawingWheel) setTimeout(() => drawingWheel.resize(), 120);
     });
     document.getElementById('btn-tm-print').addEventListener('click', () => {
@@ -1222,7 +1181,7 @@ window.OLIMPIADE_DATA = (function () {
       while (b.poolTeams.length < 6) { b.poolTeams.push(''); b.poolFaculties.push(''); }
       syncToPublic(true);
       renderTMStudio();
-      showToast('6 Prodi FMIPA diisikan ke daftar undian!');
+      showToast('Daftar 6 prodi diisikan.');
     });
 
     document.getElementById('btn-tm-shuffle-pool').addEventListener('click', () => {
@@ -1258,7 +1217,7 @@ window.OLIMPIADE_DATA = (function () {
       syncLinkedSchedulesForSport(pState.activeTmSport);
       syncToPublic(true);
       renderAllPanels();
-      showToast('Slot bagan dikosongkan. Siap mengundi ulang!');
+      showToast('Slot bagan dikosongkan.');
     });
 
     document.getElementById('btn-spin-wheel').addEventListener('click', () => handleSpinOnce(false));
@@ -1268,7 +1227,6 @@ window.OLIMPIADE_DATA = (function () {
       handleSpinOnce(true);
     });
 
-    // TAB 3: Score Modal Auto-Suggest Winner + Submit (1-Entry Full Automation!)
     const autoSuggestWinner = () => {
       const a = Number(document.getElementById('score-input-a').value);
       const b = Number(document.getElementById('score-input-b').value);
@@ -1289,7 +1247,7 @@ window.OLIMPIADE_DATA = (function () {
       const scoreA = document.getElementById('score-input-a').value.trim();
       const scoreB = document.getElementById('score-input-b').value.trim();
       const winnerRadio = document.querySelector('input[name="match-winner"]:checked');
-      if (!winnerRadio) { showToast('Pilih tim pemenang terlebih dahulu!'); return; }
+      if (!winnerRadio) { showToast('Pilih tim pemenang.'); return; }
 
       const b = pState.brackets[sportId];
       b.matches[matchId] = {
@@ -1304,15 +1262,12 @@ window.OLIMPIADE_DATA = (function () {
       closeModal('modal-score');
 
       if (matchId === 'final' || matchId === 'thirdPlace') {
-        SOUND.playFanfare();
+        SOUND.playFanfare(matchId === 'final');
         WHEEL.launchConfetti(matchId === 'final');
-        showToast(matchId === 'final'
-          ? '🏆 Grand Final tersimpan! 🥇 Emas (+5pt) & 🥈 Perak (+3pt) + Jadwal & Hasil otomatis ter-update!'
-          : '🥉 Juara 3 tersimpan! Perunggu (+2pt) + Jadwal & Hasil otomatis ter-update!');
       } else {
         SOUND.playPop();
-        showToast('✅ Skor tersimpan! Bagan, Jadwal Terhubung & Hasil Laga otomatis diperbarui!');
       }
+      showToast('Skor tersimpan.');
       renderAllPanels();
     });
 
@@ -1326,10 +1281,9 @@ window.OLIMPIADE_DATA = (function () {
       syncToPublic(true);
       closeModal('modal-score');
       renderAllPanels();
-      showToast('Skor pertandingan dihapus & medali disesuaikan otomatis.');
+      showToast('Skor dihapus.');
     });
 
-    // TAB 4: Hari Turnamen & Jadwal
     document.getElementById('day-date-input').addEventListener('change', (e) => {
       if (e.target.value) {
         document.getElementById('day-label-input').value = formatDayAutoLabel(e.target.value, pState.days.length + 1);
@@ -1345,7 +1299,7 @@ window.OLIMPIADE_DATA = (function () {
       syncToPublic(true);
       renderDaysAndSchedules();
       SOUND.playPop();
-      showToast(`📅 "${label}" ditambahkan! Akan muncul di Page 4 Web Publish.`);
+      showToast(`Hari "${label}" ditambahkan.`);
     });
 
     document.getElementById('btn-p-open-add-sch').addEventListener('click', () => {
@@ -1388,7 +1342,6 @@ window.OLIMPIADE_DATA = (function () {
       let dayObj = pState.days.find((d) => d.id === dayId);
 
       if (!dayObj) {
-        // Cek apakah sudah ada hari dengan dateIso sama, jika belum otomatis buatkan!
         dayObj = pState.days.find((d) => d.dateIso === dateIso);
         if (!dayObj) {
           dayObj = { id: 'day-' + Date.now(), dateIso, label: formatDayAutoLabel(dateIso, pState.days.length + 1) };
@@ -1421,10 +1374,9 @@ window.OLIMPIADE_DATA = (function () {
       e.target.reset();
       renderDaysAndSchedules();
       SOUND.playPop();
-      showToast('📅 Jadwal pertandingan ditambahkan & langsung sinkron ke Web Publish!');
+      showToast('Jadwal ditambahkan.');
     });
 
-    // TAB 5: Peraturan Forms
     document.getElementById('form-add-specific-rule').addEventListener('submit', (e) => {
       e.preventDefault();
       const inp = document.getElementById('input-new-specific-rule');
@@ -1436,7 +1388,7 @@ window.OLIMPIADE_DATA = (function () {
       syncToPublic(true);
       renderRulesEditor();
       SOUND.playPop();
-      showToast(`📋 Poin peraturan ${comp.name} ditambahkan!`);
+      showToast('Peraturan ditambahkan.');
     });
 
     document.getElementById('form-add-general-rule').addEventListener('submit', (e) => {
@@ -1450,23 +1402,21 @@ window.OLIMPIADE_DATA = (function () {
       syncToPublic(true);
       renderRulesEditor();
       SOUND.playPop();
-      showToast('⚖️ Peraturan Umum baru ditambahkan!');
+      showToast('Peraturan umum ditambahkan.');
     });
 
-    // TAB 6: Tambah Prodi
     document.getElementById('btn-add-prodi').addEventListener('click', () => {
       const id = 'prodi-' + Date.now();
       pState.prodis.push({
-        id, code: 'BARU', name: 'Prodi Baru FMIPA', motto: 'Semangat Juara FMIPA',
+        id, code: 'BARU', name: 'Prodi Baru', motto: 'FMIPA',
         color: '#267A68', manualGold: 0, manualSilver: 0, manualBronze: 0,
       });
       syncToPublic(true);
       renderAdminMedals();
       renderTMStudio();
-      showToast('Prodi / Kontingen baru ditambahkan!');
+      showToast('Prodi baru ditambahkan.');
     });
 
-    // TAB 7: Berita & Cloud Sync
     document.getElementById('news-editor-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const editId = document.getElementById('news-edit-id').value;
@@ -1484,10 +1434,10 @@ window.OLIMPIADE_DATA = (function () {
       if (editId) {
         const idx = pState.news.findIndex((n) => n.id === editId);
         if (idx !== -1) pState.news[idx] = article;
-        showToast('✏️ Berita diperbarui & langsung LIVE di Page 6!');
+        showToast('Berita diperbarui.');
       } else {
         pState.news.unshift(article);
-        showToast('📰 Berita baru berhasil dipublikasikan ke Page 6!');
+        showToast('Berita dipublikasikan.');
       }
       resetNewsForm();
       syncToPublic(true);
@@ -1504,7 +1454,7 @@ window.OLIMPIADE_DATA = (function () {
       document.getElementById('cloud-url-input').value = url;
       localStorage.setItem(CLOUD_URL_OVERRIDE_KEY, url);
       if (url) await pushToCloud(buildSharedPayload(), true);
-      else showToast('URL Cloud dikosongkan (kembali ke mode Lokal).');
+      else showToast('URL Cloud dikosongkan.');
     });
 
     document.getElementById('btn-test-cloud-pull').addEventListener('click', () => pullFromCloud(true));
@@ -1514,10 +1464,10 @@ window.OLIMPIADE_DATA = (function () {
       const blob = new Blob([JSON.stringify(buildSharedPayload(), null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `backup-olimipade-2027-v4-${todayDateIso()}.json`;
+      a.download = `backup-olimipade-2027-${todayDateIso()}.json`;
       a.click();
       URL.revokeObjectURL(a.href);
-      showToast('💾 File backup JSON V4 berhasil diunduh!');
+      showToast('Backup JSON diunduh.');
     });
 
     document.getElementById('input-p-import-json').addEventListener('change', (e) => {
@@ -1530,7 +1480,7 @@ window.OLIMPIADE_DATA = (function () {
           applyPayload(parsed);
           syncToPublic(true);
           renderAllPanels();
-          showToast('📂 Backup JSON berhasil dimuat & dikirim ke Cloud!');
+          showToast('Backup JSON dimuat.');
         } catch {
           showToast('File JSON tidak valid.');
         }
@@ -1540,7 +1490,7 @@ window.OLIMPIADE_DATA = (function () {
     });
 
     document.getElementById('btn-p-reset-default').addEventListener('click', () => {
-      if (!confirm('Reset seluruh pengaturan, bagan, jadwal, dan berita ke data awal V4 bersih?')) return;
+      if (!confirm('Reset seluruh data ke kondisi awal?')) return;
       pState.settings = JSON.parse(JSON.stringify(DATA.INITIAL_SETTINGS));
       pState.prodis = JSON.parse(JSON.stringify(DATA.INITIAL_PRODIS));
       pState.competitions = JSON.parse(JSON.stringify(DATA.INITIAL_COMPETITIONS));
@@ -1551,10 +1501,9 @@ window.OLIMPIADE_DATA = (function () {
       pState.news = JSON.parse(JSON.stringify(DATA.INITIAL_NEWS));
       syncToPublic(true);
       renderAllPanels();
-      showToast('↺ Seluruh data dikembalikan ke awal V4 & di-push live ke Cloud!');
+      showToast('Data dikembalikan ke awal.');
     });
 
-    // ==================== DELEGATED CLICK & INPUT LISTENERS ====================
     document.addEventListener('click', (e) => {
       const pviewBtn = e.target.closest('[data-pview]');
       if (pviewBtn) { SOUND.playClick(); switchPanitiaView(pviewBtn.getAttribute('data-pview')); return; }
@@ -1598,7 +1547,7 @@ window.OLIMPIADE_DATA = (function () {
         pState.days = pState.days.filter((d) => d.id !== id);
         syncToPublic(true);
         renderDaysAndSchedules();
-        showToast('Hari turnamen dihapus.');
+        showToast('Hari dihapus.');
         return;
       }
 
@@ -1608,7 +1557,7 @@ window.OLIMPIADE_DATA = (function () {
         pState.schedules = pState.schedules.filter((s) => s.id !== id);
         syncToPublic(true);
         renderDaysAndSchedules();
-        showToast('Jadwal pertandingan dihapus.');
+        showToast('Jadwal dihapus.');
         return;
       }
 
@@ -1618,7 +1567,7 @@ window.OLIMPIADE_DATA = (function () {
         getComp(pState.activeRulesSport).rules.splice(idx, 1);
         syncToPublic(true);
         renderRulesEditor();
-        showToast('Poin peraturan dihapus.');
+        showToast('Peraturan dihapus.');
         return;
       }
 
@@ -1650,8 +1599,8 @@ window.OLIMPIADE_DATA = (function () {
 
       const delProdi = e.target.closest('[data-del-prodi]');
       if (delProdi) {
-        if (pState.prodis.length <= 2) { showToast('Minimal harus ada 2 Prodi.'); return; }
-        if (!confirm('Hapus Prodi ini dari klasemen?')) return;
+        if (pState.prodis.length <= 2) { showToast('Minimal 2 prodi.'); return; }
+        if (!confirm('Hapus Prodi ini?')) return;
         const pid = delProdi.getAttribute('data-del-prodi');
         pState.prodis = pState.prodis.filter((p) => p.id !== pid);
         syncToPublic(true);
@@ -1672,8 +1621,8 @@ window.OLIMPIADE_DATA = (function () {
         document.getElementById('news-image-url').value = item.imageUrl || '';
         document.getElementById('news-summary').value = item.summary || '';
         document.getElementById('news-content').value = item.content || '';
-        document.getElementById('news-form-heading').textContent = '✏️ Edit Berita Terpilih';
-        document.getElementById('btn-submit-news').textContent = '💾 Simpan Perubahan Berita';
+        document.getElementById('news-form-heading').textContent = 'Edit Berita';
+        document.getElementById('btn-submit-news').textContent = 'Simpan Perubahan';
         document.getElementById('btn-cancel-edit-news').classList.remove('hidden');
         document.getElementById('news-title').focus();
         return;
@@ -1681,7 +1630,7 @@ window.OLIMPIADE_DATA = (function () {
 
       const delNews = e.target.closest('[data-del-news]');
       if (delNews) {
-        if (!confirm('Hapus berita ini dari Web Publish?')) return;
+        if (!confirm('Hapus berita ini?')) return;
         const id = delNews.getAttribute('data-del-news');
         pState.news = pState.news.filter((n) => n.id !== id);
         syncToPublic(true);
@@ -1736,7 +1685,7 @@ window.OLIMPIADE_DATA = (function () {
         pState.brackets[pState.activeTmSport].poolFaculties[idx] = e.target.value;
         syncToPublic(true);
         renderAdminMedals();
-        showToast('Asal prodi tim tersimpan (medali otomatis siap).');
+        showToast('Asal prodi tersimpan.');
         return;
       }
       if (e.target.classList.contains('bk-slot-select')) {
@@ -1758,7 +1707,7 @@ window.OLIMPIADE_DATA = (function () {
           sch.status = e.target.value;
           syncToPublic(true);
           renderDaysAndSchedules();
-          showToast(`Status laga diubah ke "${sch.status}" & langsung LIVE!`);
+          showToast(`Status diubah ke ${sch.status}.`);
         }
         return;
       }
@@ -1766,7 +1715,7 @@ window.OLIMPIADE_DATA = (function () {
         const idx = Number(e.target.getAttribute('data-edit-spec-rule'));
         getComp(pState.activeRulesSport).rules[idx] = e.target.value.trim();
         syncToPublic(true);
-        showToast('Peraturan khusus diperbarui & LIVE!');
+        showToast('Peraturan diperbarui.');
         return;
       }
       if (e.target.matches('[data-edit-gen-field]')) {
@@ -1775,7 +1724,7 @@ window.OLIMPIADE_DATA = (function () {
         if (pState.generalRules[idx]) {
           pState.generalRules[idx][field] = e.target.value.trim();
           syncToPublic(true);
-          showToast('Peraturan umum diperbarui & LIVE!');
+          showToast('Peraturan umum diperbarui.');
         }
         return;
       }

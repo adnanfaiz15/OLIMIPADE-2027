@@ -1926,6 +1926,266 @@ body.app-shell-mode .app-view.hero-section.active {
   .news-feat-body { padding: 20px; }
 }
 
+/* ==================== V4.1: IKON 2D MINIMAL, SEJAJAR TM & BAGAN SCROLLABLE ==================== */
+.ui-ico {
+  display: inline-block;
+  vertical-align: -0.18em;
+  flex-shrink: 0;
+}
+.suit-svg-ico {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.medal-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: -0.14em;
+  flex-shrink: 0;
+  font-style: normal;
+}
+.medal-dot-gold {
+  background: linear-gradient(145deg, #ffe58f, #d9931a);
+  color: #12372a;
+  border: 1.5px solid #a86b06;
+}
+.medal-dot-silver {
+  background: linear-gradient(145deg, #f3f6f9, #9fb0bf);
+  color: #1e2d38;
+  border: 1.5px solid #6d8192;
+}
+.medal-dot-bronze {
+  background: linear-gradient(145deg, #f0b384, #b55e22);
+  color: #ffffff;
+  border: 1.5px solid #864112;
+}
+
+.th-medal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.ms-box strong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.af-medal-inline {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.podium-crown {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold-500);
+  margin-bottom: 8px;
+}
+.podium-rank-1 .podium-crown { color: var(--gold-300); }
+.podium-rank-2 .podium-crown { color: #566e82; }
+.podium-rank-3 .podium-crown { color: #a85a22; }
+.champ-trophy,
+.phase-trophy-float {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold-300);
+}
+.bk-champion-card.has-champion .champ-trophy { color: var(--emerald-950); }
+.champ-medal-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hero-ornament-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.hero-ornament-line span {
+  width: 48px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--gold-300), transparent);
+}
+.hero-ornament-line i {
+  width: 8px;
+  height: 8px;
+  background: var(--gold-300);
+  transform: rotate(45deg);
+  display: block;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-glass-sm,
+.btn-tiny {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn-card-guidebook {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.footer-contact-list li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.cd-label,
+.phase-sub-dates span,
+.sch-venue,
+.result-mvp,
+.phase-champ-medals span,
+.pm-pill,
+.standing-status,
+.af-counter span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.card-corner-tl .suit-dots {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 3px;
+}
+.notice-icon-circle svg {
+  color: var(--gold-300);
+}
+
+/* ==================== LAYOUT DRAWING TM: RODA & BAGAN SEJAJAR + SCROLLABLE ==================== */
+.tm-roster-strip {
+  margin-bottom: 20px;
+  padding: 16px 20px;
+}
+.tm-team-inputs-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tm-workspace-aligned {
+  display: grid;
+  grid-template-columns: 390px minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+.tm-workspace-aligned .tm-wheel-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+.tm-workspace-aligned .tm-bracket-panel {
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.bracket-stage-card {
+  min-width: 0;
+  overflow: hidden;
+}
+.bracket-wrapper {
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+
+.bracket-scroll-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.bracket-scroll-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-500);
+}
+.bracket-scroll-btns {
+  display: inline-flex;
+  gap: 6px;
+}
+.btn-scroll-bk {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1.5px solid var(--emerald-800);
+  background: var(--cream-50);
+  color: var(--emerald-950);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.btn-scroll-bk:hover {
+  background: var(--emerald-900);
+  color: var(--gold-300);
+}
+
+.bracket-scroll-area {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 2px 14px;
+  cursor: grab;
+  scrollbar-width: thin;
+  scrollbar-color: var(--emerald-700) var(--cream-200);
+}
+.bracket-scroll-area.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+.bracket-scroll-area::-webkit-scrollbar {
+  height: 9px;
+}
+.bracket-scroll-area::-webkit-scrollbar-track {
+  background: var(--cream-200);
+  border-radius: 999px;
+}
+.bracket-scroll-area::-webkit-scrollbar-thumb {
+  background: var(--emerald-700);
+  border-radius: 999px;
+  border: 2px solid var(--cream-200);
+}
+.bracket-scroll-area::-webkit-scrollbar-thumb:hover {
+  background: var(--emerald-900);
+}
+
+@media (max-width: 1060px) {
+  .tm-workspace-aligned { grid-template-columns: 1fr; }
+  .tm-team-inputs-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .tm-team-inputs-strip { grid-template-columns: 1fr; }
+}
+
 /* ==================== PRINT STYLES (CETAK GUIDEBOOK & BAGAN TM) ==================== */
 @media print {
   .navbar, .view-pager-bar, .tm-topbar, .tm-left-col, .bk-score-btn, .toast-container { display: none !important; }

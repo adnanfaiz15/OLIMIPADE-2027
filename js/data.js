@@ -55,10 +55,10 @@ window.OLIMPIADE_DATA = (function () {
   const EVENT_STATIC = {
     about: {
       heading: 'Apa Itu OLIMIPADE FMIPA?',
-      lead: 'Pesta olahraga dan e-sports antar Program Studi Fakultas Matematika dan Ilmu Pengetahuan Alam.',
+      lead: 'Kompetisi olahraga dan e-sports antar Program Studi Fakultas Matematika dan Ilmu Pengetahuan Alam.',
       paragraphs: [
-        'OLIMIPADE 2027 adalah ajang kompetisi tahunan yang mempertemukan seluruh Program Studi di lingkungan Fakultas Matematika dan Ilmu Pengetahuan Alam (Biologi, Fisika, Ilmu Lingkungan, Kimia, Matematika, dan Statistika) dalam semangat sportivitas dan kekeluargaan.',
-        'Sebanyak 7 cabang lomba unggulan — Basket Putra, Basket Putri, Futsal, Voli, Badminton, PES, dan Mobile Legends — dipertandingkan dalam format sistem gugur 6 tim ditambah Perebutan Juara 3. Seluruh perolehan Emas (5 poin), Perak (3 poin), dan Perunggu (2 poin) diakumulasi otomatis untuk menentukan Juara Umum Prodi FMIPA!',
+        'OLIMIPADE 2027 adalah ajang kompetisi tahunan yang mempertemukan seluruh Program Studi di lingkungan Fakultas Matematika dan Ilmu Pengetahuan Alam (Biologi, Fisika, Ilmu Lingkungan, Kimia, Matematika, dan Statistika).',
+        'Sebanyak 7 cabang lomba — Basket Putra, Basket Putri, Futsal, Voli, Badminton, PES, dan Mobile Legends — dipertandingkan dalam format sistem gugur 6 tim ditambah Perebutan Juara 3. Perolehan Emas (5 poin), Perak (3 poin), dan Perunggu (2 poin) diakumulasi untuk menentukan Juara Umum Prodi FMIPA.',
       ],
       pillars: [
         {
@@ -435,15 +435,15 @@ window.OLIMPIADE_DATA = (function () {
   const INITIAL_NEWS = [
     {
       id: 'news-welcome-2027',
-      title: 'Portal Resmi OLIMIPADE 2027 FMIPA Resmi Diluncurkan!',
+      title: 'Portal Resmi OLIMIPADE 2027 FMIPA Dibuka',
       category: 'Pengumuman',
       date: '2026-12-21',
-      author: 'Panitia Pelaksana OLIMIPADE 2027',
+      author: 'Panitia OLIMIPADE 2027',
       imageUrl: '',
       summary:
-        'Selamat datang di portal digital resmi Kompetisi Olahraga Fakultas Matematika dan Ilmu Pengetahuan Alam 2027. Seluruh informasi 7 cabang lomba, guidebook, jadwal, bagan, dan perolehan medali prodi kini tersaji real-time!',
+        'Informasi 7 cabang lomba, buku panduan, jadwal pertandingan, bagan 6 tim, dan perolehan medali antar prodi FMIPA kini tersedia.',
       content:
-        'Panitia Pelaksana OLIMIPADE 2027 dengan bangga meluncurkan portal informasi resmi bagi seluruh civitas akademika Fakultas Matematika dan Ilmu Pengetahuan Alam (Biologi, Fisika, Ilmu Lingkungan, Kimia, Matematika, dan Statistika).\n\nMelalui website ini, seluruh kontingen dapat membaca Buku Panduan (Guidebook), memeriksa peraturan masing-masing dari 7 cabang lomba (Basket Putra, Basket Putri, Futsal, Voli, Badminton, PES, dan Mobile Legends), serta memantau hitung mundur menuju Opening Ceremony.\n\nJadwal pertandingan dan bagan 6 tim sistem gugur akan diumumkan otomatis secara live tepat setelah pelaksanaan Technical Meeting. Segera persiapkan kontingen terbaik dari prodimu!',
+        'Panitia Pelaksana OLIMIPADE 2027 merilis portal informasi resmi bagi seluruh civitas akademika Fakultas Matematika dan Ilmu Pengetahuan Alam (Biologi, Fisika, Ilmu Lingkungan, Kimia, Matematika, dan Statistika).\n\nPeserta dapat mengakses Buku Panduan dan peraturan masing-masing dari 7 cabang lomba (Basket Putra, Basket Putri, Futsal, Voli, Badminton, PES, dan Mobile Legends), serta memantau jadwal menuju Opening Ceremony.\n\nJadwal pertandingan dan bagan 6 tim sistem gugur akan diumumkan setelah pelaksanaan Technical Meeting.',
     },
   ];
 
@@ -517,21 +517,21 @@ window.OLIMPIADE_DATA = (function () {
         const pid = resolveTeamProdiId(view.champion, b, baseList);
         if (pid && byId[pid]) {
           byId[pid].autoGold += 1;
-          byId[pid].autoHighlights.push(`🥇 Emas ${comp.name}`);
+          byId[pid].autoHighlights.push(`Emas ${comp.name}`);
         }
       }
       if (view.runnerUp) {
         const pid = resolveTeamProdiId(view.runnerUp, b, baseList);
         if (pid && byId[pid]) {
           byId[pid].autoSilver += 1;
-          byId[pid].autoHighlights.push(`🥈 Perak ${comp.name}`);
+          byId[pid].autoHighlights.push(`Perak ${comp.name}`);
         }
       }
       if (view.thirdWinner) {
         const pid = resolveTeamProdiId(view.thirdWinner, b, baseList);
         if (pid && byId[pid]) {
           byId[pid].autoBronze += 1;
-          byId[pid].autoHighlights.push(`🥉 Perunggu ${comp.name}`);
+          byId[pid].autoHighlights.push(`Perunggu ${comp.name}`);
         }
       }
     });
