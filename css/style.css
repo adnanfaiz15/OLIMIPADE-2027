@@ -2309,7 +2309,7 @@ body.app-shell-mode .app-view.active {
 
 /* Footer Berilustrasi Stadion + Efek Tipis + 4 Kolom Medsos */
 .home-site-footer {
-  background: #f2e8d2;
+  background: linear-gradient(180deg, var(--cream-100) 0%, #f2e8d2 45%);
   color: var(--cream-100);
   position: relative;
 }
@@ -2876,9 +2876,198 @@ body.app-shell-mode .app-view.active {
   .news-grid { grid-template-columns: 1fr; }
 }
 
+/* ==================== V4.4: ANTI-OVERFLOW PANITIA, SPONSOR FIX, WARNA MEDALI & GOOGLE MAPS ==================== */
+.parchment-card {
+  min-width: 0;
+  overflow: hidden;
+}
+.styled-form,
+.form-group {
+  min-width: 0;
+  width: 100%;
+}
+.form-row-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.form-row-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.form-group input[type="file"] {
+  width: 100%;
+  max-width: 100%;
+  padding: 7px 9px;
+  font-size: 0.82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.table-responsive {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Fix Gambar Sponsor Agar Tidak Menutupi Teks */
+.admin-sponsor-item {
+  min-width: 0;
+  overflow: hidden;
+}
+.admin-sponsor-thumb {
+  width: 100%;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  padding: 8px;
+  background: #ffffff;
+  border-radius: 10px;
+  border: 1px solid var(--cream-200);
+}
+.admin-sponsor-thumb img,
+.sponsor-logo-card img {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Baris Editor Multi-Lokasi (+ Google Maps) */
+.venue-admin-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.venue-admin-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) auto;
+  gap: 6px;
+  align-items: center;
+  background: var(--cream-100);
+  border: 1.5px solid var(--cream-300);
+  border-radius: 11px;
+  padding: 6px;
+}
+
+/* Pembeda Warna Medali Top 3 (Emas/Perak/Perunggu) vs Luar 3 Besar (Abu-Abu Netral) */
+.medal-table tr.tier-gold-row td {
+  background: linear-gradient(90deg, rgba(255, 224, 118, 0.56) 0%, rgba(255, 244, 196, 0.34) 100%);
+  border-bottom-color: rgba(217, 146, 14, 0.35);
+}
+.medal-table tr.tier-gold-row td:first-child { box-shadow: inset 5px 0 0 #d9920e; }
+
+.medal-table tr.tier-silver-row td {
+  background: linear-gradient(90deg, rgba(169, 198, 226, 0.52) 0%, rgba(217, 232, 246, 0.32) 100%);
+  border-bottom-color: rgba(100, 132, 163, 0.35);
+}
+.medal-table tr.tier-silver-row td:first-child { box-shadow: inset 5px 0 0 #6484a3; }
+
+.medal-table tr.tier-bronze-row td {
+  background: linear-gradient(90deg, rgba(232, 168, 120, 0.5) 0%, rgba(248, 219, 196, 0.3) 100%);
+  border-bottom-color: rgba(184, 97, 37, 0.35);
+}
+.medal-table tr.tier-bronze-row td:first-child { box-shadow: inset 5px 0 0 #b86125; }
+
+.medal-table tr.tier-other-row td {
+  background: #f0f2f4;
+  border-bottom-color: #dfe3e7;
+}
+.medal-table tr.tier-other-row td:first-child { box-shadow: inset 5px 0 0 #bcc3ca; }
+.medal-table tr.tier-other-row .rank-badge {
+  background: #dfe3e7;
+  color: #4f5963;
+}
+.medal-count.is-zero {
+  background: #e3e6ea !important;
+  color: #7c858f !important;
+  border-color: transparent !important;
+}
+
+/* Link Google Maps di Bawah Jadwal, Bagan & Peraturan */
+.sch-maps-row {
+  margin-top: 8px;
+}
+.sch-maps-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.77rem;
+  font-weight: 700;
+  color: var(--emerald-900);
+  background: var(--emerald-100);
+  border: 1px solid rgba(24, 74, 56, 0.25);
+  border-radius: 999px;
+  padding: 4px 11px;
+  text-decoration: none;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+.sch-maps-link:hover {
+  background: var(--emerald-900);
+  color: var(--gold-300);
+  border-color: var(--emerald-900);
+}
+.inline-map-link {
+  color: var(--emerald-900);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 700;
+}
+.inline-map-link:hover {
+  color: var(--crimson-600);
+}
+.bk-venue-map-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--emerald-800);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bk-venue-map-link:hover {
+  color: var(--crimson-600);
+  text-decoration: underline;
+}
+
+/* Kontak Mini di dalam Footer Global */
+.hf-mini-contacts {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: rgba(250, 244, 230, 0.78);
+}
+.hf-mini-contacts li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+@media (max-width: 720px) {
+  .venue-admin-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ==================== PRINT STYLES (CETAK GUIDEBOOK & BAGAN TM) ==================== */
 @media print {
-  .navbar, .view-pager-bar, .tm-topbar, .tm-left-col, .bk-score-btn, .toast-container { display: none !important; }
+  .navbar, .view-pager-bar, .tm-topbar, .tm-left-col, .bk-score-btn, .toast-container, .home-site-footer, .live-ticker-bar { display: none !important; }
   body.printing-guidebook .app-view { display: none !important; }
   body.printing-guidebook #modal-guidebook { position: static !important; display: block !important; background: #ffffff !important; padding: 0 !important; }
   body.printing-guidebook .modal-card { border: none !important; box-shadow: none !important; max-height: none !important; }

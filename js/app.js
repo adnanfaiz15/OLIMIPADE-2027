@@ -46,11 +46,47 @@
     return pubState.competitions.find((c) => c.id === id) || pubState.competitions[0];
   }
 
-  function formatSportVenuesText(comp) {
+  function normalizeVenues(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map((item, idx) => {
+        if (typeof item === 'string') return { id: 'v-' + idx, name: item.trim(), mapsUrl: '' };
+        if (item && typeof item === 'object') return { id: item.id || ('v-' + idx), name: String(item.name || '').trim(), mapsUrl: String(item.mapsUrl || '').trim() };
+        return null;
+      })
+      .filter((v) => v && v.name);
+  }
+
+  function getVenueMapsUrl(venueName, overrideUrl = '') {
+    if (overrideUrl && overrideUrl.trim()) return overrideUrl.trim();
+    const clean = String(venueName || '').trim();
+    if (!clean) return '';
+    const venues = normalizeVenues(pubState.settings.venues);
+    const hit = venues.find((v) => v.name.toLowerCase() === clean.toLowerCase());
+    if (hit && hit.mapsUrl) return hit.mapsUrl;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clean)}`;
+  }
+
+  function getSportVenueList(comp) {
     if (Array.isArray(comp.venues) && comp.venues.length > 0) {
-      return comp.venues.filter(Boolean).join(' • ');
+      return comp.venues.map((v) => (typeof v === 'string' ? v.trim() : (v && v.name) || '')).filter(Boolean);
     }
-    return comp.venue || '—';
+    const raw = String(comp.venue || '').trim();
+    return raw ? raw.split(/\s*•\s*/).filter(Boolean) : [];
+  }
+
+  function formatSportVenuesText(comp) {
+    const list = getSportVenueList(comp);
+    return list.length > 0 ? list.join(' • ') : '—';
+  }
+
+  function renderSportVenuesLinksHTML(comp) {
+    const list = getSportVenueList(comp);
+    if (list.length === 0) return '—';
+    return list.map((name) => {
+      const href = getVenueMapsUrl(name);
+      return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener" class="inline-map-link" title="Buka di Google Maps">${escapeHtml(name)}</a>`;
+    }).join(' &bull; ');
   }
 
   function formatSportContactsText(comp) {
@@ -165,7 +201,7 @@
         ...DATA.INITIAL_SETTINGS,
         ...parsed.settings,
         socials: { ...(DATA.INITIAL_SETTINGS.socials || {}), ...(parsed.settings.socials || {}) },
-        venues: Array.isArray(parsed.settings.venues) ? parsed.settings.venues : DATA.INITIAL_SETTINGS.venues,
+        venues: normalizeVenues(Array.isArray(parsed.settings.venues) ? parsed.settings.venues : DATA.INITIAL_SETTINGS.venues),
         contacts: Array.isArray(parsed.settings.contacts) ? parsed.settings.contacts : DATA.INITIAL_SETTINGS.contacts,
       };
     }
@@ -238,6 +274,7 @@
         }
       }
     }
+    copy.mapsUrl = getVenueMapsUrl(copy.venue, copy.mapsUrl);
     return copy;
   }
 
@@ -400,6 +437,16 @@
     const copyEl = document.getElementById('hf-copyright');
     if (copyEl) copyEl.textContent = s.footerCopyright || '© 2027 OLIMIPADE FMIPA. All rights reserved.';
 
+    const cpEl = document.getElementById('hf-contacts-list');
+    if (cpEl) {
+      const cpList = Array.isArray(s.contacts) ? s.contacts : [];
+      const rows = [
+        s.contactEmail ? `<li>${ART.icon('mail', 13)} ${escapeHtml(s.contactEmail)}</li>` : '',
+        ...cpList.map((cp) => `<li>${ART.icon('phone', 13)} ${escapeHtml(cp.name)}${cp.role ? ' (' + escapeHtml(cp.role) + ')' : ''}: ${escapeHtml(cp.phone)}</li>`),
+      ].filter(Boolean);
+      cpEl.innerHTML = rows.join('');
+    }
+
     const socRow = document.getElementById('hf-social-row');
     if (socRow) {
       const soc = s.socials || {};
@@ -427,22 +474,7 @@
     document.getElementById('nav-event-sub').textContent = `${(s.eventName || '').replace(s.shortName || '', '').trim() || '2027'} • FMIPA`;
     document.getElementById('hero-welcome-heading').textContent = s.welcomeHeading || 'WELCOME OLIMIPADE 2027';
     document.getElementById('hero-faculty-subtitle').textContent = s.facultySubtitle || 'Kompetisi Olahraga Fakultas Matematika dan Ilmu Pengetahuan Alam';
-    document.getElementById('footer-event-name').textContent = s.eventName || 'OLIMIPADE 2027';
-    document.getElementById('footer-event-tagline').textContent = s.facultySubtitle || '';
     document.getElementById('hero-news-count').textContent = `${pubState.news.length} Berita`;
-
-    // Render multi-lokasi & multi-CP di kontak Page Berita
-    const venuesList = Array.isArray(s.venues) && s.venues.length ? s.venues : [s.location].filter(Boolean);
-    const cpList = Array.isArray(s.contacts) && s.contacts.length
-      ? s.contacts
-      : [{ name: 'Panitia', role: 'WhatsApp', phone: s.contactWhatsappDisplay }];
-
-    document.getElementById('footer-contact-list').innerHTML = [
-      ...venuesList.slice(0, 3).map((v) => `<li>${ART.icon('pin', 15)} ${escapeHtml(v)}</li>`),
-      s.contactEmail ? `<li>${ART.icon('mail', 15)} ${escapeHtml(s.contactEmail)}</li>` : '',
-      ...cpList.map((cp) => `<li>${ART.icon('phone', 15)} ${escapeHtml(cp.name)}${cp.role ? ' (' + escapeHtml(cp.role) + ')' : ''}: ${escapeHtml(cp.phone)}</li>`),
-      s.instagram ? `<li>${ART.icon('instagram', 15)} ${escapeHtml(s.instagram)}</li>` : '',
-    ].filter(Boolean).join('');
 
     const standings = DATA.computeProdiStandings(pubState.brackets, pubState.prodis, pubState.competitions);
     const hasMedals = standings.some((p) => p.total > 0);
@@ -585,7 +617,7 @@
       <div class="specific-rules-meta">
         <div class="meta-pill-box"><small>Format</small><strong>${escapeHtml(comp.format)}</strong></div>
         <div class="meta-pill-box"><small>Skuad</small><strong>${escapeHtml(comp.rosterSize)}</strong></div>
-        <div class="meta-pill-box"><small>Lokasi</small><strong>${escapeHtml(formatSportVenuesText(comp))}</strong></div>
+        <div class="meta-pill-box"><small>Lokasi</small><strong>${renderSportVenuesLinksHTML(comp)}</strong></div>
         <div class="meta-pill-box"><small>Contact Person</small><strong>${escapeHtml(formatSportContactsText(comp))}</strong></div>
       </div>
       <ol class="rules-ol">${(comp.rules || []).map((r) => `<li>${escapeHtml(r)}</li>`).join('')}</ol>
@@ -603,6 +635,7 @@
     const scoreTag = s.scoreA !== '' && s.scoreB !== '' && s.scoreA !== null && s.scoreA !== undefined
       ? `<span class="sch-score-inline">${escapeHtml(s.scoreA)} – ${escapeHtml(s.scoreB)}</span>`
       : `<span class="sch-vs-pill">VS</span>`;
+    const mapsHref = getVenueMapsUrl(s.venue, s.mapsUrl);
     return `
       <article class="schedule-card">
         <div class="sch-time-col">
@@ -615,6 +648,15 @@
             <span class="round-chip">${escapeHtml(s.round)}</span>
           </div>
           <div class="sch-versus"><span>${escapeHtml(s.teamA)}</span>${scoreTag}<span>${escapeHtml(s.teamB)}</span></div>
+          ${
+            s.venue
+              ? `<div class="sch-maps-row">
+                   <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener" class="sch-maps-link">
+                     ${ART.icon('pin', 13)} Lihat Lokasi di Google Maps (${escapeHtml(s.venue)})
+                   </a>
+                 </div>`
+              : ''
+          }
         </div>
         <div class="sch-meta-col">
           <span class="status-pill ${statusCls}">${s.status === 'Berlangsung' ? '<span class="live-pulse-dot small"></span> ' : ''}${escapeHtml(s.status)}</span>
@@ -778,7 +820,7 @@
       .map((c) => `<button type="button" class="sport-tab ${c.id === pubState.activePublicBracketSport ? 'active' : ''}" data-public-bracket-sport="${c.id}">${escapeHtml(c.name)}</button>`)
       .join('');
     const sid = pubState.activePublicBracketSport;
-    const sportSchedules = pubState.schedules.filter((s) => s.sportId === sid);
+    const sportSchedules = pubState.schedules.filter((s) => s.sportId === sid).map(resolveScheduleItem);
     document.getElementById('public-bracket-container').innerHTML = BRACKET.renderBracketHTML(
       sid, pubState.brackets[sid], { readOnly: true, schedules: sportSchedules }
     );
@@ -855,9 +897,9 @@
               </div>
             </div>
           </td>
-          <td class="num-col"><span class="medal-count gold">${prodi.gold}</span></td>
-          <td class="num-col"><span class="medal-count silver">${prodi.silver}</span></td>
-          <td class="num-col"><span class="medal-count bronze">${prodi.bronze}</span></td>
+          <td class="num-col"><span class="medal-count gold ${prodi.gold === 0 ? 'is-zero' : ''}">${prodi.gold}</span></td>
+          <td class="num-col"><span class="medal-count silver ${prodi.silver === 0 ? 'is-zero' : ''}">${prodi.silver}</span></td>
+          <td class="num-col"><span class="medal-count bronze ${prodi.bronze === 0 ? 'is-zero' : ''}">${prodi.bronze}</span></td>
           <td class="num-col"><strong>${prodi.total}</strong></td>
           <td class="num-col"><span class="pts-pill">${prodi.points} pt</span></td>
         </tr>
@@ -970,7 +1012,7 @@
         <div class="gb-info-item"><small>Format</small><strong>${escapeHtml(comp.format)}</strong></div>
         <div class="gb-info-item"><small>Skuad</small><strong>${escapeHtml(comp.rosterSize)}</strong></div>
         <div class="gb-info-item"><small>Hadiah</small><strong>${escapeHtml(comp.prizePool)}</strong></div>
-        <div class="gb-info-item"><small>Lokasi</small><strong>${escapeHtml(formatSportVenuesText(comp))}</strong></div>
+        <div class="gb-info-item"><small>Lokasi</small><strong>${renderSportVenuesLinksHTML(comp)}</strong></div>
         <div class="gb-info-item" style="grid-column:1 / -1"><small>Contact Person</small><strong>${escapeHtml(formatSportContactsText(comp))}</strong></div>
       </div>
       <div class="gb-section"><h4>1. Gambaran Umum</h4><p>${escapeHtml(comp.guidebook.overview)}</p></div>
@@ -1182,7 +1224,6 @@
 
   function init() {
     document.getElementById('nav-logo-slot').innerHTML = ART.getLogoSVG();
-    document.getElementById('footer-logo-slot').innerHTML = ART.getLogoSVG();
     document.getElementById('hf-logo-slot').innerHTML = ART.getLogoSVG();
     document.getElementById('footer-stadium-slot').innerHTML = ART.getFooterStadiumSVG();
     document.getElementById('hero-scenic-slot').innerHTML = ART.getScenicBackdropSVG();

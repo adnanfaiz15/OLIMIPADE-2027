@@ -199,14 +199,21 @@ window.OLIMPIADE_BRACKET = (function () {
     const extraCls = match.id === 'final' ? 'is-final' : match.id === 'thirdPlace' ? 'is-third' : '';
     const schList = Array.isArray(options.schedules) ? options.schedules : [];
     const linkedSch = schList.find((s) => s.linkedMatchId === match.id);
-    const schStripHtml = linkedSch
-      ? `
+    let schStripHtml = '';
+    if (linkedSch) {
+      const mapsHref = (linkedSch.mapsUrl || '').trim()
+        || (linkedSch.venue ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(linkedSch.venue)}` : '');
+      schStripHtml = `
         <div class="bk-match-schedule">
           <span>${ico('calendar', 11)} ${escapeHtml(linkedSch.dayLabel || linkedSch.dateIso || '')}${linkedSch.time ? ' • ' + escapeHtml(linkedSch.time) : ''}</span>
-          ${linkedSch.venue ? `<span>${ico('pin', 11)} ${escapeHtml(linkedSch.venue)}</span>` : ''}
+          ${
+            linkedSch.venue
+              ? `<a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener" class="bk-venue-map-link" title="Buka di Google Maps">${ico('pin', 11)} ${escapeHtml(linkedSch.venue)}</a>`
+              : ''
+          }
         </div>
-      `
-      : '';
+      `;
+    }
 
     return `
       <div class="bk-match ${extraCls} ${canScore ? 'can-score' : ''}" data-match-id="${match.id}">

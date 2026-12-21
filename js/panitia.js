@@ -65,6 +65,35 @@
     return comp.contacts;
   }
 
+  function normalizeVenues(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map((item, idx) => {
+        if (typeof item === 'string') return { id: 'v-' + idx, name: item.trim(), mapsUrl: '' };
+        if (item && typeof item === 'object') return { id: item.id || ('v-' + idx), name: String(item.name || '').trim(), mapsUrl: String(item.mapsUrl || '').trim() };
+        return null;
+      })
+      .filter((v) => v && v.name);
+  }
+
+  function getVenueMapsUrl(venueName, overrideUrl = '') {
+    if (overrideUrl && overrideUrl.trim()) return overrideUrl.trim();
+    const clean = String(venueName || '').trim();
+    if (!clean) return '';
+    const venues = normalizeVenues(pState.settings.venues);
+    const hit = venues.find((v) => v.name.toLowerCase() === clean.toLowerCase());
+    if (hit && hit.mapsUrl) return hit.mapsUrl;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clean)}`;
+  }
+
+  function findSavedVenueMapsOnly(venueName) {
+    const clean = String(venueName || '').trim();
+    if (!clean) return '';
+    const venues = normalizeVenues(pState.settings.venues);
+    const hit = venues.find((v) => v.name.toLowerCase() === clean.toLowerCase());
+    return (hit && hit.mapsUrl) || '';
+  }
+
   function ensureSportVenues(comp) {
     if (!Array.isArray(comp.venues) || comp.venues.length === 0) {
       const initial = (comp.venue || '').trim();
@@ -75,7 +104,7 @@
 
   function getAllVenueOptions() {
     const set = new Set();
-    (pState.settings.venues || []).forEach((v) => { if (v && v.trim()) set.add(v.trim()); });
+    normalizeVenues(pState.settings.venues).forEach((v) => { if (v.name) set.add(v.name); });
     pState.competitions.forEach((c) => {
       ensureSportVenues(c).forEach((v) => { if (v && v.trim()) set.add(v.trim()); });
     });
@@ -228,7 +257,7 @@
         ...DATA.INITIAL_SETTINGS,
         ...parsed.settings,
         socials: { ...(DATA.INITIAL_SETTINGS.socials || {}), ...(parsed.settings.socials || {}) },
-        venues: Array.isArray(parsed.settings.venues) ? parsed.settings.venues : DATA.INITIAL_SETTINGS.venues,
+        venues: normalizeVenues(Array.isArray(parsed.settings.venues) ? parsed.settings.venues : DATA.INITIAL_SETTINGS.venues),
         contacts: Array.isArray(parsed.settings.contacts) ? parsed.settings.contacts : DATA.INITIAL_SETTINGS.contacts,
       };
     }
@@ -463,10 +492,11 @@
   }
 
   function renderVenuesAndContacts() {
-    const venues = Array.isArray(pState.settings.venues) ? pState.settings.venues : [];
+    pState.settings.venues = normalizeVenues(pState.settings.venues);
+    const venues = pState.settings.venues;
     const dl = document.getElementById('venues-datalist');
     if (dl) {
-      dl.innerHTML = venues.map((v) => `<option value="${escapeHtml(v)}"></option>`).join('');
+      dl.innerHTML = venues.map((v) => `<option value="${escapeHtml(v.name)}"></option>`).join('');
     }
 
     const vList = document.getElementById('admin-venues-list');
@@ -474,8 +504,9 @@
       vList.innerHTML = venues.length === 0
         ? '<div class="day-empty-hint">Belum ada opsi lokasi.</div>'
         : venues.map((v, idx) => `
-          <div class="day-chip-item">
-            <strong>${escapeHtml(v)}</strong>
+          <div class="venue-admin-row">
+            <input type="text" class="tbl-input" data-venue-edit-name="${idx}" value="${escapeHtml(v.name)}" placeholder="Nama Lokasi" />
+            <input type="url" class="tbl-input" data-venue-edit-maps="${idx}" value="${escapeHtml(v.mapsUrl || '')}" placeholder="Link Google Maps (https://maps.app.goo.gl/...)" />
             <button type="button" class="btn-tiny danger" data-del-venue="${idx}" title="Hapus">${ART.icon('close', 12)}</button>
           </div>
         `).join('');
@@ -626,7 +657,7 @@
     const s = pState.settings;
     const rows = [
       ['Cabang Lomba', 'Kategori', 'Link Guidebook', 'Link Pendaftaran (Google Form)', 'Lokasi', 'Contact Person'],
-      ['[UTAMA]', 'Semua Cabang', s.globalGuidebookUrl || '-', s.globalRegisterUrl || '-', (s.venues || []).join(' / ') || '-', (s.contacts || []).map((c) => `${c.name} (${c.phone})`).join(' | ') || '-'],
+      ['[UTAMA]', 'Semua Cabang', s.globalGuidebookUrl || '-', s.globalRegisterUrl || '-', normalizeVenues(s.venues).map((v) => v.name).join(' / ') || '-', (s.contacts || []).map((c) => `${c.name} (${c.phone})`).join(' | ') || '-'],
       ...pState.competitions.map((c) => [
         c.name, c.category, c.guidebookUrl || s.globalGuidebookUrl || '-', c.registerUrl || s.globalRegisterUrl || '-',
         c.venue || '-', ensureSportContacts(c).map((cp) => `${cp.name} (${cp.phone})`).join(' | '),
@@ -756,7 +787,9 @@
         ? 'Undian Selesai (6/6)'
         : `Putar Roda → ${BRACKET.SLOT_LABELS[nextSlot].short} (${pState.settings.spinTimeSec || 5} dtk)`;
 
-    const sportSchedules = pState.schedules.filter((s) => s.sportId === sportId);
+    const sportSchedules = pState.schedules
+      .filter((s) => s.sportId === sportId)
+      .map((s) => ({ ...s, mapsUrl: getVenueMapsUrl(s.venue, s.mapsUrl) }));
     document.getElementById('tm-bracket-container').innerHTML = BRACKET.renderBracketHTML(sportId, bState, {
       readOnly: false,
       manualMode: pState.tmMode === 'manual',
@@ -846,7 +879,9 @@
       .map((c) => `<button type="button" class="sport-tab ${c.id === pState.activeAdminBracketSport ? 'active' : ''}" data-admin-bracket-sport="${c.id}">${escapeHtml(c.name)}</button>`)
       .join('');
     const sid = pState.activeAdminBracketSport;
-    const sportSchedules = pState.schedules.filter((s) => s.sportId === sid);
+    const sportSchedules = pState.schedules
+      .filter((s) => s.sportId === sid)
+      .map((s) => ({ ...s, mapsUrl: getVenueMapsUrl(s.venue, s.mapsUrl) }));
     document.getElementById('admin-bracket-container').innerHTML = BRACKET.renderBracketHTML(
       sid, pState.brackets[sid], { readOnly: false, manualMode: false, schedules: sportSchedules }
     );
@@ -1009,7 +1044,7 @@
               ${displayScoreA !== '' && displayScoreB !== '' ? `<span class="sch-score-inline">${escapeHtml(displayScoreA)} – ${escapeHtml(displayScoreB)}</span>` : '<span class="sch-vs-pill">VS</span>'}
               <span>${escapeHtml(displayB)}</span>
             </div>
-            <div class="sch-venue" style="margin-top:4px">${ART.icon('pin', 13)} ${escapeHtml(s.venue)}</div>
+            <div class="sch-venue" style="margin-top:4px">${ART.icon('pin', 13)} ${escapeHtml(s.venue)} &bull; <a href="${escapeHtml(getVenueMapsUrl(s.venue, s.mapsUrl))}" target="_blank" rel="noopener" class="inline-map-link">Google Maps</a></div>
           </div>
           <div class="admin-sch-actions">${rightControls}</div>
         </article>
@@ -1062,6 +1097,12 @@
       customInp.required = true;
       customInp.value = '';
     }
+
+    const mapsInp = document.getElementById('sch-maps-url');
+    if (mapsInp) {
+      const activeVenue = sel.value === '__custom' ? customInp.value : sel.value;
+      mapsInp.value = findSavedVenueMapsOnly(activeVenue);
+    }
   }
 
   function autofillScheduleModalFromBracket(preserveVenue = false) {
@@ -1104,6 +1145,8 @@
     document.getElementById('sch-team-a').value = s.teamA || '';
     document.getElementById('sch-team-b').value = s.teamB || '';
     populateScheduleVenueDropdown(s.sportId, s.venue || '');
+    const mapsInp = document.getElementById('sch-maps-url');
+    if (mapsInp) mapsInp.value = s.mapsUrl || findSavedVenueMapsOnly(s.venue || '');
     openModal('modal-add-schedule');
   }
 
@@ -1454,15 +1497,18 @@ window.OLIMPIADE_DATA = (function () {
       showToast('Link utama tersimpan.');
     });
 
-    // Multi Lokasi
+    // Multi Lokasi (+ Link Google Maps)
     document.getElementById('venue-add-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const inp = document.getElementById('new-venue-input');
-      const val = inp.value.trim();
-      if (!val) return;
-      if (!Array.isArray(pState.settings.venues)) pState.settings.venues = [];
-      pState.settings.venues.push(val);
+      const mapsInp = document.getElementById('new-venue-maps-input');
+      const name = inp.value.trim();
+      const mapsUrl = (mapsInp && mapsInp.value.trim()) || '';
+      if (!name) return;
+      pState.settings.venues = normalizeVenues(pState.settings.venues);
+      pState.settings.venues.push({ id: 'v-' + Date.now(), name, mapsUrl });
       inp.value = '';
+      if (mapsInp) mapsInp.value = '';
       syncToPublic(true);
       renderVenuesAndContacts();
       renderSportLinksTable();
@@ -1741,10 +1787,16 @@ window.OLIMPIADE_DATA = (function () {
     document.getElementById('sch-linked-match').addEventListener('change', () => autofillScheduleModalFromBracket(true));
     document.getElementById('sch-venue-select').addEventListener('change', (e) => {
       const customInp = document.getElementById('sch-venue-custom');
+      const mapsInp = document.getElementById('sch-maps-url');
       const isCustom = e.target.value === '__custom';
       customInp.classList.toggle('hidden', !isCustom);
       customInp.required = isCustom;
-      if (isCustom) customInp.focus();
+      if (isCustom) {
+        customInp.focus();
+        if (mapsInp) mapsInp.value = '';
+      } else if (mapsInp) {
+        mapsInp.value = findSavedVenueMapsOnly(e.target.value);
+      }
     });
 
     document.getElementById('p-sch-filter').addEventListener('change', (e) => {
@@ -1778,6 +1830,7 @@ window.OLIMPIADE_DATA = (function () {
       const venueVal = venueSel.value === '__custom'
         ? document.getElementById('sch-venue-custom').value.trim()
         : venueSel.value.trim();
+      const mapsVal = (document.getElementById('sch-maps-url').value || '').trim() || findSavedVenueMapsOnly(venueVal);
 
       const payloadObj = {
         id: editId || ('sch-' + Date.now()),
@@ -1791,6 +1844,7 @@ window.OLIMPIADE_DATA = (function () {
         teamA: document.getElementById('sch-team-a').value.trim(),
         teamB: document.getElementById('sch-team-b').value.trim(),
         venue: venueVal || 'Arena FMIPA',
+        mapsUrl: mapsVal,
         status: document.getElementById('sch-status').value,
       };
 
@@ -2015,7 +2069,16 @@ window.OLIMPIADE_DATA = (function () {
       const delVenue = e.target.closest('[data-del-venue]');
       if (delVenue) {
         const idx = Number(delVenue.getAttribute('data-del-venue'));
+        pState.settings.venues = normalizeVenues(pState.settings.venues);
+        const removed = pState.settings.venues[idx];
         pState.settings.venues.splice(idx, 1);
+        if (removed && removed.name) {
+          pState.competitions.forEach((c) => {
+            const list = ensureSportVenues(c).filter((v) => v !== removed.name);
+            c.venues = list;
+            c.venue = list.join(' • ');
+          });
+        }
         syncToPublic(true);
         renderVenuesAndContacts();
         renderSportLinksTable();
@@ -2274,6 +2337,53 @@ window.OLIMPIADE_DATA = (function () {
     });
 
     document.addEventListener('change', (e) => {
+      if (e.target.matches('[data-venue-edit-name]')) {
+        const idx = Number(e.target.getAttribute('data-venue-edit-name'));
+        pState.settings.venues = normalizeVenues(pState.settings.venues);
+        const item = pState.settings.venues[idx];
+        const nextName = e.target.value.trim();
+        if (item && nextName && nextName !== item.name) {
+          const oldName = item.name;
+          item.name = nextName;
+          // Otomatis perbarui nama lokasi di seluruh 7 cabang lomba & seluruh jadwal!
+          pState.competitions.forEach((c) => {
+            const list = ensureSportVenues(c).map((v) => (v === oldName ? nextName : v));
+            c.venues = list;
+            c.venue = list.join(' • ');
+          });
+          pState.schedules.forEach((s) => {
+            if (s.venue === oldName) s.venue = nextName;
+          });
+          syncToPublic(true);
+          renderVenuesAndContacts();
+          renderSportLinksTable();
+          renderDaysAndSchedules();
+          renderTMStudio();
+          renderAdminBracketView();
+          showToast('Nama lokasi diperbarui di semua lomba & jadwal.');
+        }
+        return;
+      }
+      if (e.target.matches('[data-venue-edit-maps]')) {
+        const idx = Number(e.target.getAttribute('data-venue-edit-maps'));
+        pState.settings.venues = normalizeVenues(pState.settings.venues);
+        const item = pState.settings.venues[idx];
+        if (item) {
+          item.mapsUrl = e.target.value.trim();
+          // Otomatis sinkronkan link Google Maps ke seluruh jadwal di lokasi tersebut!
+          pState.schedules.forEach((s) => {
+            if (s.venue && s.venue.toLowerCase() === item.name.toLowerCase()) {
+              s.mapsUrl = item.mapsUrl;
+            }
+          });
+          syncToPublic(true);
+          renderDaysAndSchedules();
+          renderTMStudio();
+          renderAdminBracketView();
+          showToast('Link Google Maps diperbarui otomatis.');
+        }
+        return;
+      }
       if (e.target.matches('[data-add-sport-venue]')) {
         const val = e.target.value;
         if (!val) return;

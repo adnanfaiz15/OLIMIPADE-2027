@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=10" />
+  <link rel="stylesheet" href="css/style.css?v=11" />
 </head>
 <body class="app-shell-mode">
   <!-- ================= NAVBAR ================= -->
@@ -110,54 +110,13 @@
         </div>
       </div>
 
-      <!-- SPONSOR (Scroll ke bawah pada Page 1) -->
+      <!-- OUR SPONSOR (Scroll ke bawah pada Page 1) -->
       <div class="home-sponsor-band" id="home-sponsor-band">
         <div class="container">
-          <h2 class="sponsor-band-title">Sponsor</h2>
+          <h2 class="sponsor-band-title">Our Sponsor</h2>
           <div class="sponsor-grid" id="home-sponsor-grid"></div>
         </div>
       </div>
-
-      <!-- FOOTER BERILUSTRASI STADION & SOSIAL MEDIA -->
-      <footer class="home-site-footer" id="home-site-footer">
-        <div class="footer-stadium-art" id="footer-stadium-slot"></div>
-        <div class="home-footer-main">
-          <div class="container">
-            <div class="home-footer-grid">
-              <div class="hf-brand-col">
-                <div class="hf-logo-row">
-                  <span id="hf-logo-slot"></span>
-                  <strong id="hf-org-name">OLIMIPADE FMIPA</strong>
-                </div>
-                <p class="hf-address" id="hf-address"></p>
-              </div>
-              <div class="hf-links-col">
-                <h4>Kompetisi</h4>
-                <ul>
-                  <li><a href="#medali" data-go-view="medali">Klasemen Medali</a></li>
-                  <li><a href="#jadwal" data-go-view="jadwal">Jadwal &amp; Hasil</a></li>
-                  <li><a href="#bagan" data-go-view="bagan">Bagan 6 Tim</a></li>
-                  <li><a href="#lomba" data-go-view="lomba">Cabang Lomba</a></li>
-                </ul>
-              </div>
-              <div class="hf-links-col">
-                <h4>Informasi</h4>
-                <ul>
-                  <li><a href="#tentang" data-go-view="tentang">Tentang &amp; Maskot</a></li>
-                  <li><a href="#berita" data-go-view="berita">Berita</a></li>
-                  <li><a href="#lomba" data-go-view="lomba">Peraturan</a></li>
-                </ul>
-              </div>
-              <div class="hf-social-col">
-                <h4>Sosial Media</h4>
-                <div class="hf-social-row" id="hf-social-row"></div>
-              </div>
-            </div>
-            <div class="hf-divider"></div>
-            <div class="hf-copyright" id="hf-copyright">&copy; 2027 OLIMIPADE FMIPA. All rights reserved.</div>
-          </div>
-        </div>
-      </footer>
     </section>
 
     <!-- ========== PAGE 2: TENTANG & MASKOT ========== -->
@@ -403,23 +362,6 @@
 
         <div class="news-grid" id="news-grid"></div>
 
-        <div class="contact-footer-card">
-          <div class="footer-brand">
-            <div class="footer-logo-row">
-              <span id="footer-logo-slot"></span>
-              <div>
-                <strong id="footer-event-name">OLIMIPADE 2027</strong>
-                <small id="footer-event-tagline">Kompetisi Olahraga FMIPA</small>
-              </div>
-            </div>
-            <p>Portal resmi Kompetisi Olahraga Fakultas Matematika dan Ilmu Pengetahuan Alam 2027.</p>
-          </div>
-          <div class="footer-col">
-            <h4>Kontak Panitia</h4>
-            <ul class="footer-contact-list" id="footer-contact-list"></ul>
-          </div>
-        </div>
-
         <div class="view-pager-bar">
           <button type="button" class="btn-pager-outline" data-go-view="medali">&larr; Perolehan Medali</button>
           <span class="pager-indicator">Berita</span>
@@ -428,6 +370,48 @@
       </div>
     </section>
   </main>
+
+  <!-- ================= FOOTER GLOBAL (TAMPIL DI SEMUA HALAMAN) ================= -->
+  <footer class="home-site-footer" id="home-site-footer">
+    <div class="footer-stadium-art" id="footer-stadium-slot"></div>
+    <div class="home-footer-main">
+      <div class="container">
+        <div class="home-footer-grid">
+          <div class="hf-brand-col">
+            <div class="hf-logo-row">
+              <span id="hf-logo-slot"></span>
+              <strong id="hf-org-name">OLIMIPADE FMIPA</strong>
+            </div>
+            <p class="hf-address" id="hf-address"></p>
+            <ul class="hf-mini-contacts" id="hf-contacts-list"></ul>
+          </div>
+          <div class="hf-links-col">
+            <h4>Kompetisi</h4>
+            <ul>
+              <li><a href="#medali" data-go-view="medali">Klasemen Medali</a></li>
+              <li><a href="#jadwal" data-go-view="jadwal">Jadwal &amp; Hasil</a></li>
+              <li><a href="#bagan" data-go-view="bagan">Bagan 6 Tim</a></li>
+              <li><a href="#lomba" data-go-view="lomba">Cabang Lomba</a></li>
+            </ul>
+          </div>
+          <div class="hf-links-col">
+            <h4>Informasi</h4>
+            <ul>
+              <li><a href="#tentang" data-go-view="tentang">Tentang &amp; Maskot</a></li>
+              <li><a href="#berita" data-go-view="berita">Berita</a></li>
+              <li><a href="#lomba" data-go-view="lomba">Peraturan</a></li>
+            </ul>
+          </div>
+          <div class="hf-social-col">
+            <h4>Sosial Media</h4>
+            <div class="hf-social-row" id="hf-social-row"></div>
+          </div>
+        </div>
+        <div class="hf-divider"></div>
+        <div class="hf-copyright" id="hf-copyright">&copy; 2027 OLIMIPADE FMIPA. All rights reserved.</div>
+      </div>
+    </div>
+  </footer>
 
   <!-- ================= MODAL 1: GUIDEBOOK ================= -->
   <div class="modal-backdrop" id="modal-guidebook" aria-hidden="true">
@@ -478,10 +462,10 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/data.js?v=10"></script>
-  <script src="js/illustrations.js?v=10"></script>
-  <script src="js/sound.js?v=10"></script>
-  <script src="js/bracket.js?v=10"></script>
-  <script src="js/app.js?v=10"></script>
+  <script src="js/data.js?v=11"></script>
+  <script src="js/illustrations.js?v=11"></script>
+  <script src="js/sound.js?v=11"></script>
+  <script src="js/bracket.js?v=11"></script>
+  <script src="js/app.js?v=11"></script>
 </body>
 </html>

@@ -47,11 +47,13 @@ window.OLIMPIADE_DATA = (function () {
     // Kontak, multi-lokasi, multi-CP, dan footer medsos
     location: 'GOR FMIPA Nusantara',
     venues: [
-      'GOR FMIPA Nusantara — Lapangan A',
-      'GOR FMIPA Nusantara — Lapangan B',
-      'Arena Indoor Futsal Center',
-      'Hall Bulutangkis Cendrawasih',
-      'Auditorium Digital FMIPA',
+      { id: 'v-gor-a', name: 'GOR Utama — Lapangan Basket A', mapsUrl: '' },
+      { id: 'v-gor-b', name: 'GOR Utama — Lapangan Basket B', mapsUrl: '' },
+      { id: 'v-futsal', name: 'Arena Indoor Futsal Center', mapsUrl: '' },
+      { id: 'v-voli', name: 'GOR Utama — Lapangan Voli Indoor', mapsUrl: '' },
+      { id: 'v-bdmn', name: 'Hall Bulutangkis Cendrawasih', mapsUrl: '' },
+      { id: 'v-audit-a', name: 'Auditorium Digital — Console Stage A', mapsUrl: '' },
+      { id: 'v-audit-ml', name: 'Auditorium Digital — Main Stage MLBB', mapsUrl: '' },
     ],
     contacts: [
       { name: 'Sekretariat OLIMIPADE', role: 'Info Umum', phone: '0812-3456-7890' },

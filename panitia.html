@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=10" />
+  <link rel="stylesheet" href="css/style.css?v=11" />
 </head>
 <body class="app-shell-mode panitia-body">
   <!-- ================= LOGIN PIN PANITIA ================= -->
@@ -195,24 +195,44 @@
             </div>
           </div>
 
-          <!-- Baris 2: Opsi Lokasi & Contact Person Panitia (2 Kolom Seimbang) -->
+          <!-- Baris 2: Opsi Lokasi (+ Google Maps) & Contact Person Panitia -->
           <div class="cms-grid-2" style="margin-top:22px">
             <div class="parchment-card">
               <h3>Opsi Lokasi / Tempat Lomba</h3>
-              <form id="venue-add-form" class="rule-add-bar" style="margin-top:12px">
-                <input type="text" id="new-venue-input" placeholder="Tambah lokasi baru (mis. GOR Utama Lap. A)..." required />
-                <button type="submit" class="btn-emerald-sm">Tambah Lokasi</button>
+              <form id="venue-add-form" class="styled-form" style="margin-top:12px">
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="new-venue-input">Nama Lokasi</label>
+                    <input type="text" id="new-venue-input" placeholder="Mis. GOR FMIPA Lap. A" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="new-venue-maps-input">Link Google Maps (Opsional)</label>
+                    <input type="url" id="new-venue-maps-input" placeholder="https://maps.app.goo.gl/..." />
+                  </div>
+                </div>
+                <div class="form-submit-row">
+                  <button type="submit" class="btn-emerald-sm">Tambah Lokasi</button>
+                </div>
               </form>
-              <div class="day-chips-manager" id="admin-venues-list"></div>
+              <div class="venue-admin-list" id="admin-venues-list"></div>
             </div>
 
             <div class="parchment-card">
               <h3>Contact Person Panitia</h3>
               <form id="cp-add-form" class="styled-form" style="margin-top:12px">
                 <div class="form-row-3">
-                  <input type="text" id="new-cp-name" placeholder="Nama CP" required />
-                  <input type="text" id="new-cp-role" placeholder="Divisi / Keterangan" />
-                  <input type="text" id="new-cp-phone" placeholder="No. HP / WA" required />
+                  <div class="form-group">
+                    <label for="new-cp-name">Nama</label>
+                    <input type="text" id="new-cp-name" placeholder="Nama CP" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="new-cp-role">Divisi</label>
+                    <input type="text" id="new-cp-role" placeholder="Keterangan" />
+                  </div>
+                  <div class="form-group">
+                    <label for="new-cp-phone">No. HP / WA</label>
+                    <input type="text" id="new-cp-phone" placeholder="0812..." required />
+                  </div>
                 </div>
                 <div class="form-submit-row">
                   <button type="submit" class="btn-emerald-sm">Tambah CP</button>
@@ -250,27 +270,23 @@
           <div class="cms-grid-2" style="margin-top:22px">
             <!-- Sponsor Manager -->
             <div class="parchment-card">
-              <h3>Sponsor (Tampil di Bawah Beranda)</h3>
+              <h3>Our Sponsor (Tampil di Bawah Beranda)</h3>
               <form id="sponsor-add-form" class="styled-form" style="margin-top:12px">
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label for="sponsor-name-input">Nama Sponsor</label>
-                    <input type="text" id="sponsor-name-input" placeholder="Nama perusahaan / brand" required />
-                  </div>
-                  <div class="form-group">
-                    <label for="sponsor-link-input">Tautan Website / IG (Opsional)</label>
-                    <input type="url" id="sponsor-link-input" placeholder="https://..." />
-                  </div>
+                <div class="form-group">
+                  <label for="sponsor-name-input">Nama Sponsor</label>
+                  <input type="text" id="sponsor-name-input" placeholder="Nama perusahaan / brand" required />
                 </div>
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label for="sponsor-file-input">Upload Logo Sponsor (JPG / PNG / WebP)</label>
-                    <input type="file" id="sponsor-file-input" accept="image/*" />
-                  </div>
-                  <div class="form-group">
-                    <label for="sponsor-url-input">Atau Link Gambar Logo</label>
-                    <input type="url" id="sponsor-url-input" placeholder="https://..." />
-                  </div>
+                <div class="form-group">
+                  <label for="sponsor-link-input">Tautan Website / IG (Opsional)</label>
+                  <input type="url" id="sponsor-link-input" placeholder="https://..." />
+                </div>
+                <div class="form-group">
+                  <label for="sponsor-file-input">Upload Logo Sponsor (JPG / PNG / WebP)</label>
+                  <input type="file" id="sponsor-file-input" accept="image/*" />
+                </div>
+                <div class="form-group">
+                  <label for="sponsor-url-input">Atau Link Gambar Logo</label>
+                  <input type="url" id="sponsor-url-input" placeholder="https://..." />
                 </div>
                 <div class="form-submit-row">
                   <button type="submit" class="btn-coral">Tambah Sponsor</button>
@@ -789,6 +805,11 @@
             <input type="text" id="sch-venue-custom" class="hidden" placeholder="Ketik lokasi lainnya..." style="margin-top:6px" />
           </div>
 
+          <div class="form-group">
+            <label for="sch-maps-url">Link Google Maps (Otomatis dari Lokasi)</label>
+            <input type="url" id="sch-maps-url" placeholder="https://maps.app.goo.gl/..." />
+          </div>
+
           <button type="submit" class="btn-coral" id="btn-submit-sch">Simpan Jadwal</button>
         </form>
       </div>
@@ -797,11 +818,11 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/data.js?v=10"></script>
-  <script src="js/illustrations.js?v=10"></script>
-  <script src="js/sound.js?v=10"></script>
-  <script src="js/wheel.js?v=10"></script>
-  <script src="js/bracket.js?v=10"></script>
-  <script src="js/panitia.js?v=10"></script>
+  <script src="js/data.js?v=11"></script>
+  <script src="js/illustrations.js?v=11"></script>
+  <script src="js/sound.js?v=11"></script>
+  <script src="js/wheel.js?v=11"></script>
+  <script src="js/bracket.js?v=11"></script>
+  <script src="js/panitia.js?v=11"></script>
 </body>
 </html>
