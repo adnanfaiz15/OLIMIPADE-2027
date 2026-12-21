@@ -65,6 +65,23 @@
     return comp.contacts;
   }
 
+  function ensureSportVenues(comp) {
+    if (!Array.isArray(comp.venues) || comp.venues.length === 0) {
+      const initial = (comp.venue || '').trim();
+      comp.venues = initial ? initial.split(/\s*•\s*/).filter(Boolean) : [];
+    }
+    return comp.venues;
+  }
+
+  function getAllVenueOptions() {
+    const set = new Set();
+    (pState.settings.venues || []).forEach((v) => { if (v && v.trim()) set.add(v.trim()); });
+    pState.competitions.forEach((c) => {
+      ensureSportVenues(c).forEach((v) => { if (v && v.trim()) set.add(v.trim()); });
+    });
+    return Array.from(set);
+  }
+
   function showToast(msg) {
     const wrap = document.getElementById('toast-container');
     if (!wrap) return;
@@ -229,6 +246,7 @@
           rules: Array.isArray(c.rules) ? c.rules : (def.rules || []),
         };
         ensureSportContacts(merged);
+        ensureSportVenues(merged);
         return merged;
       });
     }
@@ -483,8 +501,13 @@
   function renderSportLinksTable() {
     const tbody = document.getElementById('admin-links-table-body');
     if (!tbody) return;
+    const allVenues = getAllVenueOptions();
+
     tbody.innerHTML = pState.competitions.map((c) => {
       const cps = ensureSportContacts(c);
+      const selectedVenues = ensureSportVenues(c);
+      const unselected = allVenues.filter((v) => !selectedVenues.includes(v));
+
       return `
         <tr>
           <td>
@@ -500,8 +523,24 @@
               value="${escapeHtml(c.registerUrl || '')}" placeholder="https://forms.gle/..." />
           </td>
           <td>
-            <input type="text" class="tbl-input" list="venues-datalist" data-link-sport="${c.id}" data-link-field="venue"
-              value="${escapeHtml(c.venue || '')}" placeholder="Pilih / ketik lokasi..." />
+            <div class="sport-venues-wrap">
+              <div class="sport-venue-chips">
+                ${
+                  selectedVenues.length > 0
+                    ? selectedVenues.map((v, vi) => `
+                        <span class="venue-sel-chip">
+                          <span>${escapeHtml(v)}</span>
+                          <button type="button" class="venue-chip-x" data-del-sport-venue="${c.id}" data-del-sport-venue-idx="${vi}" title="Hapus lokasi">&times;</button>
+                        </span>
+                      `).join('')
+                    : '<small class="venue-empty-txt">Belum dipilih</small>'
+                }
+              </div>
+              <select class="tbl-select" data-add-sport-venue="${c.id}" aria-label="Tambah lokasi ${escapeHtml(c.name)}">
+                <option value="">+ Pilih lokasi...</option>
+                ${unselected.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('')}
+              </select>
+            </div>
           </td>
           <td>
             <div class="sport-cp-stack">
@@ -978,11 +1017,63 @@
     }).join('');
   }
 
+  function populateScheduleVenueDropdown(sportId, currentVal = '') {
+    const sel = document.getElementById('sch-venue-select');
+    const customInp = document.getElementById('sch-venue-custom');
+    if (!sel) return;
+    const comp = getComp(sportId);
+    const sportVenues = ensureSportVenues(comp);
+    const otherVenues = getAllVenueOptions().filter((v) => !sportVenues.includes(v));
+
+    let html = '';
+    if (sportVenues.length > 0) {
+      html += `<optgroup label="Lokasi ${escapeHtml(comp.name)}">` +
+        sportVenues.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('') +
+        `</optgroup>`;
+    }
+    if (otherVenues.length > 0) {
+      html += `<optgroup label="Opsi Lokasi Turnamen">` +
+        otherVenues.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('') +
+        `</optgroup>`;
+    }
+    html += `<option value="__custom">Lokasi Lainnya...</option>`;
+    sel.innerHTML = html;
+
+    const allKnown = [...sportVenues, ...otherVenues];
+    const desired = (currentVal || '').trim();
+    if (desired && allKnown.includes(desired)) {
+      sel.value = desired;
+      customInp.classList.add('hidden');
+      customInp.required = false;
+      customInp.value = '';
+    } else if (desired) {
+      sel.value = '__custom';
+      customInp.classList.remove('hidden');
+      customInp.required = true;
+      customInp.value = desired;
+    } else if (allKnown.length > 0) {
+      sel.value = allKnown[0];
+      customInp.classList.add('hidden');
+      customInp.required = false;
+      customInp.value = '';
+    } else {
+      sel.value = '__custom';
+      customInp.classList.remove('hidden');
+      customInp.required = true;
+      customInp.value = '';
+    }
+  }
+
   function autofillScheduleModalFromBracket(preserveVenue = false) {
     const sid = document.getElementById('sch-sport').value;
     const mid = document.getElementById('sch-linked-match').value;
-    const comp = getComp(sid);
-    if (!preserveVenue) document.getElementById('sch-venue').value = comp.venue || '';
+    const curSel = document.getElementById('sch-venue-select');
+    const curCustom = document.getElementById('sch-venue-custom');
+    const existingVal = preserveVenue
+      ? (curSel.value === '__custom' ? curCustom.value : curSel.value)
+      : '';
+    populateScheduleVenueDropdown(sid, existingVal);
+
     if (mid && pState.brackets[sid]) {
       const view = BRACKET.computeBracketView(pState.brackets[sid]);
       const m = view[mid];
@@ -1012,7 +1103,7 @@
     document.getElementById('sch-status').value = s.status || 'Akan Datang';
     document.getElementById('sch-team-a').value = s.teamA || '';
     document.getElementById('sch-team-b').value = s.teamB || '';
-    document.getElementById('sch-venue').value = s.venue || '';
+    populateScheduleVenueDropdown(s.sportId, s.venue || '');
     openModal('modal-add-schedule');
   }
 
@@ -1374,6 +1465,7 @@ window.OLIMPIADE_DATA = (function () {
       inp.value = '';
       syncToPublic(true);
       renderVenuesAndContacts();
+      renderSportLinksTable();
       SOUND.playPop();
       showToast('Lokasi ditambahkan.');
     });
@@ -1647,6 +1739,13 @@ window.OLIMPIADE_DATA = (function () {
     });
     document.getElementById('sch-sport').addEventListener('change', () => autofillScheduleModalFromBracket(false));
     document.getElementById('sch-linked-match').addEventListener('change', () => autofillScheduleModalFromBracket(true));
+    document.getElementById('sch-venue-select').addEventListener('change', (e) => {
+      const customInp = document.getElementById('sch-venue-custom');
+      const isCustom = e.target.value === '__custom';
+      customInp.classList.toggle('hidden', !isCustom);
+      customInp.required = isCustom;
+      if (isCustom) customInp.focus();
+    });
 
     document.getElementById('p-sch-filter').addEventListener('change', (e) => {
       pState.activeSchSportFilter = e.target.value;
@@ -1675,6 +1774,11 @@ window.OLIMPIADE_DATA = (function () {
         dayId = dayObj.id;
       }
 
+      const venueSel = document.getElementById('sch-venue-select');
+      const venueVal = venueSel.value === '__custom'
+        ? document.getElementById('sch-venue-custom').value.trim()
+        : venueSel.value.trim();
+
       const payloadObj = {
         id: editId || ('sch-' + Date.now()),
         sportId,
@@ -1686,7 +1790,7 @@ window.OLIMPIADE_DATA = (function () {
         round: document.getElementById('sch-round').value.trim(),
         teamA: document.getElementById('sch-team-a').value.trim(),
         teamB: document.getElementById('sch-team-b').value.trim(),
-        venue: document.getElementById('sch-venue').value.trim(),
+        venue: venueVal || 'Arena FMIPA',
         status: document.getElementById('sch-status').value,
       };
 
@@ -1914,6 +2018,23 @@ window.OLIMPIADE_DATA = (function () {
         pState.settings.venues.splice(idx, 1);
         syncToPublic(true);
         renderVenuesAndContacts();
+        renderSportLinksTable();
+        return;
+      }
+
+      const delSportVenue = e.target.closest('[data-del-sport-venue]');
+      if (delSportVenue) {
+        flushSportLinksInputs();
+        const sid = delSportVenue.getAttribute('data-del-sport-venue');
+        const idx = Number(delSportVenue.getAttribute('data-del-sport-venue-idx'));
+        const comp = pState.competitions.find((c) => c.id === sid);
+        if (comp) {
+          const list = ensureSportVenues(comp);
+          list.splice(idx, 1);
+          comp.venue = list.join(' • ');
+          renderSportLinksTable();
+          syncToPublic(true);
+        }
         return;
       }
 
@@ -2153,6 +2274,22 @@ window.OLIMPIADE_DATA = (function () {
     });
 
     document.addEventListener('change', (e) => {
+      if (e.target.matches('[data-add-sport-venue]')) {
+        const val = e.target.value;
+        if (!val) return;
+        flushSportLinksInputs();
+        const sid = e.target.getAttribute('data-add-sport-venue');
+        const comp = pState.competitions.find((c) => c.id === sid);
+        if (comp) {
+          const list = ensureSportVenues(comp);
+          if (!list.includes(val)) list.push(val);
+          comp.venue = list.join(' • ');
+          renderSportLinksTable();
+          syncToPublic(true);
+          SOUND.playPop();
+        }
+        return;
+      }
       if (e.target.matches('[data-pool-fac]')) {
         const idx = Number(e.target.getAttribute('data-pool-fac'));
         pState.brackets[pState.activeTmSport].poolFaculties[idx] = e.target.value;

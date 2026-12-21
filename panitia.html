@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=9" />
+  <link rel="stylesheet" href="css/style.css?v=10" />
 </head>
 <body class="app-shell-mode panitia-body">
   <!-- ================= LOGIN PIN PANITIA ================= -->
@@ -105,8 +105,8 @@
 
           <div class="cms-status-strip" id="ev-phase-preview"></div>
 
-          <div class="cms-card-grid">
-            <!-- Kartu 1: Tanggal & Pengaturan Dasar -->
+          <!-- Baris 1: Tanggal Turnamen & Link Utama (2 Kolom Seimbang) -->
+          <div class="cms-grid-2">
             <div class="parchment-card">
               <h3>Tanggal Turnamen &amp; Interval Pendaftaran</h3>
               <form id="event-settings-form" class="styled-form" style="margin-top:14px">
@@ -169,63 +169,61 @@
               </form>
             </div>
 
-            <!-- Kartu 2: Link Utama + Multi Lokasi + Multi CP -->
-            <div style="display:grid;gap:20px">
-              <div class="parchment-card">
-                <h3>Link Pendaftaran &amp; Guidebook Utama</h3>
-                <div class="cms-tip-box">
-                  <strong>Rekap Spreadsheet Panitia:</strong>
-                  <p>Hubungkan Google Form pendaftaran ke Google Sheets (akses <em>Restricted</em> untuk panitia), lalu tempel link formulir di bawah ini.</p>
+            <div class="parchment-card">
+              <h3>Link Pendaftaran &amp; Guidebook Utama</h3>
+              <div class="cms-tip-box">
+                <strong>Rekap Spreadsheet Panitia:</strong>
+                <p>Hubungkan Google Form pendaftaran ke Google Sheets (akses <em>Restricted</em> untuk panitia), lalu tempel link formulir di bawah ini.</p>
+              </div>
+              <form id="global-links-form" class="styled-form" style="margin-top:14px">
+                <div class="form-group">
+                  <label for="ev-global-register-url">Link Pendaftaran Utama (Google Form)</label>
+                  <input type="url" id="ev-global-register-url" placeholder="https://forms.gle/..." />
                 </div>
-                <form id="global-links-form" class="styled-form" style="margin-top:12px">
-                  <div class="form-group">
-                    <label for="ev-global-register-url">Link Pendaftaran Utama (Google Form)</label>
-                    <input type="url" id="ev-global-register-url" placeholder="https://forms.gle/..." />
+                <div class="form-group">
+                  <label for="ev-global-guidebook-url">Link Guidebook Utama (Drive / PDF)</label>
+                  <input type="url" id="ev-global-guidebook-url" placeholder="https://drive.google.com/file/d/..." />
+                </div>
+                <div class="form-submit-row between" style="margin-top:8px">
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button type="button" class="btn-emerald-sm" id="btn-copy-links-report">Salin Link</button>
+                    <button type="button" class="btn-gold-sm" id="btn-export-links-csv">Ekspor CSV</button>
                   </div>
-                  <div class="form-group">
-                    <label for="ev-global-guidebook-url">Link Guidebook Utama (Drive / PDF)</label>
-                    <input type="url" id="ev-global-guidebook-url" placeholder="https://drive.google.com/file/d/..." />
-                  </div>
-                  <div class="form-submit-row between">
-                    <div style="display:flex;gap:8px;flex-wrap:wrap">
-                      <button type="button" class="btn-emerald-sm" id="btn-copy-links-report">Salin Link</button>
-                      <button type="button" class="btn-gold-sm" id="btn-export-links-csv">Ekspor CSV</button>
-                    </div>
-                    <button type="submit" class="btn-coral btn-sm">Simpan Link</button>
-                  </div>
-                </form>
-              </div>
-
-              <!-- Multi Lokasi Turnamen -->
-              <div class="parchment-card">
-                <h3>Opsi Lokasi / Tempat Lomba</h3>
-                <form id="venue-add-form" class="rule-add-bar" style="margin-top:10px">
-                  <input type="text" id="new-venue-input" placeholder="Tambah lokasi baru (mis. GOR Utama Lap. A)..." required />
-                  <button type="submit" class="btn-emerald-sm">Tambah Lokasi</button>
-                </form>
-                <div class="day-chips-manager" id="admin-venues-list"></div>
-              </div>
-
-              <!-- Multi Contact Person Panitia -->
-              <div class="parchment-card">
-                <h3>Contact Person Panitia</h3>
-                <form id="cp-add-form" class="styled-form" style="margin-top:10px">
-                  <div class="form-row-3">
-                    <input type="text" id="new-cp-name" placeholder="Nama CP" required />
-                    <input type="text" id="new-cp-role" placeholder="Divisi / Keterangan" />
-                    <input type="text" id="new-cp-phone" placeholder="No. HP / WA" required />
-                  </div>
-                  <div class="form-submit-row">
-                    <button type="submit" class="btn-emerald-sm">Tambah CP</button>
-                  </div>
-                </form>
-                <div class="cp-list-admin" id="admin-cps-list"></div>
-              </div>
+                  <button type="submit" class="btn-coral btn-sm">Simpan Link</button>
+                </div>
+              </form>
             </div>
           </div>
 
-          <!-- Tabel Link Guidebook, Pendaftaran, Lokasi & Multi-CP per 7 Cabang (Tanpa Biaya) -->
-          <div class="parchment-card" style="margin-top:24px">
+          <!-- Baris 2: Opsi Lokasi & Contact Person Panitia (2 Kolom Seimbang) -->
+          <div class="cms-grid-2" style="margin-top:22px">
+            <div class="parchment-card">
+              <h3>Opsi Lokasi / Tempat Lomba</h3>
+              <form id="venue-add-form" class="rule-add-bar" style="margin-top:12px">
+                <input type="text" id="new-venue-input" placeholder="Tambah lokasi baru (mis. GOR Utama Lap. A)..." required />
+                <button type="submit" class="btn-emerald-sm">Tambah Lokasi</button>
+              </form>
+              <div class="day-chips-manager" id="admin-venues-list"></div>
+            </div>
+
+            <div class="parchment-card">
+              <h3>Contact Person Panitia</h3>
+              <form id="cp-add-form" class="styled-form" style="margin-top:12px">
+                <div class="form-row-3">
+                  <input type="text" id="new-cp-name" placeholder="Nama CP" required />
+                  <input type="text" id="new-cp-role" placeholder="Divisi / Keterangan" />
+                  <input type="text" id="new-cp-phone" placeholder="No. HP / WA" required />
+                </div>
+                <div class="form-submit-row">
+                  <button type="submit" class="btn-emerald-sm">Tambah CP</button>
+                </div>
+              </form>
+              <div class="cp-list-admin" id="admin-cps-list"></div>
+            </div>
+          </div>
+
+          <!-- Baris 3: Tabel Link Guidebook, Pendaftaran, Multi-Lokasi & Multi-CP per 7 Cabang -->
+          <div class="parchment-card" style="margin-top:22px">
             <div class="medal-table-head">
               <div>
                 <h3>Link Guidebook, Pendaftaran, Lokasi &amp; CP per Lomba</h3>
@@ -239,7 +237,7 @@
                     <th>Cabang Lomba</th>
                     <th>Link Guidebook</th>
                     <th>Link Daftar (Google Form)</th>
-                    <th>Lokasi / Arena</th>
+                    <th>Lokasi / Arena (Bisa &gt; 1)</th>
                     <th>Contact Person (Bisa &gt; 1)</th>
                   </tr>
                 </thead>
@@ -248,8 +246,8 @@
             </div>
           </div>
 
-          <!-- Grid Bawah Tab 1: Upload Sponsor + Pengaturan Footer & Medsos -->
-          <div class="cms-card-grid" style="margin-top:24px">
+          <!-- Baris 4: Sponsor & Footer Medsos (2 Kolom Seimbang) -->
+          <div class="cms-grid-2" style="margin-top:22px">
             <!-- Sponsor Manager -->
             <div class="parchment-card">
               <h3>Sponsor (Tampil di Bawah Beranda)</h3>
@@ -786,8 +784,9 @@
           </div>
 
           <div class="form-group">
-            <label for="sch-venue">Lokasi (Pilih Opsi atau Ketik)</label>
-            <input type="text" id="sch-venue" list="venues-datalist" placeholder="Pilih lokasi..." required />
+            <label for="sch-venue-select">Lokasi Pertandingan</label>
+            <select id="sch-venue-select" required></select>
+            <input type="text" id="sch-venue-custom" class="hidden" placeholder="Ketik lokasi lainnya..." style="margin-top:6px" />
           </div>
 
           <button type="submit" class="btn-coral" id="btn-submit-sch">Simpan Jadwal</button>
@@ -798,11 +797,11 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/data.js?v=9"></script>
-  <script src="js/illustrations.js?v=9"></script>
-  <script src="js/sound.js?v=9"></script>
-  <script src="js/wheel.js?v=9"></script>
-  <script src="js/bracket.js?v=9"></script>
-  <script src="js/panitia.js?v=9"></script>
+  <script src="js/data.js?v=10"></script>
+  <script src="js/illustrations.js?v=10"></script>
+  <script src="js/sound.js?v=10"></script>
+  <script src="js/wheel.js?v=10"></script>
+  <script src="js/bracket.js?v=10"></script>
+  <script src="js/panitia.js?v=10"></script>
 </body>
 </html>

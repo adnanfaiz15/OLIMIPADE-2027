@@ -2712,6 +2712,170 @@ body.app-shell-mode .app-view.active {
   }
 }
 
+/* ==================== V4.3: BERITA SERAGAM, ABU-ABU MEDALI RANK 4+, CMS RAPI & MULTI-LOKASI ==================== */
+.news-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  align-items: stretch;
+}
+.news-card {
+  height: 100%;
+  min-width: 0;
+}
+.news-card-img {
+  height: 196px;
+  flex-shrink: 0;
+}
+.news-card-body {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+.news-card-body h4 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.6em;
+}
+.news-card-body p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.news-card-foot {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--cream-200);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.news-card-foot small {
+  color: var(--ink-500);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Warna Abu-Abu Muda untuk Prodi di Luar 3 Besar */
+.medal-table tr.tier-other-row td {
+  background: linear-gradient(90deg, #eceff2 0%, #f5f7f9 100%);
+  border-bottom-color: #dce2e8;
+}
+.medal-table tr.tier-other-row td:first-child {
+  box-shadow: inset 5px 0 0 #b8c2cc;
+}
+
+/* Grid 2 Kolom Seimbang pada Panel Panitia (Event & Link) */
+.cms-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  align-items: stretch;
+}
+.cms-grid-2 > .parchment-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cms-grid-2 h3 {
+  margin-top: 0;
+  font-family: var(--font-display);
+  color: var(--emerald-950);
+}
+
+/* Kontras Tombol Hapus / X pada Kartu Terang */
+.parchment-card .btn-tiny.danger,
+.admin-faculty-card .btn-tiny.danger,
+.schedule-card .btn-tiny.danger,
+.modal-card .btn-tiny.danger {
+  color: #a61b34;
+  background: #fde8ec;
+  border-color: #e6a8b5;
+}
+.parchment-card .btn-tiny.danger:hover,
+.admin-faculty-card .btn-tiny.danger:hover,
+.schedule-card .btn-tiny.danger:hover,
+.modal-card .btn-tiny.danger:hover {
+  background: #f9cfd8;
+  color: #7d0f24;
+}
+
+/* Pemilih Multi-Lokasi (Dropdown + Chip) di Tabel 7 Lomba */
+.sport-venues-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 215px;
+}
+.sport-venue-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.venue-sel-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--emerald-100);
+  color: var(--emerald-950);
+  border: 1px solid rgba(24, 74, 56, 0.28);
+  border-radius: 8px;
+  padding: 3px 7px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.venue-chip-x {
+  background: transparent;
+  border: none;
+  color: #a61b34;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.venue-chip-x:hover {
+  color: #7d0f24;
+}
+.venue-empty-txt {
+  font-size: 0.75rem;
+  color: var(--ink-500);
+  font-style: italic;
+}
+.tbl-select {
+  width: 100%;
+  border: 1.5px solid var(--cream-300);
+  border-radius: 9px;
+  padding: 7px 9px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #ffffff;
+  color: var(--emerald-950);
+  cursor: pointer;
+}
+.tbl-select:focus {
+  outline: none;
+  border-color: var(--emerald-700);
+}
+
+@media (max-width: 1020px) {
+  .cms-grid-2 { grid-template-columns: 1fr; }
+  .news-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .news-grid { grid-template-columns: 1fr; }
+}
+
 /* ==================== PRINT STYLES (CETAK GUIDEBOOK & BAGAN TM) ==================== */
 @media print {
   .navbar, .view-pager-bar, .tm-topbar, .tm-left-col, .bk-score-btn, .toast-container { display: none !important; }

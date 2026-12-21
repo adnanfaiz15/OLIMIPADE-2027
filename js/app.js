@@ -46,6 +46,13 @@
     return pubState.competitions.find((c) => c.id === id) || pubState.competitions[0];
   }
 
+  function formatSportVenuesText(comp) {
+    if (Array.isArray(comp.venues) && comp.venues.length > 0) {
+      return comp.venues.filter(Boolean).join(' • ');
+    }
+    return comp.venue || '—';
+  }
+
   function formatSportContactsText(comp) {
     if (Array.isArray(comp.contacts) && comp.contacts.length > 0) {
       return comp.contacts
@@ -578,7 +585,7 @@
       <div class="specific-rules-meta">
         <div class="meta-pill-box"><small>Format</small><strong>${escapeHtml(comp.format)}</strong></div>
         <div class="meta-pill-box"><small>Skuad</small><strong>${escapeHtml(comp.rosterSize)}</strong></div>
-        <div class="meta-pill-box"><small>Lokasi</small><strong>${escapeHtml(comp.venue)}</strong></div>
+        <div class="meta-pill-box"><small>Lokasi</small><strong>${escapeHtml(formatSportVenuesText(comp))}</strong></div>
         <div class="meta-pill-box"><small>Contact Person</small><strong>${escapeHtml(formatSportContactsText(comp))}</strong></div>
       </div>
       <ol class="rules-ol">${(comp.rules || []).map((r) => `<li>${escapeHtml(r)}</li>`).join('')}</ol>
@@ -830,8 +837,8 @@
     tbody.innerHTML = filtered.map((prodi) => {
       const rank = sorted.indexOf(prodi) + 1;
       const rowTierClass = hasMedals && prodi.points > 0
-        ? (rank === 1 ? 'tier-gold-row' : rank === 2 ? 'tier-silver-row' : rank === 3 ? 'tier-bronze-row' : '')
-        : '';
+        ? (rank === 1 ? 'tier-gold-row' : rank === 2 ? 'tier-silver-row' : rank === 3 ? 'tier-bronze-row' : 'tier-other-row')
+        : 'tier-other-row';
       const badgeClass = hasMedals && prodi.points > 0 ? `rank-${rank}` : '';
       const pct = hasMedals ? Math.round((prodi.points / maxPts) * 100) : 0;
 
@@ -883,11 +890,9 @@
       ? sortedNews
       : sortedNews.filter((n) => n.category === pubState.activeNewsCat);
 
-    const featSlot = document.getElementById('news-featured-slot');
     const gridEl = document.getElementById('news-grid');
 
     if (filtered.length === 0) {
-      featSlot.innerHTML = '';
       gridEl.innerHTML = `
         <div class="empty-notice-card" style="grid-column:1 / -1">
           <div class="notice-icon-circle">${ART.icon('news', 26)}</div>
@@ -898,32 +903,7 @@
       return;
     }
 
-    const [first, ...rest] = filtered;
-    const firstImg = first.imageDataUrl || first.imageUrl;
-    featSlot.innerHTML = `
-      <article class="news-featured-card" data-read-news="${escapeHtml(first.id)}" tabindex="0" role="button">
-        ${
-          firstImg
-            ? `<div class="news-feat-media"><img src="${escapeHtml(firstImg)}" alt="${escapeHtml(first.title)}" loading="lazy" /></div>`
-            : `<div class="news-feat-media news-placeholder-art">${ART.icon(first.videoUrl || first.videoDataUrl ? 'video' : 'news', 46)}<small>${escapeHtml(first.category || 'Berita')}</small></div>`
-        }
-        <div class="news-feat-body">
-          <div class="sch-badges">
-            <span class="sport-chip">${escapeHtml(first.category || 'Pengumuman')}</span>
-            <span class="round-chip">${formatDateID(first.date)}</span>
-            ${renderNewsMediaBadges(first)}
-          </div>
-          <h3>${escapeHtml(first.title)}</h3>
-          <p>${escapeHtml(first.summary || (first.content || '').slice(0, 180))}</p>
-          <div class="news-meta-row">
-            <small>${escapeHtml(first.author || 'Panitia OLIMIPADE')}</small>
-            <span class="news-read-more">Baca Selengkapnya &rarr;</span>
-          </div>
-        </div>
-      </article>
-    `;
-
-    gridEl.innerHTML = rest.map((n) => {
+    gridEl.innerHTML = filtered.map((n) => {
       const imgSrc = n.imageDataUrl || n.imageUrl;
       return `
         <article class="news-card" data-read-news="${escapeHtml(n.id)}" tabindex="0" role="button">
@@ -939,8 +919,11 @@
               ${renderNewsMediaBadges(n)}
             </div>
             <h4>${escapeHtml(n.title)}</h4>
-            <p>${escapeHtml(n.summary || (n.content || '').slice(0, 120))}</p>
-            <span class="news-read-more">Baca Artikel &rarr;</span>
+            <p>${escapeHtml(n.summary || (n.content || '').slice(0, 140))}</p>
+            <div class="news-card-foot">
+              <small>${escapeHtml(n.author || 'Panitia OLIMIPADE')}</small>
+              <span class="news-read-more">Baca &rarr;</span>
+            </div>
           </div>
         </article>
       `;
@@ -987,7 +970,7 @@
         <div class="gb-info-item"><small>Format</small><strong>${escapeHtml(comp.format)}</strong></div>
         <div class="gb-info-item"><small>Skuad</small><strong>${escapeHtml(comp.rosterSize)}</strong></div>
         <div class="gb-info-item"><small>Hadiah</small><strong>${escapeHtml(comp.prizePool)}</strong></div>
-        <div class="gb-info-item"><small>Lokasi</small><strong>${escapeHtml(comp.venue)}</strong></div>
+        <div class="gb-info-item"><small>Lokasi</small><strong>${escapeHtml(formatSportVenuesText(comp))}</strong></div>
         <div class="gb-info-item" style="grid-column:1 / -1"><small>Contact Person</small><strong>${escapeHtml(formatSportContactsText(comp))}</strong></div>
       </div>
       <div class="gb-section"><h4>1. Gambaran Umum</h4><p>${escapeHtml(comp.guidebook.overview)}</p></div>
@@ -1031,7 +1014,7 @@
             <div class="reg-link-item">
               <div>
                 <strong>${escapeHtml(c.name)}</strong>
-                <small>${escapeHtml(c.venue)} &bull; CP: ${escapeHtml(formatSportContactsText(c))}</small>
+                <small>${escapeHtml(formatSportVenuesText(c))} &bull; CP: ${escapeHtml(formatSportContactsText(c))}</small>
               </div>
               ${
                 url
