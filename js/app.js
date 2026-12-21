@@ -83,10 +83,20 @@
   function renderSportVenuesLinksHTML(comp) {
     const list = getSportVenueList(comp);
     if (list.length === 0) return '—';
-    return list.map((name) => {
+    return `<ul class="venue-clean-list">${list.map((name) => {
       const href = getVenueMapsUrl(name);
-      return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener" class="inline-map-link" title="Buka di Google Maps">${escapeHtml(name)}</a>`;
-    }).join(' &bull; ');
+      return `<li><a href="${escapeHtml(href)}" target="_blank" rel="noopener" class="inline-map-link" title="Buka di Google Maps">${ART.icon('pin', 13)} <span>${escapeHtml(name)}</span></a></li>`;
+    }).join('')}</ul>`;
+  }
+
+  function renderSportContactsListHTML(comp) {
+    const list = Array.isArray(comp.contacts) && comp.contacts.length > 0
+      ? comp.contacts.filter((cp) => (cp.name || '').trim() || (cp.phone || '').trim())
+      : [{ name: comp.cpName, phone: comp.cpPhone }].filter((cp) => cp.name || cp.phone);
+    if (list.length === 0) return '—';
+    return `<ul class="venue-clean-list">${list.map((cp) =>
+      `<li>${ART.icon('phone', 13)} <span>${escapeHtml(cp.name || 'CP')}${cp.phone ? ' (' + escapeHtml(cp.phone) + ')' : ''}</span></li>`
+    ).join('')}</ul>`;
   }
 
   function formatSportContactsText(comp) {
@@ -203,6 +213,9 @@
         socials: { ...(DATA.INITIAL_SETTINGS.socials || {}), ...(parsed.settings.socials || {}) },
         venues: normalizeVenues(Array.isArray(parsed.settings.venues) ? parsed.settings.venues : DATA.INITIAL_SETTINGS.venues),
         contacts: Array.isArray(parsed.settings.contacts) ? parsed.settings.contacts : DATA.INITIAL_SETTINGS.contacts,
+        newsCategories: Array.isArray(parsed.settings.newsCategories) && parsed.settings.newsCategories.length > 0
+          ? parsed.settings.newsCategories
+          : DATA.INITIAL_SETTINGS.newsCategories,
       };
     }
     pubState.sponsors = Array.isArray(parsed.sponsors) ? parsed.sponsors : [];
@@ -513,14 +526,16 @@
       `;
     }
 
+    const standingsTickerText = hasMedals
+      ? 'Klasemen Medali: ' + standings.map((p, i) => `#${i + 1} ${p.name} (${p.points} pt)`).join('  •  ')
+      : 'Kontingen FMIPA: ' + standings.map((p) => `${p.name} (${p.points} pt)`).join('  •  ');
+
     const items = [
       `${s.welcomeHeading} — ${s.facultySubtitle}`,
       isRegistrationOpen()
         ? `Pendaftaran dibuka sampai ${formatDateID(s.regCloseDate, true)}`
         : `Opening Ceremony: ${formatDateID(s.openingDate, true)}`,
-      hasMedals && standings[0]
-        ? `Klasemen sementara: ${standings[0].name} (${standings[0].points} Poin)`
-        : `Poin Medali: Juara 1 (5 pt) • Juara 2 (3 pt) • Juara 3 (2 pt)`,
+      standingsTickerText,
       live ? `Berlangsung: ${getComp(live.sportId).name} — ${live.teamA} (${live.scoreA || 0}) vs (${live.scoreB || 0}) ${live.teamB}` : '',
     ].filter(Boolean);
 
@@ -614,11 +629,11 @@
 
     const comp = getComp(pubState.activeRulesSport);
     document.getElementById('specific-rules-body').innerHTML = `
-      <div class="specific-rules-meta">
+      <div class="specific-rules-meta rules-meta-2col">
         <div class="meta-pill-box"><small>Format</small><strong>${escapeHtml(comp.format)}</strong></div>
         <div class="meta-pill-box"><small>Skuad</small><strong>${escapeHtml(comp.rosterSize)}</strong></div>
-        <div class="meta-pill-box"><small>Lokasi</small><strong>${renderSportVenuesLinksHTML(comp)}</strong></div>
-        <div class="meta-pill-box"><small>Contact Person</small><strong>${escapeHtml(formatSportContactsText(comp))}</strong></div>
+        <div class="meta-pill-box"><small>Lokasi Pertandingan</small>${renderSportVenuesLinksHTML(comp)}</div>
+        <div class="meta-pill-box"><small>Contact Person</small>${renderSportContactsListHTML(comp)}</div>
       </div>
       <ol class="rules-ol">${(comp.rules || []).map((r) => `<li>${escapeHtml(r)}</li>`).join('')}</ol>
     `;
@@ -758,8 +773,17 @@
           if (mid === 'final') note = `Juara 1: ${winName} • Juara 2: ${loseName}`;
           else if (mid === 'thirdPlace') note = `Juara 3: ${winName}`;
           else if (mid === 'sf1' || mid === 'sf2') note = `${winName} ke Grand Final • ${loseName} ke Perebutan Juara 3`;
+          const linkedSch = allSch.find((s) => s.sportId === comp.id && s.linkedMatchId === mid)
+            || allSch.find((s) => s.sportId === comp.id && s.round && m.label && s.round.trim().toLowerCase() === m.label.trim().toLowerCase())
+            || allSch.find((s) => s.sportId === comp.id && s.teamA && s.teamB && (
+              (s.teamA.trim().toLowerCase() === m.teamA.trim().toLowerCase() && s.teamB.trim().toLowerCase() === m.teamB.trim().toLowerCase()) ||
+              (s.teamA.trim().toLowerCase() === m.teamB.trim().toLowerCase() && s.teamB.trim().toLowerCase() === m.teamA.trim().toLowerCase())
+            ));
+          const singleVenue = (linkedSch && linkedSch.venue) || getSportVenueList(comp)[0] || '';
+          const matchMapsUrl = getVenueMapsUrl(singleVenue, linkedSch ? linkedSch.mapsUrl : '');
+          const matchTimeText = linkedSch ? [linkedSch.dayLabel || formatDateID(linkedSch.dateIso), linkedSch.time].filter(Boolean).join(' • ') : '';
           results.push({
-            sportId: comp.id, round: m.label, date: comp.venue || '',
+            sportId: comp.id, round: m.label, venue: singleVenue, mapsUrl: matchMapsUrl, timeText: matchTimeText,
             teamA: m.teamA, teamB: m.teamB, scoreA: m.scoreA || '0', scoreB: m.scoreB || '0',
             winner: m.winner, mvp: m.mvp || '', note, mid,
           });
@@ -773,9 +797,11 @@
         const nB = Number(s.scoreB);
         const winner = !Number.isNaN(nA) && !Number.isNaN(nB) && nB > nA ? 'B' : 'A';
         results.push({
-          sportId: s.sportId, round: s.round || 'Pertandingan', date: s.dayLabel || formatDateID(s.dateIso),
+          sportId: s.sportId, round: s.round || 'Pertandingan', venue: s.venue || '',
+          mapsUrl: getVenueMapsUrl(s.venue, s.mapsUrl),
+          timeText: [s.dayLabel || formatDateID(s.dateIso), s.time].filter(Boolean).join(' • '),
           teamA: s.teamA, teamB: s.teamB, scoreA: s.scoreA, scoreB: s.scoreB,
-          winner, mvp: '', note: s.venue || '', mid: 'manual',
+          winner, mvp: '', note: '', mid: 'manual',
         });
       }
     });
@@ -800,14 +826,26 @@
           <article class="result-card">
             <div class="result-head">
               <div class="sch-badges"><span class="sport-chip">${escapeHtml(comp.name)}</span><span class="round-chip">${escapeHtml(r.round)}</span></div>
-              <small style="color:var(--ink-500);font-weight:700">${escapeHtml(r.date)}</small>
+              ${r.timeText ? `<small class="result-date-tag">${escapeHtml(r.timeText)}</small>` : ''}
             </div>
             <div class="result-scoreboard">
               <div class="res-team ${aWin ? 'is-winner' : (r.mid === 'final' ? '' : 'is-loser')}"><strong>${escapeHtml(r.teamA)}</strong><span class="res-tag ${aWin ? 'win' : 'lose'}">${aWin ? winBadge : loseBadge}</span></div>
               <div class="res-score-center">${escapeHtml(r.scoreA)} – ${escapeHtml(r.scoreB)}</div>
               <div class="res-team right ${!aWin ? 'is-winner' : (r.mid === 'final' ? '' : 'is-loser')}"><strong>${escapeHtml(r.teamB)}</strong><span class="res-tag ${!aWin ? 'win' : 'lose'}">${!aWin ? winBadge : loseBadge}</span></div>
             </div>
-            <div class="result-footer">${r.mvp ? `<div class="result-mvp">${ART.icon('star', 13)} MVP: ${escapeHtml(r.mvp)}</div>` : ''}<div>${escapeHtml(r.note)}</div></div>
+            <div class="result-footer">
+              ${r.mvp ? `<div class="result-mvp">${ART.icon('star', 13)} MVP: ${escapeHtml(r.mvp)}</div>` : ''}
+              ${r.note ? `<div>${escapeHtml(r.note)}</div>` : ''}
+              ${
+                r.venue
+                  ? `<div class="result-venue-row">
+                       <a href="${escapeHtml(r.mapsUrl)}" target="_blank" rel="noopener" class="sch-maps-link">
+                         ${ART.icon('pin', 12)} ${escapeHtml(r.venue)}
+                       </a>
+                     </div>`
+                  : ''
+              }
+            </div>
           </article>
         `;
       }).join('');
@@ -927,6 +965,23 @@
   }
 
   function renderNewsPage() {
+    // Render kategori filter berita secara dinamis dari pengaturan Web Panitia
+    const cats = Array.isArray(pubState.settings.newsCategories) && pubState.settings.newsCategories.length > 0
+      ? pubState.settings.newsCategories
+      : DATA.INITIAL_SETTINGS.newsCategories;
+
+    if (pubState.activeNewsCat !== 'all' && !cats.includes(pubState.activeNewsCat)) {
+      pubState.activeNewsCat = 'all';
+    }
+
+    const pillsEl = document.getElementById('news-filter-pills');
+    if (pillsEl) {
+      pillsEl.innerHTML = [
+        `<button type="button" class="day-pill ${pubState.activeNewsCat === 'all' ? 'active' : ''}" data-news-cat="all">Semua</button>`,
+        ...cats.map((cat) => `<button type="button" class="day-pill ${pubState.activeNewsCat === cat ? 'active' : ''}" data-news-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`),
+      ].join('');
+    }
+
     const sortedNews = [...pubState.news].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     const filtered = pubState.activeNewsCat === 'all'
       ? sortedNews
@@ -1012,8 +1067,8 @@
         <div class="gb-info-item"><small>Format</small><strong>${escapeHtml(comp.format)}</strong></div>
         <div class="gb-info-item"><small>Skuad</small><strong>${escapeHtml(comp.rosterSize)}</strong></div>
         <div class="gb-info-item"><small>Hadiah</small><strong>${escapeHtml(comp.prizePool)}</strong></div>
-        <div class="gb-info-item"><small>Lokasi</small><strong>${renderSportVenuesLinksHTML(comp)}</strong></div>
-        <div class="gb-info-item" style="grid-column:1 / -1"><small>Contact Person</small><strong>${escapeHtml(formatSportContactsText(comp))}</strong></div>
+        <div class="gb-info-item" style="grid-column:1 / -1"><small>Lokasi Pertandingan</small>${renderSportVenuesLinksHTML(comp)}</div>
+        <div class="gb-info-item" style="grid-column:1 / -1"><small>Contact Person</small>${renderSportContactsListHTML(comp)}</div>
       </div>
       <div class="gb-section"><h4>1. Gambaran Umum</h4><p>${escapeHtml(comp.guidebook.overview)}</p></div>
       <div class="gb-section"><h4>2. Sistem Pertandingan</h4><p>${escapeHtml(comp.guidebook.system)}</p><p><b>Durasi:</b> ${escapeHtml(comp.guidebook.duration)}</p></div>
@@ -1163,16 +1218,6 @@
     document.getElementById('hub-sport-filter').addEventListener('change', (e) => { pubState.activeHubFilter = e.target.value; renderScheduleAndResults(); });
     document.getElementById('hub-status-filter').addEventListener('change', (e) => { pubState.activeStatusFilter = e.target.value; renderScheduleAndResults(); });
 
-    document.querySelectorAll('[data-news-cat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        SOUND.playClick();
-        pubState.activeNewsCat = btn.getAttribute('data-news-cat');
-        document.querySelectorAll('[data-news-cat]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        renderNewsPage();
-      });
-    });
-
     document.addEventListener('click', (e) => {
       const goView = e.target.closest('[data-go-view]');
       if (goView) { e.preventDefault(); SOUND.playClick(); switchView(goView.getAttribute('data-go-view')); return; }
@@ -1194,6 +1239,14 @@
 
       const dayPill = e.target.closest('[data-day-id]');
       if (dayPill) { SOUND.playClick(); pubState.activeScheduleDayId = dayPill.getAttribute('data-day-id'); renderScheduleAndResults(); return; }
+
+      const newsCatBtn = e.target.closest('[data-news-cat]');
+      if (newsCatBtn) {
+        SOUND.playClick();
+        pubState.activeNewsCat = newsCatBtn.getAttribute('data-news-cat');
+        renderNewsPage();
+        return;
+      }
 
       const newsCard = e.target.closest('[data-read-news]');
       if (newsCard) { SOUND.playClick(); openNewsModal(newsCard.getAttribute('data-read-news')); return; }

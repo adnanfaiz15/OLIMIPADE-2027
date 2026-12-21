@@ -111,6 +111,20 @@
     return Array.from(set);
   }
 
+  function getNewsCategories() {
+    const raw = Array.isArray(pState.settings.newsCategories) ? pState.settings.newsCategories : [];
+    const cleaned = raw.map((c) => String(c || '').trim()).filter(Boolean);
+    if (cleaned.length > 0) {
+      pState.settings.newsCategories = cleaned;
+      return cleaned;
+    }
+    const fallback = Array.isArray(DATA.INITIAL_SETTINGS.newsCategories) && DATA.INITIAL_SETTINGS.newsCategories.length > 0
+      ? DATA.INITIAL_SETTINGS.newsCategories
+      : ['Pengumuman', 'Match Report', 'Technical Meeting', 'Highlight'];
+    pState.settings.newsCategories = [...fallback];
+    return pState.settings.newsCategories;
+  }
+
   function showToast(msg) {
     const wrap = document.getElementById('toast-container');
     if (!wrap) return;
@@ -259,6 +273,9 @@
         socials: { ...(DATA.INITIAL_SETTINGS.socials || {}), ...(parsed.settings.socials || {}) },
         venues: normalizeVenues(Array.isArray(parsed.settings.venues) ? parsed.settings.venues : DATA.INITIAL_SETTINGS.venues),
         contacts: Array.isArray(parsed.settings.contacts) ? parsed.settings.contacts : DATA.INITIAL_SETTINGS.contacts,
+        newsCategories: Array.isArray(parsed.settings.newsCategories) && parsed.settings.newsCategories.length > 0
+          ? parsed.settings.newsCategories.map((c) => String(c || '').trim()).filter(Boolean)
+          : [...(DATA.INITIAL_SETTINGS.newsCategories || ['Pengumuman', 'Match Report', 'Technical Meeting', 'Highlight'])],
       };
     }
     pState.sponsors = Array.isArray(parsed.sponsors) ? parsed.sponsors : [];
@@ -410,6 +427,7 @@
     } else if (viewId === 'medali') {
       renderAdminMedals();
     } else if (viewId === 'news') {
+      renderNewsCategoriesManager();
       renderNewsAdmin();
       renderPublishStats();
     } else if (viewId === 'event') {
@@ -1253,7 +1271,29 @@
     `).join('');
   }
 
-  // ==================== TAB 7: BERITA (FOTO / PDF / VIDEO) & SYNC ====================
+  // ==================== TAB 7: BERITA (KATEGORI, FOTO / PDF / VIDEO) & SYNC ====================
+  function renderNewsCategoriesManager(forcedCategory = '') {
+    const cats = getNewsCategories();
+    const listEl = document.getElementById('admin-news-cats-list');
+    if (listEl) {
+      listEl.innerHTML = cats.map((cat, idx) => `
+        <div class="news-cat-admin-row">
+          <input type="text" class="tbl-input" data-edit-news-cat="${idx}" value="${escapeHtml(cat)}" aria-label="Kategori ${idx + 1}" />
+          <button type="button" class="btn-tiny danger" data-del-news-cat="${idx}" title="Hapus Kategori" ${cats.length <= 1 ? 'disabled' : ''}>${ART.icon('close', 12)}</button>
+        </div>
+      `).join('');
+    }
+
+    const sel = document.getElementById('news-category');
+    if (sel) {
+      const targetVal = (forcedCategory || sel.value || '').trim();
+      const opts = [...cats];
+      if (targetVal && !opts.includes(targetVal)) opts.push(targetVal);
+      sel.innerHTML = opts.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      sel.value = targetVal && opts.includes(targetVal) ? targetVal : (opts[0] || 'Pengumuman');
+    }
+  }
+
   function renderNewsMediaPreviews() {
     const mp = document.getElementById('news-media-preview');
     const vp = document.getElementById('news-video-preview');
@@ -1326,6 +1366,7 @@
     document.getElementById('btn-submit-news').textContent = 'Publikasikan Berita';
     document.getElementById('btn-cancel-edit-news').classList.add('hidden');
     document.getElementById('news-editor-form').reset();
+    renderNewsCategoriesManager(getNewsCategories()[0]);
     document.getElementById('news-date').value = todayDateIso();
     document.getElementById('news-author').value = 'Panitia OLIMIPADE 2027';
     pState.draftNewsMedia = { imageDataUrl: '', pdfDataUrl: '', pdfName: '', videoDataUrl: '', videoName: '' };
@@ -1419,6 +1460,7 @@ window.OLIMPIADE_DATA = (function () {
     renderDaysAndSchedules();
     renderRulesEditor();
     renderAdminMedals();
+    renderNewsCategoriesManager();
     renderNewsAdmin();
     renderPublishStats();
   }
@@ -1912,7 +1954,25 @@ window.OLIMPIADE_DATA = (function () {
       showToast('Prodi baru ditambahkan.');
     });
 
-    // TAB 7: BERITA (FOTO / PDF / VIDEO UPLOAD)
+    // TAB 7: KATEGORI BERITA & BERITA (FOTO / PDF / VIDEO UPLOAD)
+    document.getElementById('news-cat-add-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('new-news-cat-input');
+      const name = inp.value.trim();
+      if (!name) return;
+      const cats = getNewsCategories();
+      if (cats.some((c) => c.toLowerCase() === name.toLowerCase())) {
+        showToast('Kategori tersebut sudah ada.');
+        return;
+      }
+      cats.push(name);
+      inp.value = '';
+      syncToPublic(true);
+      renderNewsCategoriesManager();
+      SOUND.playPop();
+      showToast('Kategori berita ditambahkan.');
+    });
+
     document.getElementById('news-image-file').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -2255,13 +2315,32 @@ window.OLIMPIADE_DATA = (function () {
         return;
       }
 
+      const delNewsCat = e.target.closest('[data-del-news-cat]');
+      if (delNewsCat) {
+        const cats = getNewsCategories();
+        if (cats.length <= 1) {
+          showToast('Minimal 1 kategori berita harus tersedia.');
+          return;
+        }
+        const idx = Number(delNewsCat.getAttribute('data-del-news-cat'));
+        if (idx >= 0 && idx < cats.length) {
+          cats.splice(idx, 1);
+          syncToPublic(true);
+          renderNewsCategoriesManager();
+          showToast('Kategori berita dihapus.');
+        }
+        return;
+      }
+
       const editNews = e.target.closest('[data-edit-news]');
       if (editNews) {
         const item = pState.news.find((n) => n.id === editNews.getAttribute('data-edit-news'));
         if (!item) return;
+        const chosenCat = item.category || getNewsCategories()[0];
+        renderNewsCategoriesManager(chosenCat);
         document.getElementById('news-edit-id').value = item.id;
         document.getElementById('news-title').value = item.title || '';
-        document.getElementById('news-category').value = item.category || 'Pengumuman';
+        document.getElementById('news-category').value = chosenCat;
         document.getElementById('news-date').value = item.date || todayDateIso();
         document.getElementById('news-author').value = item.author || '';
         document.getElementById('news-image-url').value = item.imageUrl || '';
@@ -2448,6 +2527,32 @@ window.OLIMPIADE_DATA = (function () {
           syncToPublic(true);
           showToast('Peraturan umum diperbarui.');
         }
+        return;
+      }
+      if (e.target.matches('[data-edit-news-cat]')) {
+        const idx = Number(e.target.getAttribute('data-edit-news-cat'));
+        const cats = getNewsCategories();
+        const oldName = cats[idx];
+        const nextName = e.target.value.trim();
+        if (!oldName) return;
+        if (!nextName) {
+          e.target.value = oldName;
+          return;
+        }
+        if (nextName === oldName) return;
+        if (cats.some((c, i) => i !== idx && c.toLowerCase() === nextName.toLowerCase())) {
+          showToast('Nama kategori sudah digunakan.');
+          e.target.value = oldName;
+          return;
+        }
+        cats[idx] = nextName;
+        pState.news.forEach((n) => {
+          if (n.category === oldName) n.category = nextName;
+        });
+        syncToPublic(true);
+        renderNewsCategoriesManager();
+        renderNewsAdmin();
+        showToast('Kategori berita diperbarui.');
         return;
       }
       if (e.target.matches('[data-prodi-field="color"], [data-prodi-field="code"]')) {

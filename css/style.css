@@ -1043,7 +1043,7 @@ body.app-shell-mode .app-view.hero-section.active {
   gap: 18px;
   padding-left: 14px;
   will-change: transform;
-  animation: marqueeScroll 36s linear infinite;
+  animation: marqueeScroll 44s linear infinite;
 }
 .live-ticker-bar:hover .ticker-track { animation-play-state: paused; }
 .ticker-sep { color: var(--gold-400); }
@@ -3061,6 +3061,130 @@ body.app-shell-mode .app-view.active {
 
 @media (max-width: 720px) {
   .venue-admin-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==================== V4.5: HASIL LAGA 1 LOKASI, PERATURAN RAPI & KATEGORI BERITA ==================== */
+.specific-rules-meta.rules-meta-2col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.meta-pill-box {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.venue-clean-list {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+.venue-clean-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--emerald-950);
+  line-height: 1.4;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(24, 74, 56, 0.14);
+  border-radius: 9px;
+}
+.venue-clean-list li > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--emerald-700);
+}
+.venue-clean-list a.inline-map-link {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 7px;
+  width: 100%;
+  text-decoration: none;
+  color: var(--emerald-950);
+  transition: color 0.16s ease;
+}
+.venue-clean-list a.inline-map-link svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--emerald-700);
+}
+.venue-clean-list a.inline-map-link:hover {
+  color: var(--crimson-600);
+  text-decoration: underline;
+}
+.venue-clean-list a.inline-map-link:hover svg {
+  color: var(--crimson-600);
+}
+
+.result-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.result-head .sch-badges {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.result-head .sport-chip,
+.result-head .round-chip {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.result-date-tag {
+  color: var(--ink-500);
+  font-weight: 700;
+  font-size: 0.77rem;
+  line-height: 1.35;
+}
+.result-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.83rem;
+  color: var(--ink-700);
+}
+.result-venue-row {
+  margin-top: 2px;
+}
+
+.news-cat-admin-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.news-cat-admin-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  background: var(--cream-100);
+  border: 1.5px solid var(--cream-300);
+  border-radius: 11px;
+  padding: 6px;
+}
+.news-cat-admin-row .btn-tiny.danger:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .specific-rules-meta.rules-meta-2col {
+    grid-template-columns: 1fr;
+  }
+  .news-cat-admin-list {
     grid-template-columns: 1fr;
   }
 }

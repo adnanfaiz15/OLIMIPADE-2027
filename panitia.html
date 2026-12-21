@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=11" />
+  <link rel="stylesheet" href="css/style.css?v=12" />
 </head>
 <body class="app-shell-mode panitia-body">
   <!-- ================= LOGIN PIN PANITIA ================= -->
@@ -554,6 +554,15 @@
             <h2 class="section-title">Berita &amp; Cloud Sync</h2>
           </div>
 
+          <div class="parchment-card" style="margin-bottom:22px">
+            <h3 style="margin-top:0;font-family:var(--font-display);color:var(--emerald-950)">Kategori Berita</h3>
+            <form id="news-cat-add-form" class="rule-add-bar" style="margin-top:10px">
+              <input type="text" id="new-news-cat-input" placeholder="Tambah kategori baru (mis. Dokumentasi, Hasil, Jadwal)..." required />
+              <button type="submit" class="btn-emerald-sm">Tambah Kategori</button>
+            </form>
+            <div class="news-cat-admin-list" id="admin-news-cats-list"></div>
+          </div>
+
           <div class="publish-grid" style="margin-bottom:26px">
             <div class="parchment-card">
               <h3 id="news-form-heading">Tulis Berita Baru</h3>
@@ -566,12 +575,7 @@
                 <div class="form-row-2">
                   <div class="form-group">
                     <label for="news-category">Kategori</label>
-                    <select id="news-category">
-                      <option value="Pengumuman">Pengumuman</option>
-                      <option value="Match Report">Match Report</option>
-                      <option value="Technical Meeting">Technical Meeting</option>
-                      <option value="Highlight">Highlight</option>
-                    </select>
+                    <select id="news-category"></select>
                   </div>
                   <div class="form-group">
                     <label for="news-date">Tanggal</label>
@@ -818,11 +822,11 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/data.js?v=11"></script>
-  <script src="js/illustrations.js?v=11"></script>
-  <script src="js/sound.js?v=11"></script>
-  <script src="js/wheel.js?v=11"></script>
-  <script src="js/bracket.js?v=11"></script>
-  <script src="js/panitia.js?v=11"></script>
+  <script src="js/data.js?v=12"></script>
+  <script src="js/illustrations.js?v=12"></script>
+  <script src="js/sound.js?v=12"></script>
+  <script src="js/wheel.js?v=12"></script>
+  <script src="js/bracket.js?v=12"></script>
+  <script src="js/panitia.js?v=12"></script>
 </body>
 </html>

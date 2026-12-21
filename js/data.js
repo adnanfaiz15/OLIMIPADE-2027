@@ -73,6 +73,7 @@ window.OLIMPIADE_DATA = (function () {
       tiktok: '',
       whatsapp: 'https://wa.me/6281234567890',
     },
+    newsCategories: ['Pengumuman', 'Match Report', 'Technical Meeting', 'Highlight'],
   };
 
   // Sponsor Awal (bisa upload/hapus di Web Panitia Tab Event & Link / Sponsor)
