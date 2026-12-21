@@ -92,9 +92,10 @@
       });
       changed = true;
     }
-    if (Array.isArray(parsed.schedules)) { pubState.schedules = parsed.schedules; changed = true; }
-    if (Array.isArray(parsed.results)) { pubState.results = parsed.results; changed = true; }
+    pubState.schedules = Array.isArray(parsed.schedules) ? parsed.schedules : [];
+    pubState.results = Array.isArray(parsed.results) ? parsed.results : [];
     if (Array.isArray(parsed.faculties)) { pubState.faculties = parsed.faculties; changed = true; }
+    changed = true;
 
     if (changed) {
       renderAllDynamic();
@@ -271,10 +272,15 @@
   // ==================== RUNNING TICKER & HERO HIGHLIGHTS ====================
   function renderLiveTickerAndHero() {
     const standings = DATA.computeFacultyStandings(pubState.brackets, pubState.faculties);
+    const totalAllMedals = standings.reduce((acc, f) => acc + f.total, 0);
     const top = standings[0];
-    if (top) {
+
+    if (totalAllMedals > 0 && top) {
       document.getElementById('hero-leader-code').textContent = `🥇 ${top.code}`;
       document.getElementById('hero-leader-label').textContent = `${top.points} Poin (${top.gold}E • ${top.silver}P • ${top.bronze}Pr)`;
+    } else {
+      document.getElementById('hero-leader-code').textContent = '🏆 0 Medali';
+      document.getElementById('hero-leader-label').textContent = 'Menunggu Laga Pembuka';
     }
 
     // Dropdown fakultas pada modal daftar
@@ -286,9 +292,11 @@
     const live = pubState.schedules.find((s) => s.status === 'Berlangsung');
     const upcoming = pubState.schedules.find((s) => s.status === 'Akan Datang');
     const match = live || upcoming || pubState.schedules[0];
+    const nextMatchBox = document.getElementById('hero-next-match');
+
     if (match) {
       const comp = getCompetition(match.sportId);
-      document.getElementById('hero-next-match').innerHTML = `
+      nextMatchBox.innerHTML = `
         <div class="next-match-info">
           <span class="next-match-tag">${live ? '● SEDANG BERLANGSUNG' : 'LAGA TERDEKAT'} • ${comp.name.toUpperCase()}</span>
           <strong>${match.teamA} vs ${match.teamB}</strong>
@@ -296,13 +304,26 @@
         </div>
         <button type="button" class="btn-emerald-sm" data-go-view="jadwal">Lihat Jadwal →</button>
       `;
+    } else {
+      nextMatchBox.innerHTML = `
+        <div class="next-match-info">
+          <span class="next-match-tag prelaunch-tag">📅 JADWAL &amp; BAGAN BELUM TERSEDIA</span>
+          <strong>Akan diumumkan resmi setelah Technical Meeting</strong>
+          <small>Siapkan tim &amp; baca Buku Panduan 7 cabang lomba sejak sekarang!</small>
+        </div>
+        <button type="button" class="btn-emerald-sm" data-go-view="lomba">Baca Guidebook →</button>
+      `;
     }
 
     // Isi Marquee Ticker Bergerak (duplikat 2x agar seamless loop)
     const items = [
       `🏆 ${DATA.EVENT_INFO.name}: ${DATA.EVENT_INFO.themeTitle}`,
-      top ? `👑 Puncak Klasemen: ${top.name} (${top.points} Poin — 🥇${top.gold} 🥈${top.silver} 🥉${top.bronze})` : '',
-      live ? `🔴 LIVE SEKARANG: ${getCompetition(live.sportId).name} — ${live.teamA} (${live.scoreA || 0}) vs (${live.scoreB || 0}) ${live.teamB}` : '',
+      totalAllMedals > 0 && top
+        ? `👑 Puncak Klasemen: ${top.name} (${top.points} Poin — 🥇${top.gold} 🥈${top.silver} 🥉${top.bronze})`
+        : `📢 INFO RESMI: Jadwal & Bagan Pertandingan belum tersedia — akan dirilis setelah Pendaftaran & Technical Meeting!`,
+      live
+        ? `🔴 LIVE SEKARANG: ${getCompetition(live.sportId).name} — ${live.teamA} (${live.scoreA || 0}) vs (${live.scoreB || 0}) ${live.teamB}`
+        : `⏳ Persiapkan kontingen terbaikmu dari sekarang — baca Guidebook & Peraturan di menu 7 Lomba!`,
       `⚖️ Bobot Poin Resmi: 🥇 Emas = 5 Poin • 🥈 Perak = 3 Poin • 🥉 Perunggu = 2 Poin`,
       `🏀 7 Cabang Lomba: Basket Putra • Basket Putri • Futsal • Voli • Badminton • PES • Mobile Legends`,
     ].filter(Boolean);
@@ -348,34 +369,50 @@
   // ==================== KLASEMEN MEDALI FAKULTAS OTOMATIS (5 / 3 / 2 POIN) ====================
   function renderFacultyMedals() {
     const sorted = DATA.computeFacultyStandings(pubState.brackets, pubState.faculties);
-    const top3 = [sorted[1], sorted[0], sorted[2]].filter(Boolean);
-
-    document.getElementById('medal-podium').innerHTML = top3.map((fac) => {
-      const rank = sorted.indexOf(fac) + 1;
-      const medalIcon = rank === 1 ? '👑' : rank === 2 ? '🥈' : '🥉';
-      const rankText = rank === 1 ? 'PERINGKAT 1 • JUARA UMUM SEMENTARA' : `PERINGKAT ${rank}`;
-      return `
-        <div class="podium-card podium-rank-${rank}">
-          <div class="podium-crown">${medalIcon}</div>
-          <div class="faculty-shield" style="background:${fac.color}">${fac.code}</div>
-          <span class="podium-rank-label">${rankText}</span>
-          <h4>${fac.name}</h4>
-          <p class="podium-motto">"${fac.motto}"</p>
-          <div class="podium-medals-row">
-            <span class="pm-pill gold">🥇 ${fac.gold}</span>
-            <span class="pm-pill silver">🥈 ${fac.silver}</span>
-            <span class="pm-pill bronze">🥉 ${fac.bronze}</span>
-          </div>
-          <div class="podium-points">${fac.points} Poin • ${fac.total} Medali</div>
-        </div>
-      `;
-    }).join('');
-
     const sumGold = sorted.reduce((acc, f) => acc + f.gold, 0);
     const sumSilver = sorted.reduce((acc, f) => acc + f.silver, 0);
     const sumBronze = sorted.reduce((acc, f) => acc + f.bronze, 0);
+    const hasAnyMedal = sumGold + sumSilver + sumBronze > 0;
+
+    if (!hasAnyMedal) {
+      document.getElementById('medal-podium').innerHTML = `
+        <div class="podium-prelaunch-banner">
+          <div class="notice-icon-circle">🏆</div>
+          <div class="notice-body">
+            <span class="notice-badge">⏳ BELUM ADA PEROLEHAN MEDALI</span>
+            <h4>Pertandingan Belum Dimulai — Podium Juara Umum Masih Terbuka!</h4>
+            <p>
+              Seluruh kontingen saat ini masih berada pada <strong>0 poin</strong>. Begitu babak <strong>Grand Final</strong> dan <strong>Perebutan Juara 3</strong> pada tiap cabang selesai, medali <strong>🥇 Emas (5 pt)</strong>, <strong>🥈 Perak (3 pt)</strong>, dan <strong>🥉 Perunggu (2 pt)</strong> akan langsung masuk ke podium ini secara otomatis!
+            </p>
+          </div>
+        </div>
+      `;
+    } else {
+      const top3 = [sorted[1], sorted[0], sorted[2]].filter(Boolean);
+      document.getElementById('medal-podium').innerHTML = top3.map((fac) => {
+        const rank = sorted.indexOf(fac) + 1;
+        const medalIcon = rank === 1 ? '👑' : rank === 2 ? '🥈' : '🥉';
+        const rankText = rank === 1 ? 'PERINGKAT 1 • JUARA UMUM SEMENTARA' : `PERINGKAT ${rank}`;
+        return `
+          <div class="podium-card podium-rank-${rank}">
+            <div class="podium-crown">${medalIcon}</div>
+            <div class="faculty-shield" style="background:${fac.color}">${fac.code}</div>
+            <span class="podium-rank-label">${rankText}</span>
+            <h4>${fac.name}</h4>
+            <p class="podium-motto">"${fac.motto}"</p>
+            <div class="podium-medals-row">
+              <span class="pm-pill gold">🥇 ${fac.gold}</span>
+              <span class="pm-pill silver">🥈 ${fac.silver}</span>
+              <span class="pm-pill bronze">🥉 ${fac.bronze}</span>
+            </div>
+            <div class="podium-points">${fac.points} Poin • ${fac.total} Medali</div>
+          </div>
+        `;
+      }).join('');
+    }
+
     document.getElementById('medal-summary-strip').innerHTML = `
-      <div class="ms-box"><strong>${sorted.length}</strong><span>Kontingen Fakultas</span></div>
+      <div class="ms-box"><strong>${sorted.length}</strong><span>Kontingen Terdaftar</span></div>
       <div class="ms-box gold"><strong>🥇 ${sumGold}</strong><span>Emas (×5 Poin)</span></div>
       <div class="ms-box silver"><strong>🥈 ${sumSilver}</strong><span>Perak (×3 Poin)</span></div>
       <div class="ms-box bronze"><strong>🥉 ${sumBronze}</strong><span>Perunggu (×2 Poin)</span></div>
@@ -420,7 +457,7 @@
       const b = pubState.brackets[c.id];
       const view = BRACKET.computeBracketView(b);
       const filled = (b.slots || []).filter((s) => s && s.trim()).length;
-      let statusLabel = filled === 6 ? 'Siap Tanding' : `Undian ${filled}/6`;
+      let statusLabel = filled === 0 ? 'Belum Diundi' : filled === 6 ? 'Siap Tanding' : `Undian ${filled}/6`;
       let extraClass = '';
       if (view.champion) { statusLabel = `🥇 ${view.champion}`; extraClass = 'done'; }
       else if (b.matches.p1.winner || b.matches.p2.winner || b.matches.sf1.winner || b.matches.sf2.winner) statusLabel = 'Sedang Jalan';
@@ -456,7 +493,27 @@
     const filteredSch = pubState.schedules.filter((s) => (filter === 'all' || s.sportId === filter) && (pubState.activeScheduleDay === 'all' || s.day === pubState.activeScheduleDay));
     const schList = document.getElementById('schedule-list');
     if (filteredSch.length === 0) {
-      schList.innerHTML = `<div class="parchment-card">Belum ada jadwal pertandingan untuk filter ini.</div>`;
+      const isGlobalEmpty = pubState.schedules.length === 0;
+      schList.innerHTML = `
+        <div class="empty-notice-card">
+          <div class="notice-icon-circle">📅</div>
+          <span class="notice-badge">${isGlobalEmpty ? '⏳ TAHAP PRA-PENDAFTARAN / PERSIAPAN' : 'FILTER KOSONG'}</span>
+          <h3>${isGlobalEmpty ? 'Jadwal Pertandingan Belum Tersedia' : 'Belum Ada Jadwal untuk Cabang Ini'}</h3>
+          <p>
+            ${
+              isGlobalEmpty
+                ? 'Saat ini turnamen masih berada pada tahap <strong>sebelum pendaftaran / sebelum Technical Meeting</strong>. Jadwal resmi seluruh 7 cabang lomba akan segera diumumkan dan otomatis tampil di halaman ini setelah proses pengundian Technical Meeting selesai!'
+                : 'Belum ada jadwal pertandingan yang dirilis untuk cabang lomba yang dipilih. Silakan cek kembali setelah Technical Meeting.'
+            }
+          </p>
+          <div class="empty-notice-actions">
+            <button type="button" class="btn-coral btn-sm" id="btn-empty-open-reg">Daftar Tim Sekarang</button>
+            <button type="button" class="btn-emerald-sm" data-go-view="lomba">📖 Baca Buku Panduan 7 Lomba</button>
+          </div>
+        </div>
+      `;
+      const emptyRegBtn = document.getElementById('btn-empty-open-reg');
+      if (emptyRegBtn) emptyRegBtn.addEventListener('click', () => openRegisterModal());
     } else {
       schList.innerHTML = filteredSch.map((s) => {
         const comp = getCompetition(s.sportId);
@@ -510,7 +567,19 @@
     const filteredRes = filter === 'all' ? mergedResults : mergedResults.filter((r) => r.sportId === filter);
     const resGrid = document.getElementById('results-grid');
     if (filteredRes.length === 0) {
-      resGrid.innerHTML = `<div class="parchment-card">Belum ada hasil pertandingan tercatat untuk cabang ini.</div>`;
+      resGrid.innerHTML = `
+        <div class="empty-notice-card" style="grid-column:1 / -1">
+          <div class="notice-icon-circle">🏅</div>
+          <span class="notice-badge">⏳ MENUNGGU LAGA DIMULAI</span>
+          <h3>Belum Ada Hasil Pertandingan</h3>
+          <p>
+            Pertandingan Olimpiade belum berlangsung. Skor akhir, status <strong>LOLOS / GUGUR</strong>, serta daftar <strong>MVP</strong> akan otomatis muncul secara live di sini segera setelah setiap laga selesai!
+          </p>
+          <div class="empty-notice-actions">
+            <button type="button" class="btn-emerald-sm" data-go-view="bagan">Lihat Skema Bagan 6 Tim →</button>
+          </div>
+        </div>
+      `;
     } else {
       resGrid.innerHTML = filteredRes.map((r) => {
         const comp = getCompetition(r.sportId);

@@ -151,8 +151,8 @@
         DATA.COMPETITIONS.forEach((c) => {
           if (json.brackets[c.id]) pState.brackets[c.id] = normalizeBracket(json.brackets[c.id], c);
         });
-        if (Array.isArray(json.schedules)) pState.schedules = json.schedules;
-        if (Array.isArray(json.results)) pState.results = json.results;
+        pState.schedules = Array.isArray(json.schedules) ? json.schedules : [];
+        pState.results = Array.isArray(json.results) ? json.results : [];
         if (Array.isArray(json.faculties)) pState.faculties = json.faculties;
         localStorage.setItem(DATA.SHARED_STORAGE_KEY, JSON.stringify(buildSharedPayload()));
         renderAll();

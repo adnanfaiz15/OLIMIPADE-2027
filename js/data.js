@@ -492,48 +492,8 @@ window.OLIMPIADE_DATA = (function () {
     },
   ];
 
-  const INITIAL_SCHEDULES = [
-    {
-      id: 'sch-1', sportId: 'basket-putra', round: 'Grand Final', day: 'Hari 3 • Rabu, 17 Feb 2027',
-      time: '15:00 WIB', venue: 'GOR Utama Lap. A', teamA: 'FT Garuda', teamB: 'FMIPA Orbit',
-      status: 'Selesai', scoreA: '64', scoreB: '59',
-    },
-    {
-      id: 'sch-2', sportId: 'basket-putra', round: 'Perebutan Juara 3', day: 'Hari 3 • Rabu, 17 Feb 2027',
-      time: '13:30 WIB', venue: 'GOR Utama Lap. A', teamA: 'FH Justice', teamB: 'FISIP United',
-      status: 'Selesai', scoreA: '52', scoreB: '48',
-    },
-    {
-      id: 'sch-3', sportId: 'futsal', round: 'Grand Final', day: 'Hari 3 • Rabu, 17 Feb 2027',
-      time: '16:30 WIB', venue: 'Arena Indoor Futsal', teamA: 'FT Strikers', teamB: 'FEB Tornado',
-      status: 'Berlangsung', scoreA: '2', scoreB: '2',
-    },
-    {
-      id: 'sch-4', sportId: 'basket-putri', round: 'Penyisihan 1', day: 'Hari 1 • Senin, 15 Feb 2027',
-      time: '10:00 WIB', venue: 'GOR Utama Lap. B', teamA: 'FEB Srikandi', teamB: 'FK Valkyrie',
-      status: 'Akan Datang', scoreA: '', scoreB: '',
-    },
-    {
-      id: 'sch-5', sportId: 'voli', round: 'Penyisihan 1', day: 'Hari 1 • Senin, 15 Feb 2027',
-      time: '14:30 WIB', venue: 'GOR Utama Lap. Voli', teamA: 'FMIPA Spikers', teamB: 'FT Halilintar',
-      status: 'Akan Datang', scoreA: '', scoreB: '',
-    },
-    {
-      id: 'sch-6', sportId: 'badminton', round: 'Penyisihan 1', day: 'Hari 2 • Selasa, 16 Feb 2027',
-      time: '09:00 WIB', venue: 'Hall Cendrawasih Ct. 1', teamA: 'FK Shuttle', teamB: 'FT Garuda BC',
-      status: 'Akan Datang', scoreA: '', scoreB: '',
-    },
-    {
-      id: 'sch-7', sportId: 'pes', round: 'Penyisihan 1', day: 'Hari 2 • Selasa, 16 Feb 2027',
-      time: '11:00 WIB', venue: 'Auditorium Console A', teamA: 'FEB Vortex FC', teamB: 'FISIP TikiTaka',
-      status: 'Akan Datang', scoreA: '', scoreB: '',
-    },
-    {
-      id: 'sch-8', sportId: 'mobile-legends', round: 'Penyisihan 1', day: 'Hari 2 • Selasa, 16 Feb 2027',
-      time: '13:30 WIB', venue: 'Main Stage MLBB', teamA: 'FT Aether', teamB: 'FMIPA Eclipse',
-      status: 'Akan Datang', scoreA: '', scoreB: '',
-    },
-  ];
+  // Jadwal awal kosong sebelum Technical Meeting (otomatis menampilkan keterangan resmi "Jadwal Belum Tersedia")
+  const INITIAL_SCHEDULES = [];
 
   const INITIAL_RESULTS = [];
 
@@ -576,43 +536,12 @@ window.OLIMPIADE_DATA = (function () {
     };
   }
 
-  // Contoh awal:
-  // - Basket Putra sudah selesai penuh (Final + Juara 3) -> Otomatis menyumbang Emas FT, Perak FMIPA, Perunggu FH!
-  // - Futsal sudah masuk babak Final & Juara 3 -> Panitia bisa langsung coba input skor Final & Juara 3 untuk melihat medali otomatis bertambah!
+  // Seluruh 7 bagan awal kosong (0/6 slot) untuk publikasi jauh hari sebelum pendaftaran & Technical Meeting
   const INITIAL_BRACKETS = (function () {
     const map = {};
     COMPETITIONS.forEach((c) => {
       map[c.id] = createEmptyBracket(c.defaultTeams, c.defaultFaculties);
     });
-
-    map['basket-putra'] = {
-      poolTeams: [...COMPETITIONS[0].defaultTeams],
-      poolFaculties: [...COMPETITIONS[0].defaultFaculties],
-      slots: ['FT Garuda', 'FEB Thunder', 'FK Medics', 'FMIPA Orbit', 'FH Justice', 'FISIP United'],
-      matches: {
-        p1: { scoreA: '58', scoreB: '51', winner: 'A', mvp: 'Aldi — FT (22 PTS)' },
-        p2: { scoreA: '49', scoreB: '56', winner: 'B', mvp: 'Dimas — FMIPA (19 PTS)' },
-        sf1: { scoreA: '61', scoreB: '54', winner: 'A', mvp: 'Aldi — FT (24 PTS)' },
-        sf2: { scoreA: '60', scoreB: '53', winner: 'A', mvp: 'Bima — FMIPA (21 PTS)' },
-        final: { scoreA: '64', scoreB: '59', winner: 'A', mvp: 'Aldi Saputra — FT (MVP Final)' },
-        thirdPlace: { scoreA: '52', scoreB: '48', winner: 'A', mvp: 'Rendi — FH (18 PTS)' },
-      },
-    };
-
-    map['futsal'] = {
-      poolTeams: [...COMPETITIONS[2].defaultTeams],
-      poolFaculties: [...COMPETITIONS[2].defaultFaculties],
-      slots: ['FT Strikers', 'FH Ksatria FC', 'FEB Tornado', 'FMIPA Bima FC', 'FK Samudra', 'FISIP Kilat'],
-      matches: {
-        p1: { scoreA: '4', scoreB: '2', winner: 'A', mvp: 'Reza — FT (3 Gol)' },
-        p2: { scoreA: '3', scoreB: '1', winner: 'A', mvp: 'Fikri — FEB (2 Gol)' },
-        sf1: { scoreA: '5', scoreB: '3', winner: 'A', mvp: 'Reza — FT' },
-        sf2: { scoreA: '2', scoreB: '1', winner: 'A', mvp: 'Bagus — FEB' },
-        final: { scoreA: '', scoreB: '', winner: null },
-        thirdPlace: { scoreA: '', scoreB: '', winner: null },
-      },
-    };
-
     return map;
   })();
 

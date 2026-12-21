@@ -226,9 +226,28 @@ window.OLIMPIADE_BRACKET = (function () {
       poolTeams: (state && state.poolTeams) || [],
     };
     const filledCount = ((state && state.slots) || []).filter((s) => s && s.trim()).length;
+    const isUnseededPublic = readOnly && filledCount === 0;
+
+    const emptyNoticeHtml = isUnseededPublic
+      ? `
+        <div class="bracket-empty-notice">
+          <div class="notice-icon-circle">🎡</div>
+          <div class="notice-body">
+            <span class="notice-badge">⏳ BELUM TERSEDIA • MENUNGGU TECHNICAL MEETING</span>
+            <h4>Bagan Pertandingan Belum Tersedia</h4>
+            <p>
+              Pengundian tim belum dilakukan karena saat ini masih dalam tahap <strong>pra-pendaftaran / persiapan turnamen</strong>.
+              Bagan resmi 6 tim akan otomatis tampil di sini secara live segera setelah proses <strong>Drawing Lingkaran saat Technical Meeting</strong>!
+            </p>
+          </div>
+        </div>
+        <div class="bracket-preview-caption">Pratinjau Skema Bagan 6 Tim Sistem Gugur + Perebutan Juara 3 (Belum Diisi Tim):</div>
+      `
+      : '';
 
     return `
       <div class="bracket-wrapper">
+        ${emptyNoticeHtml}
         <div class="bracket-meta-bar">
           <div class="bracket-legend">
             <span class="legend-chip"><i class="dot-emerald"></i> Penyisihan: Kalah = Gugur</span>
@@ -244,7 +263,7 @@ window.OLIMPIADE_BRACKET = (function () {
           }
         </div>
 
-        <div class="bracket-tree">
+        <div class="bracket-tree ${isUnseededPublic ? 'bracket-preview-dim' : ''}">
           <div class="bk-col col-r1">
             <div class="bk-col-title"><span>Babak Penyisihan</span><small>4 Tim • Kalah = Gugur</small></div>
             <div class="bk-col-matches">
