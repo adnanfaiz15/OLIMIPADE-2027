@@ -92,6 +92,35 @@ window.OLIMPIADE_SOUND = (function () {
     osc.stop(now + 0.05);
   }
 
+  // Suara pop halus untuk konfirmasi simpan/login
+  function playPop() {
+    const audio = ensureContext();
+    if (!audio) return;
+
+    const now = audio.currentTime;
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(760, now + 0.075);
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(now);
+    osc.stop(now + 0.095);
+  }
+
+  function playFanfare(isBye = false) {
+    playWinFanfare(isBye);
+  }
+
+  function toggle() {
+    muted = !muted;
+    return !muted;
+  }
+
   function setMuted(val) {
     muted = Boolean(val);
   }
@@ -103,7 +132,10 @@ window.OLIMPIADE_SOUND = (function () {
   return {
     playTick,
     playWinFanfare,
+    playFanfare,
     playClick,
+    playPop,
+    toggle,
     setMuted,
     isMuted,
   };
