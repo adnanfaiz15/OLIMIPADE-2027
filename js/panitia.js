@@ -1,0 +1,706 @@
+/* ============================================================================
+ * CONTROLLER PORTAL KHUSUS PANITIA OLIMPIADE 2027 (panitia.html)
+ * ============================================================================ */
+
+(function () {
+  const DATA = window.OLIMPIADE_DATA;
+  const ART = window.OLIMPIADE_ART;
+  const SOUND = window.OLIMPIADE_SOUND;
+  const WHEEL = window.OLIMPIADE_WHEEL;
+  const BRACKET = window.OLIMPIADE_BRACKET;
+
+  const STORAGE_KEY = 'olimpiade_2027_panitia_state_v2';
+  const SESSION_AUTH_KEY = 'olimpiade_2027_panitia_unlocked';
+
+  const pState = {
+    activeView: 'tm',
+    brackets: DATA.createInitialBrackets(),
+    schedules: JSON.parse(JSON.stringify(DATA.INITIAL_SCHEDULES)),
+    results: JSON.parse(JSON.stringify(DATA.INITIAL_RESULTS)),
+    faculties: JSON.parse(JSON.stringify(DATA.INITIAL_FACULTY_MEDALS)),
+    tmSport: DATA.COMPETITIONS[1].id,
+    tmMode: 'auto',
+    tmTargetSlot: 0,
+    tmLastPlacedSlot: -1,
+    tmAutoDrawing: false,
+    scoreTabSport: DATA.COMPETITIONS[0].id,
+    scheduleFilter: 'all',
+    editingScoreContext: null,
+  };
+
+  let drawingWheel = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed.brackets) {
+        DATA.COMPETITIONS.forEach((c) => {
+          if (parsed.brackets[c.id]) pState.brackets[c.id] = parsed.brackets[c.id];
+        });
+      }
+      if (Array.isArray(parsed.schedules)) pState.schedules = parsed.schedules;
+      if (Array.isArray(parsed.results)) pState.results = parsed.results;
+      if (Array.isArray(parsed.faculties)) pState.faculties = parsed.faculties;
+    } catch (err) {
+      console.warn('Gagal muat state panitia:', err);
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        brackets: pState.brackets, schedules: pState.schedules,
+        results: pState.results, faculties: pState.faculties,
+      }));
+    } catch (err) {
+      console.warn('Gagal simpan state panitia:', err);
+    }
+  }
+
+  function getCompetition(id) {
+    return DATA.COMPETITIONS.find((c) => c.id === id) || DATA.COMPETITIONS[0];
+  }
+
+  function showToast(msg) {
+    const wrap = document.getElementById('toast-container');
+    if (!wrap) return;
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0'; el.style.transform = 'translateY(8px)'; el.style.transition = 'all 0.25s ease';
+      setTimeout(() => el.remove(), 260);
+    }, 3200);
+  }
+
+  function unlockPanitiaApp() {
+    document.getElementById('pin-gate-screen').classList.add('hidden');
+    document.getElementById('panitia-app').classList.remove('hidden');
+    if (!drawingWheel) {
+      drawingWheel = new WHEEL.DrawingWheel(
+        document.getElementById('drawing-wheel-canvas'),
+        document.getElementById('wheel-pointer')
+      );
+    }
+    renderAll();
+    setTimeout(() => drawingWheel && drawingWheel.resize(), 60);
+  }
+
+  function switchPanitiaView(viewId) {
+    pState.activeView = viewId;
+    document.querySelectorAll('#panitia-app .app-view').forEach((sec) => {
+      sec.classList.toggle('active', sec.getAttribute('data-pview-id') === viewId);
+    });
+    document.querySelectorAll('#p-nav-links [data-pview]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-pview') === viewId);
+    });
+    document.getElementById('p-nav-links').classList.remove('open');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (viewId === 'tm' && drawingWheel) setTimeout(() => drawingWheel.resize(), 60);
+    if (viewId === 'publish') renderPublishSummary();
+  }
+
+  function getCurrentTMBracket() { return pState.brackets[pState.tmSport]; }
+  function findNextEmptySlot(slots) {
+    for (let i = 0; i < 6; i++) if (!slots[i] || !slots[i].trim()) return i;
+    return -1;
+  }
+
+  function getRemainingWheelItems(bState) {
+    const placedSet = new Set((bState.slots || []).map((s) => (s || '').trim().toLowerCase()).filter(Boolean));
+    const items = [];
+    (bState.poolTeams || []).forEach((team, idx) => {
+      const clean = (team || '').trim();
+      if (clean && !placedSet.has(clean.toLowerCase())) items.push({ name: clean, colorIndex: idx });
+    });
+    return items;
+  }
+
+  function renderTMWorkspace() {
+    const comp = getCompetition(pState.tmSport);
+    const bState = getCurrentTMBracket();
+
+    if (pState.tmTargetSlot < 0 || pState.tmTargetSlot > 5 || (bState.slots[pState.tmTargetSlot] && bState.slots[pState.tmTargetSlot].trim())) {
+      pState.tmTargetSlot = findNextEmptySlot(bState.slots);
+    }
+
+    document.getElementById('tm-sport-select').value = pState.tmSport;
+    document.getElementById('tm-sport-meta-label').textContent = `${comp.name} • ${comp.format}`;
+    document.getElementById('tm-bracket-heading').textContent = `3. Bagan Sistem Gugur 6 Tim — ${comp.name}`;
+    document.getElementById('btn-tm-mode-auto').classList.toggle('active', pState.tmMode === 'auto');
+    document.getElementById('btn-tm-mode-manual').classList.toggle('active', pState.tmMode === 'manual');
+    document.getElementById('tm-bracket-mode-hint').textContent = pState.tmMode === 'auto'
+      ? 'Mode Otomatis aktif — klik slot kosong untuk memilih target undian, atau putar roda langsung.'
+      : 'Mode Manual aktif — pilih tim dari dropdown atau ketik langsung pada setiap slot bagan.';
+
+    const placedSet = new Set((bState.slots || []).map((s) => (s || '').trim().toLowerCase()).filter(Boolean));
+    document.getElementById('tm-team-inputs').innerHTML = bState.poolTeams.map((team, idx) => {
+      const isDrawn = team.trim() && placedSet.has(team.trim().toLowerCase());
+      const segColor = WHEEL.SEGMENT_COLORS[idx % WHEEL.SEGMENT_COLORS.length].bg;
+      return `
+        <div class="tm-team-field ${isDrawn ? 'is-drawn' : ''}">
+          <span class="tm-color-dot" style="background:${segColor}"></span>
+          <input type="text" class="tm-pool-input" data-pool-idx="${idx}" value="${(team || '').replace(/"/g, '&quot;')}" placeholder="Nama Tim ${idx + 1}" maxlength="28" />
+          ${isDrawn ? '<span class="tm-drawn-check">✓</span>' : ''}
+        </div>
+      `;
+    }).join('');
+
+    const remaining = getRemainingWheelItems(bState);
+    if (drawingWheel) drawingWheel.setItems(remaining);
+    document.getElementById('tm-remaining-badge').textContent = `Sisa ${remaining.length} Tim`;
+    const slotInfoEl = document.getElementById('tm-next-slot-info');
+    if (pState.tmTargetSlot >= 0 && remaining.length > 0) {
+      slotInfoEl.textContent = `Target Undian Berikutnya: ${BRACKET.SLOT_LABELS[pState.tmTargetSlot].title}`;
+    } else if (remaining.length === 0) {
+      slotInfoEl.textContent = 'Seluruh 6 tim telah masuk ke bagan! Siap bertanding 🏆';
+    } else {
+      slotInfoEl.textContent = 'Lengkapi nama 6 tim di atas terlebih dahulu.';
+    }
+
+    const canSpin = remaining.length > 0 && pState.tmTargetSlot >= 0 && !pState.tmAutoDrawing;
+    document.getElementById('btn-spin-wheel').disabled = !canSpin;
+    document.getElementById('btn-auto-draw-all').disabled = !canSpin;
+
+    document.getElementById('tm-bracket-container').innerHTML = BRACKET.renderBracketHTML(pState.tmSport, bState, {
+      readOnly: false, manualMode: pState.tmMode === 'manual',
+      activeTargetSlot: pState.tmMode === 'auto' ? pState.tmTargetSlot : -1,
+      lastPlacedSlot: pState.tmLastPlacedSlot, compact: true,
+    });
+  }
+
+  function spinOneTeam(onAfterDone) {
+    const bState = getCurrentTMBracket();
+    if (getRemainingWheelItems(bState).length === 0) return;
+
+    let targetSlot = pState.tmTargetSlot;
+    if (targetSlot < 0 || (bState.slots[targetSlot] && bState.slots[targetSlot].trim())) {
+      targetSlot = findNextEmptySlot(bState.slots);
+    }
+    if (targetSlot < 0) return;
+
+    document.getElementById('btn-spin-wheel').disabled = true;
+    document.getElementById('btn-auto-draw-all').disabled = true;
+    const annEl = document.getElementById('tm-draw-announcement');
+    annEl.classList.remove('celebrate');
+    annEl.innerHTML = `🎡 Memutar roda undian untuk <strong>${BRACKET.SLOT_LABELS[targetSlot].title}</strong>...`;
+
+    drawingWheel.spin((winner) => {
+      if (!winner) return;
+      bState.slots[targetSlot] = winner.name;
+      BRACKET.sanitizeDownstream(bState);
+      pState.tmLastPlacedSlot = targetSlot;
+      pState.tmTargetSlot = findNextEmptySlot(bState.slots);
+
+      const slotMeta = BRACKET.SLOT_LABELS[targetSlot];
+      SOUND.playWinFanfare(slotMeta.isBye);
+      WHEEL.launchConfetti(slotMeta.isBye || pState.tmTargetSlot === -1);
+
+      annEl.classList.add('celebrate');
+      annEl.innerHTML = slotMeta.isBye
+        ? `🌟 SELAMAT! <strong>${winner.name}</strong> meraih <strong>${slotMeta.title}</strong> (Langsung Semifinal!)`
+        : `🎉 TERPILIH! <strong>${winner.name}</strong> resmi menempati <strong>${slotMeta.title}</strong>`;
+
+      saveState();
+      renderTMWorkspace();
+      renderAdminBracket();
+      if (typeof onAfterDone === 'function') onAfterDone();
+    });
+  }
+
+  function autoDrawAllRemaining() {
+    if (getRemainingWheelItems(getCurrentTMBracket()).length === 0) return;
+    pState.tmAutoDrawing = true;
+    function step() {
+      const curr = getCurrentTMBracket();
+      if (getRemainingWheelItems(curr).length === 0 || findNextEmptySlot(curr.slots) === -1) {
+        pState.tmAutoDrawing = false;
+        renderTMWorkspace();
+        showToast('Seluruh 6 tim berhasil diundi otomatis ke bagan!');
+        return;
+      }
+      spinOneTeam(() => setTimeout(step, 950));
+    }
+    step();
+  }
+
+  function renderAdminBracket() {
+    document.getElementById('admin-bracket-tabs').innerHTML = DATA.COMPETITIONS
+      .map((c) => `<button type="button" class="sport-tab ${c.id === pState.scoreTabSport ? 'active' : ''}" data-admin-sport="${c.id}">${c.suit} ${c.name}</button>`)
+      .join('');
+    document.getElementById('admin-bracket-container').innerHTML = BRACKET.renderBracketHTML(
+      pState.scoreTabSport, pState.brackets[pState.scoreTabSport], { readOnly: false }
+    );
+  }
+
+  function renderMedalsEditor() {
+    const sorted = [...pState.faculties].sort((a, b) => {
+      if (b.gold !== a.gold) return b.gold - a.gold;
+      if (b.silver !== a.silver) return b.silver - a.silver;
+      return b.bronze - a.bronze;
+    });
+
+    document.getElementById('admin-medals-grid').innerHTML = pState.faculties.map((fac, idx) => {
+      const rank = sorted.indexOf(fac) + 1;
+      const pts = Number(fac.gold) * 10 + Number(fac.silver) * 5 + Number(fac.bronze) * 3;
+      return `
+        <div class="admin-faculty-card" data-fac-idx="${idx}">
+          <div class="af-head">
+            <div class="af-title-row">
+              <span class="fac-mini-shield" style="background:${fac.color}">${fac.code}</span>
+              <div>
+                <span class="af-rank-tag">Peringkat #${rank} • ${pts} Poin</span>
+                <input type="text" class="af-name-input" data-fac-field="name" value="${fac.name.replace(/"/g, '&quot;')}" aria-label="Nama Fakultas" />
+              </div>
+            </div>
+            <button type="button" class="btn-tiny danger" data-del-fac="${idx}" title="Hapus Fakultas">✕</button>
+          </div>
+          <div class="af-meta-inputs">
+            <label>Kode <input type="text" maxlength="8" data-fac-field="code" value="${fac.code.replace(/"/g, '&quot;')}" /></label>
+            <label>Warna <input type="color" data-fac-field="color" value="${fac.color}" /></label>
+          </div>
+          <div class="af-counters">
+            <div class="af-counter gold"><span>🥇 Emas</span><div class="counter-ctrl"><button type="button" data-medal-delta="-1" data-medal-type="gold">−</button><strong>${fac.gold}</strong><button type="button" data-medal-delta="1" data-medal-type="gold">+</button></div></div>
+            <div class="af-counter silver"><span>🥈 Perak</span><div class="counter-ctrl"><button type="button" data-medal-delta="-1" data-medal-type="silver">−</button><strong>${fac.silver}</strong><button type="button" data-medal-delta="1" data-medal-type="silver">+</button></div></div>
+            <div class="af-counter bronze"><span>🥉 Perunggu</span><div class="counter-ctrl"><button type="button" data-medal-delta="-1" data-medal-type="bronze">−</button><strong>${fac.bronze}</strong><button type="button" data-medal-delta="1" data-medal-type="bronze">+</button></div></div>
+          </div>
+          <div class="af-highlights-field">
+            <label>Catatan Medali / Juara (pisahkan koma):</label>
+            <input type="text" data-fac-field="highlights" value="${(fac.highlights || []).join(', ').replace(/"/g, '&quot;')}" placeholder="Contoh: Emas Futsal, Perak Voli" />
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderScheduleEditor() {
+    const list = pState.scheduleFilter === 'all' ? pState.schedules : pState.schedules.filter((s) => s.sportId === pState.scheduleFilter);
+    const container = document.getElementById('p-schedule-list');
+    if (list.length === 0) {
+      container.innerHTML = `<div class="parchment-card">Belum ada jadwal untuk cabang ini. Klik "+ Tambah Jadwal Baru".</div>`;
+      return;
+    }
+    container.innerHTML = list.map((s) => {
+      const comp = getCompetition(s.sportId);
+      return `
+        <article class="schedule-card admin-sch-card" data-sch-id="${s.id}">
+          <div class="sch-time-col"><strong>${s.time}</strong><small>${s.day}</small><span class="sch-venue">📍 ${s.venue}</span></div>
+          <div class="sch-match-col">
+            <div class="sch-badges"><span class="sport-chip">${comp.name}</span><span class="round-chip">${s.round}</span></div>
+            <div class="sch-versus"><span>${s.teamA}</span><span class="sch-vs-pill">VS</span><span>${s.teamB}</span></div>
+          </div>
+          <div class="admin-sch-actions">
+            <select class="p-sch-status-select" data-sch-id="${s.id}" aria-label="Status Pertandingan">
+              <option ${s.status === 'Akan Datang' ? 'selected' : ''}>Akan Datang</option>
+              <option ${s.status === 'Berlangsung' ? 'selected' : ''}>Berlangsung</option>
+              <option ${s.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
+            </select>
+            <div class="admin-sch-score-pair">
+              <input type="text" class="p-sch-score-a" data-sch-id="${s.id}" value="${s.scoreA || ''}" placeholder="Skor A" />
+              <span>–</span>
+              <input type="text" class="p-sch-score-b" data-sch-id="${s.id}" value="${s.scoreB || ''}" placeholder="Skor B" />
+            </div>
+            <button type="button" class="btn-tiny danger" data-del-sch="${s.id}">🗑️ Hapus</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function renderPublishSummary() {
+    let drawnSports = 0, scoredMatches = 0;
+    DATA.COMPETITIONS.forEach((c) => {
+      const b = pState.brackets[c.id];
+      if ((b.slots || []).filter((s) => s && s.trim()).length === 6) drawnSports++;
+      ['p1', 'p2', 'sf1', 'sf2', 'final'].forEach((m) => { if (b.matches[m] && b.matches[m].winner) scoredMatches++; });
+    });
+    const totalGold = pState.faculties.reduce((acc, f) => acc + Number(f.gold || 0), 0);
+    document.getElementById('publish-stats').innerHTML = `
+      <div class="pstat"><strong>${drawnSports} / 7</strong><span>Cabor Selesai Undian</span></div>
+      <div class="pstat"><strong>${scoredMatches}</strong><span>Laga Bagan Terinput</span></div>
+      <div class="pstat"><strong>🥇 ${totalGold}</strong><span>Total Medali Emas</span></div>
+      <div class="pstat"><strong>${pState.schedules.length}</strong><span>Total Jadwal Laga</span></div>
+    `;
+  }
+
+  function generatePublishableDataJS() {
+    return `/* ============================================================================
+ * KONFIGURASI PUSAT PORTAL OLIMPIADE 2027 (DIHASILKAN OLEH PANEL PANITIA)
+ * Waktu Ekspor: ${new Date().toLocaleString('id-ID')}
+ * Timpa file js/data.js di repository GitHub Anda lalu Commit & Push!
+ * ============================================================================ */
+
+window.OLIMPIADE_DATA = (function () {
+  const ADMIN_CONFIG = ${JSON.stringify(DATA.ADMIN_CONFIG, null, 2)};
+
+  const EVENT_INFO = ${JSON.stringify(DATA.EVENT_INFO, null, 2)};
+
+  const INITIAL_FACULTY_MEDALS = ${JSON.stringify(pState.faculties, null, 2)};
+
+  const COMPETITIONS = ${JSON.stringify(DATA.COMPETITIONS, null, 2)};
+
+  const GENERAL_RULES = ${JSON.stringify(DATA.GENERAL_RULES, null, 2)};
+
+  const INITIAL_SCHEDULES = ${JSON.stringify(pState.schedules, null, 2)};
+
+  const INITIAL_RESULTS = ${JSON.stringify(pState.results, null, 2)};
+
+  const INITIAL_BRACKETS = ${JSON.stringify(pState.brackets, null, 2)};
+
+  const FAQS = ${JSON.stringify(DATA.FAQS, null, 2)};
+
+  function createEmptyBracket(teams) {
+    const clean = Array.isArray(teams) && teams.length === 6 ? [...teams] : ['', '', '', '', '', ''];
+    return {
+      poolTeams: clean,
+      slots: ['', '', '', '', '', ''],
+      matches: {
+        p1: { scoreA: '', scoreB: '', winner: null },
+        p2: { scoreA: '', scoreB: '', winner: null },
+        sf1: { scoreA: '', scoreB: '', winner: null },
+        sf2: { scoreA: '', scoreB: '', winner: null },
+        final: { scoreA: '', scoreB: '', winner: null },
+      },
+    };
+  }
+
+  function createInitialBrackets() {
+    return JSON.parse(JSON.stringify(INITIAL_BRACKETS));
+  }
+
+  return {
+    ADMIN_CONFIG, EVENT_INFO, INITIAL_FACULTY_MEDALS, COMPETITIONS, GENERAL_RULES,
+    INITIAL_SCHEDULES, INITIAL_RESULTS, INITIAL_BRACKETS, FAQS, createEmptyBracket, createInitialBrackets,
+  };
+})();
+`;
+  }
+
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) { el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); }
+  }
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); }
+  }
+
+  function openScoreModal(sportId, matchId) {
+    const view = BRACKET.computeBracketView(pState.brackets[sportId]);
+    const m = view[matchId];
+    if (!m || !m.teamA || !m.teamB) return;
+    const comp = getCompetition(sportId);
+    pState.editingScoreContext = { sportId, matchId };
+
+    document.getElementById('score-modal-kicker').textContent = `${comp.name.toUpperCase()} • ${m.label.toUpperCase()}`;
+    document.getElementById('score-team-a-name').textContent = m.teamA;
+    document.getElementById('score-team-b-name').textContent = m.teamB;
+    document.getElementById('winner-label-a').textContent = `${m.teamA} Menang`;
+    document.getElementById('winner-label-b').textContent = `${m.teamB} Menang`;
+    document.getElementById('score-input-a').value = m.scoreA || '';
+    document.getElementById('score-input-b').value = m.scoreB || '';
+    document.getElementById('score-mvp').value = m.mvp || '';
+    document.querySelectorAll('input[name="match-winner"]').forEach((r) => { r.checked = r.value === m.winner; });
+    openModal('modal-score');
+  }
+
+  function renderAll() {
+    renderTMWorkspace(); renderAdminBracket(); renderMedalsEditor(); renderScheduleEditor(); renderPublishSummary();
+  }
+
+  function bindEvents() {
+    document.getElementById('pin-login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (document.getElementById('pin-input').value.trim() === DATA.ADMIN_CONFIG.pin) {
+        sessionStorage.setItem(SESSION_AUTH_KEY, '1');
+        document.getElementById('pin-error').classList.add('hidden');
+        unlockPanitiaApp();
+      } else {
+        document.getElementById('pin-error').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btn-panitia-logout').addEventListener('click', () => {
+      sessionStorage.removeItem(SESSION_AUTH_KEY);
+      document.getElementById('pin-input').value = '';
+      document.getElementById('panitia-app').classList.add('hidden');
+      document.getElementById('pin-gate-screen').classList.remove('hidden');
+    });
+
+    document.getElementById('p-nav-toggle').addEventListener('click', () => {
+      document.getElementById('p-nav-links').classList.toggle('open');
+    });
+
+    document.addEventListener('click', (e) => {
+      const viewBtn = e.target.closest('[data-pview]');
+      if (viewBtn) { SOUND.playClick(); switchPanitiaView(viewBtn.getAttribute('data-pview')); return; }
+
+      const adminSportTab = e.target.closest('[data-admin-sport]');
+      if (adminSportTab) { SOUND.playClick(); pState.scoreTabSport = adminSportTab.getAttribute('data-admin-sport'); renderAdminBracket(); return; }
+
+      const scoreTrigger = e.target.closest('[data-open-score]');
+      if (scoreTrigger) { SOUND.playClick(); openScoreModal(scoreTrigger.getAttribute('data-sport'), scoreTrigger.getAttribute('data-open-score')); return; }
+
+      const pickSlot = e.target.closest('#tm-bracket-container [data-pick-slot]');
+      if (pickSlot && pState.tmMode === 'auto') {
+        const idx = Number(pickSlot.getAttribute('data-pick-slot'));
+        const bState = getCurrentTMBracket();
+        if (!bState.slots[idx] || !bState.slots[idx].trim()) {
+          pState.tmTargetSlot = idx; renderTMWorkspace();
+          showToast(`Target undian diarahkan ke ${BRACKET.SLOT_LABELS[idx].title}`);
+        }
+        return;
+      }
+
+      const deltaBtn = e.target.closest('[data-medal-delta]');
+      if (deltaBtn) {
+        const idx = Number(deltaBtn.closest('.admin-faculty-card').getAttribute('data-fac-idx'));
+        const type = deltaBtn.getAttribute('data-medal-type');
+        const delta = Number(deltaBtn.getAttribute('data-medal-delta'));
+        pState.faculties[idx][type] = Math.max(0, Number(pState.faculties[idx][type] || 0) + delta);
+        SOUND.playClick(); saveState(); renderMedalsEditor(); renderPublishSummary(); return;
+      }
+
+      const delFac = e.target.closest('[data-del-fac]');
+      if (delFac) {
+        const idx = Number(delFac.getAttribute('data-del-fac'));
+        if (pState.faculties.length <= 2) { showToast('Minimal harus ada 2 fakultas.'); return; }
+        pState.faculties.splice(idx, 1); saveState(); renderMedalsEditor(); renderPublishSummary(); return;
+      }
+
+      const delSch = e.target.closest('[data-del-sch]');
+      if (delSch) {
+        pState.schedules = pState.schedules.filter((s) => s.id !== delSch.getAttribute('data-del-sch'));
+        saveState(); renderScheduleEditor(); renderPublishSummary(); showToast('Jadwal dihapus.'); return;
+      }
+
+      const closeBtn = e.target.closest('[data-close-modal]');
+      if (closeBtn) { closeModal(closeBtn.getAttribute('data-close-modal')); return; }
+      if (e.target.classList.contains('modal-backdrop')) closeModal(e.target.id);
+    });
+
+    document.getElementById('admin-medals-grid').addEventListener('change', (e) => {
+      const inp = e.target.closest('[data-fac-field]');
+      if (!inp) return;
+      const idx = Number(inp.closest('.admin-faculty-card').getAttribute('data-fac-idx'));
+      const field = inp.getAttribute('data-fac-field');
+      if (field === 'highlights') pState.faculties[idx].highlights = inp.value.split(',').map((s) => s.trim()).filter(Boolean);
+      else pState.faculties[idx][field] = inp.value.trim();
+      saveState(); renderMedalsEditor();
+    });
+
+    document.getElementById('btn-add-faculty').addEventListener('click', () => {
+      const num = pState.faculties.length + 1;
+      pState.faculties.push({ id: 'fak-' + Date.now(), code: 'F' + num, name: 'Fakultas Baru ' + num, motto: 'Semangat Juara Olimpiade', color: '#2D6A4F', gold: 0, silver: 0, bronze: 0, highlights: [] });
+      saveState(); renderMedalsEditor(); showToast('Fakultas baru ditambahkan!');
+    });
+
+    document.getElementById('p-schedule-list').addEventListener('change', (e) => {
+      const id = e.target.getAttribute('data-sch-id');
+      if (!id) return;
+      const item = pState.schedules.find((s) => s.id === id);
+      if (!item) return;
+      if (e.target.classList.contains('p-sch-status-select')) item.status = e.target.value;
+      if (e.target.classList.contains('p-sch-score-a')) item.scoreA = e.target.value.trim();
+      if (e.target.classList.contains('p-sch-score-b')) item.scoreB = e.target.value.trim();
+      saveState(); showToast('Jadwal diperbarui!');
+    });
+
+    document.getElementById('p-sch-filter').addEventListener('change', (e) => { pState.scheduleFilter = e.target.value; renderScheduleEditor(); });
+    document.getElementById('btn-p-open-add-sch').addEventListener('click', () => openModal('modal-add-schedule'));
+
+    document.getElementById('add-schedule-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      pState.schedules.unshift({
+        id: 'sch-' + Date.now(), sportId: document.getElementById('sch-sport').value,
+        round: document.getElementById('sch-round').value, day: document.getElementById('sch-day').value.trim(),
+        time: document.getElementById('sch-time').value.trim(), venue: document.getElementById('sch-venue').value.trim(),
+        teamA: document.getElementById('sch-team-a').value.trim(), teamB: document.getElementById('sch-team-b').value.trim(),
+        status: document.getElementById('sch-status').value, scoreA: '', scoreB: '',
+      });
+      saveState(); renderScheduleEditor(); renderPublishSummary(); closeModal('modal-add-schedule'); e.target.reset();
+      showToast('Jadwal baru berhasil ditambahkan!');
+    });
+
+    const sA = document.getElementById('score-input-a');
+    const sB = document.getElementById('score-input-b');
+    function autoPickWinner() {
+      const a = Number(sA.value), b = Number(sB.value);
+      if (!Number.isNaN(a) && !Number.isNaN(b) && sA.value !== '' && sB.value !== '') {
+        if (a > b) document.querySelector('input[name="match-winner"][value="A"]').checked = true;
+        else if (b > a) document.querySelector('input[name="match-winner"][value="B"]').checked = true;
+      }
+    }
+    sA.addEventListener('input', autoPickWinner);
+    sB.addEventListener('input', autoPickWinner);
+
+    document.getElementById('score-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!pState.editingScoreContext) return;
+      const { sportId, matchId } = pState.editingScoreContext;
+      const checked = document.querySelector('input[name="match-winner"]:checked');
+      if (!checked) return;
+      pState.brackets[sportId].matches[matchId] = { scoreA: sA.value, scoreB: sB.value, winner: checked.value, mvp: document.getElementById('score-mvp').value.trim() };
+      BRACKET.sanitizeDownstream(pState.brackets[sportId]);
+      saveState(); SOUND.playWinFanfare(matchId === 'final'); if (matchId === 'final') WHEEL.launchConfetti(true);
+      renderTMWorkspace(); renderAdminBracket(); renderPublishSummary(); closeModal('modal-score');
+      showToast('Skor tersimpan! Klik tab "Publish ke Publik" untuk memperbarui web umum.');
+    });
+
+    document.getElementById('btn-clear-match-score').addEventListener('click', () => {
+      if (!pState.editingScoreContext) return;
+      const { sportId, matchId } = pState.editingScoreContext;
+      pState.brackets[sportId].matches[matchId] = { scoreA: '', scoreB: '', winner: null };
+      BRACKET.sanitizeDownstream(pState.brackets[sportId]);
+      saveState(); renderTMWorkspace(); renderAdminBracket(); renderPublishSummary(); closeModal('modal-score'); showToast('Skor direset.');
+    });
+
+    document.getElementById('tm-sport-select').addEventListener('change', (e) => {
+      pState.tmSport = e.target.value; pState.tmLastPlacedSlot = -1;
+      pState.tmTargetSlot = findNextEmptySlot(getCurrentTMBracket().slots); renderTMWorkspace();
+    });
+
+    document.querySelectorAll('[data-tm-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => { SOUND.playClick(); pState.tmMode = btn.getAttribute('data-tm-mode'); renderTMWorkspace(); });
+    });
+
+    document.getElementById('tm-team-inputs').addEventListener('input', (e) => {
+      const inp = e.target.closest('.tm-pool-input');
+      if (!inp) return;
+      const bState = getCurrentTMBracket();
+      bState.poolTeams[Number(inp.getAttribute('data-pool-idx'))] = inp.value;
+      saveState();
+      const rem = getRemainingWheelItems(bState);
+      if (drawingWheel) drawingWheel.setItems(rem);
+      document.getElementById('tm-remaining-badge').textContent = `Sisa ${rem.length} Tim`;
+      document.getElementById('btn-spin-wheel').disabled = rem.length === 0 || pState.tmTargetSlot < 0;
+      document.getElementById('btn-auto-draw-all').disabled = rem.length === 0 || pState.tmTargetSlot < 0;
+    });
+
+    document.getElementById('tm-bracket-container').addEventListener('change', (e) => {
+      const ctrl = e.target.closest('.bk-slot-select, .bk-slot-input');
+      if (!ctrl) return;
+      const sid = ctrl.getAttribute('data-sport');
+      pState.brackets[sid].slots[Number(ctrl.getAttribute('data-slot'))] = ctrl.value.trim();
+      BRACKET.sanitizeDownstream(pState.brackets[sid]); saveState(); renderTMWorkspace(); renderAdminBracket();
+    });
+
+    document.getElementById('tm-bracket-container').addEventListener('input', (e) => {
+      const inp = e.target.closest('.bk-slot-input');
+      if (!inp) return;
+      const sid = inp.getAttribute('data-sport');
+      pState.brackets[sid].slots[Number(inp.getAttribute('data-slot'))] = inp.value;
+      BRACKET.sanitizeDownstream(pState.brackets[sid]); saveState(); renderAdminBracket();
+    });
+
+    document.getElementById('btn-spin-wheel').addEventListener('click', () => spinOneTeam());
+    document.getElementById('drawing-wheel-canvas').addEventListener('click', () => { if (!document.getElementById('btn-spin-wheel').disabled) spinOneTeam(); });
+    document.getElementById('btn-auto-draw-all').addEventListener('click', () => autoDrawAllRemaining());
+
+    document.getElementById('btn-reset-slots-only').addEventListener('click', () => {
+      const bState = getCurrentTMBracket();
+      bState.slots = ['', '', '', '', '', '']; bState.matches = DATA.createEmptyBracket().matches;
+      pState.tmTargetSlot = 0; pState.tmLastPlacedSlot = -1;
+      saveState(); renderTMWorkspace(); renderAdminBracket(); showToast('Slot bagan dikosongkan. Siap undi ulang!');
+    });
+
+    document.getElementById('btn-tm-fill-sample').addEventListener('click', () => {
+      getCurrentTMBracket().poolTeams = [...getCompetition(pState.tmSport).defaultTeams];
+      saveState(); renderTMWorkspace(); showToast('6 tim contoh diisi.');
+    });
+
+    document.getElementById('btn-tm-shuffle-pool').addEventListener('click', () => {
+      const pool = getCurrentTMBracket().poolTeams;
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      saveState(); renderTMWorkspace(); showToast('Urutan tim pada roda diacak!');
+    });
+
+    document.getElementById('btn-tm-clear-all').addEventListener('click', () => {
+      pState.brackets[pState.tmSport] = DATA.createEmptyBracket(['', '', '', '', '', '']);
+      pState.tmTargetSlot = 0; pState.tmLastPlacedSlot = -1;
+      saveState(); renderTMWorkspace(); renderAdminBracket(); showToast('Daftar tim & bagan dikosongkan.');
+    });
+
+    document.getElementById('btn-tm-sound').addEventListener('click', (e) => {
+      const m = !SOUND.isMuted(); SOUND.setMuted(m); e.currentTarget.textContent = m ? '🔇 Suara: OFF' : '🔊 Suara: ON';
+    });
+
+    document.getElementById('btn-tm-fullscreen').addEventListener('click', (e) => {
+      const isFs = document.getElementById('pview-tm').classList.toggle('is-fullscreen');
+      e.currentTarget.textContent = isFs ? '✕ Keluar Layar Penuh' : '🖥️ Layar Penuh TM';
+      if (drawingWheel) setTimeout(() => drawingWheel.resize(), 80);
+    });
+
+    document.getElementById('btn-tm-print').addEventListener('click', () => {
+      document.body.classList.add('printing-tm'); window.print();
+      setTimeout(() => document.body.classList.remove('printing-tm'), 400);
+    });
+
+    document.getElementById('btn-export-datajs').addEventListener('click', () => {
+      downloadFile('data.js', generatePublishableDataJS(), 'application/javascript;charset=utf-8');
+      SOUND.playWinFanfare(false);
+      showToast('File data.js berhasil diunduh! Timpa ke folder js/ lalu Push di GitHub Desktop.');
+    });
+
+    document.getElementById('btn-p-export-json').addEventListener('click', () => {
+      downloadFile(`backup-panitia-olimpiade-${new Date().toISOString().slice(0, 10)}.json`,
+        JSON.stringify({ brackets: pState.brackets, schedules: pState.schedules, results: pState.results, faculties: pState.faculties }, null, 2),
+        'application/json'
+      );
+      showToast('Backup JSON berhasil diunduh!');
+    });
+
+    document.getElementById('input-p-import-json').addEventListener('change', (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed.brackets) pState.brackets = parsed.brackets;
+          if (parsed.schedules) pState.schedules = parsed.schedules;
+          if (parsed.results) pState.results = parsed.results;
+          if (parsed.faculties) pState.faculties = parsed.faculties;
+          saveState(); renderAll(); showToast('Data JSON berhasil dimuat!');
+        } catch { showToast('File JSON tidak valid.'); }
+      };
+      reader.readAsText(file); e.target.value = '';
+    });
+
+    document.getElementById('btn-p-reset-default').addEventListener('click', () => {
+      if (!confirm('Kembalikan seluruh bagan, medali, dan jadwal lokal ke isi file js/data.js saat ini?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      pState.brackets = DATA.createInitialBrackets();
+      pState.schedules = JSON.parse(JSON.stringify(DATA.INITIAL_SCHEDULES));
+      pState.results = JSON.parse(JSON.stringify(DATA.INITIAL_RESULTS));
+      pState.faculties = JSON.parse(JSON.stringify(DATA.INITIAL_FACULTY_MEDALS));
+      renderAll(); showToast('Data dikembalikan ke bawaan js/data.js.');
+    });
+  }
+
+  function init() {
+    loadState();
+    document.getElementById('pin-logo-slot').innerHTML = ART.getLogoSVG();
+    document.getElementById('p-nav-logo').innerHTML = ART.getLogoSVG();
+
+    const sportOptions = DATA.COMPETITIONS.map((c) => `<option value="${c.id}">${c.name} (${c.category})</option>`).join('');
+    document.getElementById('tm-sport-select').innerHTML = sportOptions;
+    document.getElementById('sch-sport').innerHTML = sportOptions;
+    document.getElementById('p-sch-filter').innerHTML = `<option value="all">Semua Cabang Lomba (7)</option>${sportOptions}`;
+
+    bindEvents();
+    if (sessionStorage.getItem(SESSION_AUTH_KEY) === '1') unlockPanitiaApp();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();

@@ -1,31 +1,22 @@
-# 🏆 Portal Resmi OLIMPIADE 2026
+# 🏆 Portal Resmi OLIMPIADE 2027 (2 Link: Publik & Panitia)
 
-Website turnamen interaktif untuk **7 Cabang Lomba** (*Basket Putra, Basket Putri, Futsal, Voli, Badminton, PES/eFootball, dan Mobile Legends*) yang menggabungkan estetika **Storybook Playing-Card & Jam Fantasi** (terinspirasi `jamborestatistikaxvi.vercel.app`) dengan struktur portal kejuaraan olahraga lengkap (terinspirasi **Porsenigama UGM**).
+Website turnamen olahraga & e-sports antar-fakultas untuk **7 Cabang Lomba** (*Basket Putra, Basket Putri, Futsal, Voli, Badminton, PES/eFootball, dan Mobile Legends*) dengan konsep **tampil per halaman (single-view ala portofolio)**, **Klasemen Perolehan Medali Fakultas**, dan pemisahan tegas antara **Halaman Publik (Read-Only)** dan **Panel Panitia (PIN)**.
+
+## 🔗 Dua Link Resmi (Setelah Publish di GitHub Pages)
+1. **Link PUBLIK (Hanya Lihat — untuk Peserta & Penonton)**:
+   `https://adnanfaiz15.github.io/OLIMIPADE-2027/` (`index.html`)
+2. **Link PANITIA (Input Skor, Drawing TM, Medali, & Jadwal — Rahasia Panitia)**:
+   `https://adnanfaiz15.github.io/OLIMIPADE-2027/panitia.html` (`panitia.html`)
+   - **PIN Default Panitia**: `OLIMPIADE2027` *(bisa diubah di `js/data.js` bagian `ADMIN_CONFIG.pin`)*
 
 ## ✨ Fitur Utama
-1. **Beranda, Hitung Mundur & Sorotan Terdekat** — Countdown real-time menuju kick-off pertandingan, statistik turnamen, dan sorotan laga aktif/terdekat.
-2. **Tentang Olimpiade, Maskot ARUNA & Asal-Usul Tema** — Penjelasan makna Olimpiade, 3 pilar nilai, ilustrasi maskot SVG animasi (**ARUNA**), dan filosofi tema.
-3. **7 Cabang Lomba ala Kartu Permainan + Buku Panduan (Guidebook)** — Filter kategori (*Olahraga Lapangan* & *E-Sports Arena*), modal **Buku Panduan** lengkap + tombol **Cetak/Simpan PDF**, dan modal **Pendaftaran Tim** lengkap dengan **Hitung Mundur** & konfirmasi WhatsApp.
-4. **Peraturan Umum & Peraturan Khusus Cabor** — Regulasi 6 tim sistem gugur (*kalah = gugur*) dan aturan teknis tiap cabang.
-5. **Jadwal & Hasil Pertandingan Live** — Filter per cabang & per hari, strip progres 7 cabang ala Porsenigama, tombol **Tambah Jadwal Panitia**, dan sinkronisasi otomatis dari skor Bagan.
-6. **Bagan Pertandingan 6 Tim (Sistem Gugur / Knock-Out)** — 4 tim di Babak Penyisihan + 2 tim tiket **★ BYE Semifinal** → Grand Final → Podium Juara 1, lengkap dengan penanda **LOLOS** / **GUGUR** dan input skor langsung.
-7. **Studio Technical Meeting (`#drawing-tm`)**:
-   - **Roda Undian Lingkaran 6 Tim (Spinning Wheel)** dengan lampu panggung, efek suara offline (Web Audio API), dan ledakan confetti.
-   - **2 Mode Fleksibel**: **Otomatis** (putar roda langsung masuk ke bagan) atau **Manual** (pilih dropdown / ketik langsung nama tim di slot bagan).
-   - **Mode Layar Penuh Proyektor TM**, **Cetak Bagan**, dan **Backup/Muat JSON**.
+- **Navigasi Per Tampilan (Single-View Portfolio Style)** — Setiap menu tampil fokus satu layar penuh dengan transisi halus & tombol *Lanjut / Kembali*.
+- **Klasemen Perolehan Medali Fakultas** — Podium Top 3 Fakultas, tabel interaktif (🥇 Emas, 🥈 Perak, 🥉 Perunggu, Total Medali, Poin), pencarian fakultas, dan status juara 7 cabor.
+- **7 Kartu Lomba ala Playing Card + Guidebook + Daftar (+ Countdown)** — Buku Panduan bisa dicetak PDF langsung, pendaftaran tersambung ke WhatsApp panitia.
+- **Bagan 6 Tim Sistem Gugur (Knock-Out: Kalah = Gugur)** — Publik hanya bisa melihat, Panitia mengundi lewat **Roda Lingkaran 6 Tim** atau **Mode Manual** dan menginput skor.
+- **Publish 1 Klik ke Publik** — Di `panitia.html` tab **Publish ke Publik**, klik **Unduh `data.js` Terbaru**, timpa ke `js/data.js`, lalu **Commit & Push** di GitHub Desktop!
 
-## 🚀 Cara Menjalankan (Tanpa Install Apa Pun!)
-1. Buka folder `olimpiade-web`.
-2. Klik dua kali file **`index.html`** — website langsung terbuka di Google Chrome / Microsoft Edge dan berfungsi 100% bahkan tanpa koneksi internet saat Technical Meeting!
-
-## 🛠️ Cara Kustomisasi oleh Panitia
-Semua data utama cukup diubah di **satu file**: `js/data.js`:
-- **Nama Event, Tanggal Hitung Mundur, WhatsApp & Lokasi**: ubah objek `EVENT_INFO`.
-- **7 Cabang Lomba, Biaya, Hadiah, Guidebook, Peraturan, & 6 Tim Default**: ubah array `COMPETITIONS`.
-- **Jadwal & Hasil Awal**: ubah `INITIAL_SCHEDULES` dan `INITIAL_RESULTS`.
-
-## 🌐 Cara Upload Online ke Vercel (Gratis, seperti `*.vercel.app`)
-1. Buat akun gratis di [vercel.com](https://vercel.com) (bisa login pakai GitHub).
-2. Upload folder `olimpiade-web` ke repository GitHub baru (atau gunakan Vercel CLI / Netlify Drop).
-3. Di Vercel, klik **Add New Project** → pilih repository → **Framework Preset: Other** → klik **Deploy**.
-4. Dalam ±30 detik website panitia langsung aktif di alamat `https://olimpiade-kamu.vercel.app`!
+## 🛠️ Panduan Cepat Edit Sewaktu-Waktu
+- **Update Jadwal / Skor / Medali / Bagan**: Edit visual lewat `panitia.html` → klik **Unduh `data.js` Terbaru** → timpa `js/data.js` → Commit & Push di GitHub Desktop.
+- **Ganti Maskot**: Simpan gambar maskot PNG/JPG di folder `images/` (misal `images/maskot.png`), lalu ubah `customImage: 'images/maskot.png'` serta nama & cerita maskot di `js/data.js`.
+- **Ganti Tema & Warna**: Ubah judul/cerita tema & tanggal hitung mundur di `js/data.js`; ubah palet warna utama di bagian `:root { ... }` pada awal file `css/style.css`.

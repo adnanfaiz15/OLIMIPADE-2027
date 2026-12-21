@@ -1,54 +1,64 @@
 /* ============================================================================
- * KONFIGURASI UTAMA EVENT OLIMPIADE 2026
- * Panitia cukup mengubah isi file ini untuk mengganti:
- * nama event, tanggal hitung mundur, cerita maskot, 7 cabang lomba,
- * peraturan, jadwal pertandingan, hasil, dan kontak panitia.
+ * KONFIGURASI PUSAT PORTAL OLIMPIADE 2027 (PUBLIK & PANITIA)
+ * ----------------------------------------------------------------------------
+ * Panitia cukup mengedit file ini (atau klik "Unduh data.js" di panitia.html
+ * lalu timpa file ini) untuk memperbarui:
+ * - Nama Event, Tema, Tanggal Hitung Mundur, & PIN Login Panitia
+ * - Maskot (bisa pakai SVG bawaan ATAU gambar PNG/JPG milik panitia sendiri!)
+ * - Klasemen Perolehan Medali Fakultas
+ * - 7 Cabang Lomba, Guidebook, Peraturan, Jadwal, Hasil, & Bagan 6 Tim
  * ============================================================================ */
 
 window.OLIMPIADE_DATA = (function () {
+  const ADMIN_CONFIG = {
+    pin: 'OLIMPIADE2027',
+    hint: 'Hubungi Koordinator IT / Acara untuk PIN Panitia',
+  };
+
   const EVENT_INFO = {
-    name: 'OLIMPIADE 2026',
+    name: 'OLIMPIADE 2027',
     shortName: 'OLIMPIADE',
-    edition: 'Edisi Ke-XVI',
+    edition: 'Edisi Ke-XVII',
     themeTitle: 'Menaklukkan Cakrawala Kemenangan',
     themeSubtitle:
-      'Pesta kompetisi 7 cabang olahraga dan e-sports bergengsi yang menyatukan ketangguhan fisik, strategi brilian, dan sportivitas dalam sistem gugur 6 tim penuh adrenalin.',
-    // Format tanggal ISO WIB (+07:00) untuk Hitung Mundur otomatis
-    eventStartDate: '2027-01-25T08:00:00+07:00',
-    registrationCloseDate: '2027-01-18T23:59:59+07:00',
-    technicalMeetingDate: '2027-01-20T13:00:00+07:00',
+      'Pesta kompetisi 7 cabang olahraga dan e-sports antar-fakultas yang menyatukan sportivitas, strategi, dan kebanggaan kontingen dalam format sistem gugur 6 tim.',
+
+    eventStartDate: '2027-02-15T08:00:00+07:00',
+    registrationCloseDate: '2027-02-05T23:59:59+07:00',
+    technicalMeetingDate: '2027-02-08T13:00:00+07:00',
+
     location: 'GOR Nusantara & Auditorium Arena Digital',
-    organizer: 'Panitia Pelaksana Olimpiade 2026',
-    contactEmail: 'panitia@olimpiade2026.id',
+    organizer: 'Panitia Pelaksana Olimpiade 2027',
+    contactEmail: 'panitia@olimpiade2027.id',
     contactWhatsapp: '6281234567890',
     contactWhatsappDisplay: '+62 812-3456-7890',
     instagram: '@olimpiade.official',
 
     about: {
       heading: 'Apa Itu Olimpiade?',
-      lead: 'Lebih dari sekadar turnamen — Olimpiade adalah panggung kehormatan tempat keringat, strategi, dan persaudaraan diuji.',
+      lead: 'Lebih dari sekadar turnamen — Olimpiade adalah panggung kehormatan antar-fakultas tempat kerja keras, strategi, dan solidaritas diuji.',
       paragraphs: [
-        'Olimpiade merupakan ajang kompetisi olahraga dan e-sports tahunan yang dirancang untuk mewadahi semangat juang, kerja sama tim, dan sportivitas generasi muda. Terinspirasi dari filosofi Olimpiade dunia yang menjunjung tinggi keadilan di arena, event ini menggabungkan panasnya lapangan olahraga konvensional dengan ketegangan taktis panggung e-sports modern.',
-        'Sebanyak 7 cabang lomba unggulan — Basket Putra, Basket Putri, Futsal, Voli, Badminton, PES, dan Mobile Legends — dipertandingkan dengan format 6 tim sistem gugur langsung (Knock-Out). Setiap pertandingan adalah laga hidup-mati: menang berarti melangkah mendekati trofi, kalah berarti gugur dengan kepala tegak.',
+        'Olimpiade merupakan ajang kompetisi olahraga dan e-sports tahunan yang mempertemukan kontingen fakultas terbaik dalam semangat sportivitas tinggi. Terinspirasi dari tradisi Olimpiade dunia, event ini menggabungkan panasnya arena fisik dan ketegangan panggung digital.',
+        'Sebanyak 7 cabang lomba bergengsi — Basket Putra, Basket Putri, Futsal, Voli, Badminton, PES, dan Mobile Legends — dipertandingkan dalam sistem gugur 6 tim (Knock-Out). Setiap medali yang diraih akan diakumulasi ke dalam Klasemen Perolehan Medali Fakultas untuk memperebutkan gelar Juara Umum!',
       ],
       pillars: [
         {
           icon: 'flame',
           title: 'Excellence',
           subtitle: 'Mental Juara',
-          desc: 'Menampilkan kemampuan terbaik, taktik matang, dan daya juang hingga detik terakhir di setiap arena.',
+          desc: 'Menampilkan performa puncak, strategi matang, dan daya juang hingga detik terakhir di ketujuh arena.',
         },
         {
           icon: 'shield',
           title: 'Fair Play',
           subtitle: 'Sportivitas Mutlak',
-          desc: 'Menjunjung tinggi aturan, menghargai lawan, dan mematuhi keputusan wasit demi kemenangan bermartabat.',
+          desc: 'Menghormati aturan, keputusan wasit, dan lawan bertanding — karena kemenangan bermartabat lahir dari kejujuran.',
         },
         {
           icon: 'sparkles',
-          title: 'Solidarity',
-          subtitle: 'Persatuan 7 Arena',
-          desc: 'Menyatukan seluruh kontingen, atlet, gamer, dan suporter dalam atmosfer festival olahraga yang berkelas.',
+          title: 'Pride & Unity',
+          subtitle: 'Kebanggaan Fakultas',
+          desc: 'Menyatukan seluruh kontingen fakultas, atlet, gamer, dan suporter dalam satu perayaan persaudaraan.',
         },
       ],
     },
@@ -56,24 +66,25 @@ window.OLIMPIADE_DATA = (function () {
     mascot: {
       name: 'ARUNA',
       epithet: 'Sang Rajawali Penjaga Obor & Waktu',
+      customImage: '',
       originTitle: 'Asal-Usul Maskot ARUNA',
       originStory:
-        'Dalam legenda arena Olimpiade, ARUNA lahir dari percikan api semangat para atlet yang tak pernah menyerah mengejar detik terakhir pertandingan. Berwujud rajawali muda gagah berbulu emas dan merah menyala, Aruna terbang mengawasi ketujuh arena sambil menggenggam Obor Abadi. Ia adalah penjaga waktu yang adil — menyalakan keberanian bagi setiap kontingen sebelum peluit pertama dibunyikan.',
+        'Dalam legenda arena Olimpiade, ARUNA lahir dari percikan api semangat para atlet yang tak pernah menyerah mengejar detik terakhir pertandingan. Berwujud rajawali muda gagah berbulu emas dan merah menyala, Aruna terbang mengawasi ketujuh arena sambil menggenggam Obor Abadi sebagai simbol keadilan dan keberanian bagi seluruh kontingen fakultas.',
       traits: [
         {
           color: '#E8A838',
           label: 'Obor Emas Menyala',
-          desc: 'Melambangkan api sportivitas dan antusiasme 7 cabang lomba yang berkobar sepanjang turnamen.',
+          desc: 'Melambangkan api semangat 7 cabang lomba yang tak pernah padam hingga peluit akhir.',
         },
         {
           color: '#184A38',
           label: 'Ikat Kepala Zamrud',
-          desc: 'Simbol ketenangan fokus, kecerdasan strategi, dan kepatuhan penuh pada aturan main.',
+          desc: 'Simbol ketenangan berpikir, ketajaman strategi, dan kepatuhan penuh pada fair play.',
         },
         {
           color: '#FF7B93',
           label: 'Sayap Koral & Emas',
-          desc: 'Energi muda, kelincahan, dan keberanian melesat menaklukkan tantangan babak gugur.',
+          desc: 'Energi muda, kelincahan, dan keberanian melesat menaklukkan babak sistem gugur.',
         },
       ],
     },
@@ -81,9 +92,78 @@ window.OLIMPIADE_DATA = (function () {
     themeOrigin: {
       title: 'Asal-Usul Tema: Cakrawala Kartu & Waktu',
       story:
-        'Konsep visual Olimpiade 2026 terinspirasi dari perpaduan Kartu Permainan Klasik dan Jam Penentu Waktu. Kartu merepresentasikan nasib dan strategi di atas meja Technical Meeting — saat roda undian 6 tim berputar, setiap kontingen membuka "kartu takdir"-nya sendiri menuju babak penyisihan atau tiket emas BYE Semifinal. Sementara Jam Penentu Waktu mengingatkan bahwa hitung mundur terus bergerak menuju hari pembukaan: hanya tim yang siap yang mampu menaklukkan cakrawala kemenangan.',
+        'Visual Olimpiade 2027 memadukan motif Kartu Permainan Klasik dan Jam Penentu Waktu. Kartu merepresentasikan nasib dan strategi saat Roda Undian 6 Tim berputar di Technical Meeting — menentukan siapa yang bertarung di penyisihan dan siapa yang meraih tiket emas BYE Semifinal. Jam Waktu mengingatkan bahwa hitung mundur terus berjalan menuju puncak kejayaan Juara Umum Fakultas.',
     },
   };
+
+  const INITIAL_FACULTY_MEDALS = [
+    {
+      id: 'ft',
+      code: 'FT',
+      name: 'Fakultas Teknik',
+      motto: 'Solid, Tangguh, Tak Terbendung',
+      color: '#1E5B88',
+      gold: 3,
+      silver: 1,
+      bronze: 2,
+      highlights: ['Emas Basket Putra', 'Emas Futsal', 'Emas Mobile Legends'],
+    },
+    {
+      id: 'feb',
+      code: 'FEB',
+      name: 'Fakultas Ekonomi & Bisnis',
+      motto: 'Cerdas Strategi, Unggul Eksekusi',
+      color: '#C03B3B',
+      gold: 2,
+      silver: 2,
+      bronze: 1,
+      highlights: ['Emas Basket Putri', 'Emas PES (eFootball)'],
+    },
+    {
+      id: 'fk',
+      code: 'FK',
+      name: 'Fakultas Kedokteran',
+      motto: 'Presisi, Fokus, Juara',
+      color: '#1D6B4A',
+      gold: 1,
+      silver: 2,
+      bronze: 2,
+      highlights: ['Emas Badminton', 'Perak Basket Putri'],
+    },
+    {
+      id: 'fmipa',
+      code: 'FMIPA',
+      name: 'Fakultas MIPA',
+      motto: 'Akurasi Tanpa Batas',
+      color: '#7B3FA0',
+      gold: 1,
+      silver: 1,
+      bronze: 1,
+      highlights: ['Emas Voli', 'Perak Mobile Legends'],
+    },
+    {
+      id: 'fh',
+      code: 'FH',
+      name: 'Fakultas Hukum',
+      motto: 'Tegas, Sportif, Bermartabat',
+      color: '#B85D19',
+      gold: 0,
+      silver: 1,
+      bronze: 2,
+      highlights: ['Perak Futsal', 'Perunggu Voli'],
+    },
+    {
+      id: 'fisip',
+      code: 'FISIP',
+      name: 'Fakultas Ilmu Sosial & Politik',
+      motto: 'Kreatif, Kompak, Membara',
+      color: '#237A75',
+      gold: 0,
+      silver: 0,
+      bronze: 2,
+      highlights: ['Perunggu Basket Putra', 'Perunggu PES'],
+    },
+  ];
 
   const COMPETITIONS = [
     {
@@ -104,33 +184,26 @@ window.OLIMPIADE_DATA = (function () {
       tagline: 'Kecepatan transisi, tembakan tiga angka, dan dominasi papan pantul!',
       guidebook: {
         overview:
-          'Kompetisi Bola Basket Putra 5-on-5 mengacu pada regulasi resmi PERBASI/FIBA dengan penyesuaian durasi turnamen. Enam tim kontingen bertarung dalam format sistem gugur langsung.',
+          'Kompetisi Bola Basket Putra 5-on-5 antar-fakultas mengacu pada regulasi resmi PERBASI/FIBA dengan penyesuaian durasi turnamen. Enam kontingen fakultas bertarung dalam format sistem gugur langsung.',
         requirements: [
-          'Setiap tim terdiri dari minimal 8 dan maksimal 12 pemain putra resmi + 1 pelatih/manajer.',
-          'Seluruh pemain wajib melakukan verifikasi identitas resmi pada saat Technical Meeting.',
-          'Wajib memakai jersey seragam bernomor dada & punggung jelas (disarankan membawa 2 warna terang/gelap).',
+          'Setiap tim terdiri dari minimal 8 dan maksimal 12 pemain putra aktif dari fakultas yang sama + 1 ofisial.',
+          'Seluruh pemain wajib membawa KTM/Kartu Identitas asli saat verifikasi Technical Meeting.',
+          'Wajib memakai jersey seragam bernomor dada & punggung jelas (disarankan terang & gelap).',
         ],
         system:
           'Format 6 Tim Knock-Out: 4 tim bermain pada Babak Penyisihan (2 laga), sementara 2 tim hasil undian lingkaran memperoleh BYE langsung ke Semifinal. Kalah = langsung gugur.',
-        duration: '4 Quarter × 10 menit waktu kotor (2 menit akhir Quarter 4 menggunakan waktu bersih).',
-        equipment: 'Sepatu basket non-marking, jersey bernomor punggung, kaos kaki seragam, handuk pribadi.',
+        duration: '4 Quarter × 10 menit waktu kotor (2 menit akhir Quarter 4 waktu bersih).',
+        equipment: 'Sepatu basket non-marking, jersey bernomor punggung, kaos kaki seragam.',
       },
       rules: [
         'Menggunakan peraturan resmi FIBA terbaru dengan durasi 4 × 10 menit.',
-        'Batas team foul per quarter adalah 5 kali; pelanggaran ke-5 dan seterusnya berbuah 2 kali free throw.',
-        'Personal foul maksimal 5 kali (foul out); pemain wajib segera digantikan pemain cadangan.',
-        'Shot clock 24 detik berlaku penuh dan di-reset ke 14 detik saat offensive rebound.',
+        'Batas team foul per quarter adalah 5 kali; pelanggaran ke-5 dan seterusnya berbuah 2 free throw.',
+        'Personal foul maksimal 5 kali (foul out); pemain wajib segera digantikan cadangan.',
+        'Shot clock 24 detik berlaku penuh dan reset ke 14 detik saat offensive rebound.',
         'Jika skor seri di akhir Quarter 4, dilanjutkan Overtime 5 menit hingga lahir pemenang.',
         'Keterlambatan melebihi 15 menit dari jadwal tanding dinyatakan kalah Walk-Out (20–0).',
       ],
-      defaultTeams: [
-        'Garuda Hoops',
-        'Elang Rimba BC',
-        'Thunder Arena',
-        'Nusantara Ballers',
-        'Rajawali Five',
-        'Satria Dunkers',
-      ],
+      defaultTeams: ['FT Garuda', 'FEB Thunder', 'FK Medics', 'FMIPA Orbit', 'FH Justice', 'FISIP United'],
     },
     {
       id: 'basket-putri',
@@ -150,7 +223,7 @@ window.OLIMPIADE_DATA = (function () {
       tagline: 'Strategi elegan, pertahanan rapat, dan determinasi tanpa henti!',
       guidebook: {
         overview:
-          'Turnamen Bola Basket Putri 5-on-5 menggunakan bola standar ukuran 6 FIBA. Menguji koordinasi tim, akurasi perimeter, dan ketenangan eksekusi di babak gugur.',
+          'Turnamen Bola Basket Putri 5-on-5 antar-fakultas menggunakan bola standar ukuran 6 FIBA. Menguji koordinasi tim, akurasi perimeter, dan ketenangan eksekusi di babak gugur.',
         requirements: [
           'Skuad berjumlah minimal 8 hingga maksimal 12 pemain putri resmi serta 1 ofisial.',
           'Wajib mengirimkan perwakilan saat Technical Meeting untuk pengundian lingkaran 6 tim.',
@@ -163,20 +236,13 @@ window.OLIMPIADE_DATA = (function () {
       },
       rules: [
         'Menggunakan bola ukuran 6 standar FIBA dengan durasi 4 × 10 menit.',
-        'Jeda antar quarter 2 menit dan waktu istirahat paruh babak (half-time) 5 menit.',
+        'Jeda antar quarter 2 menit dan waktu istirahat half-time 5 menit.',
         'Dilarang mengenakan perhiasan (cincin, gelang, anting, jam tangan) selama bertanding.',
-        'Jatah time-out adalah 2 kali di babak pertama (Q1–Q2) dan 3 kali di babak kedua (Q3–Q4).',
+        'Jatah time-out 2 kali di babak pertama (Q1–Q2) dan 3 kali di babak kedua (Q3–Q4).',
         'Apabila skor imbang hingga peluit akhir Q4, dilanjutkan Overtime 5 menit.',
         'Tim yang terlambat lebih dari 15 menit setelah panggilan panitia dinyatakan kalah WO (20–0).',
       ],
-      defaultTeams: [
-        'Srikandi Hoops',
-        'Valkyrie Court',
-        'Bintang Kartini',
-        'Aurora Sparks',
-        'Cendrawasih Queens',
-        'Kirana Phoenix',
-      ],
+      defaultTeams: ['FEB Srikandi', 'FK Valkyrie', 'FT Phoenix', 'FMIPA Aurora', 'FH Kartini', 'FISIP Sparks'],
     },
     {
       id: 'futsal',
@@ -196,7 +262,7 @@ window.OLIMPIADE_DATA = (function () {
       tagline: 'Tempo kilat, operan satu-dua presisi, dan gol spektakuler!',
       guidebook: {
         overview:
-          'Pertandingan Futsal 5 vs 5 di lapangan standar interlock/vinyl mengacu pada FIFA Futsal Laws of the Game. Enam tim beradu ketajaman dalam sistem gugur langsung.',
+          'Pertandingan Futsal 5 vs 5 di lapangan standar interlock/vinyl mengacu pada FIFA Futsal Laws of the Game. Enam kontingen fakultas beradu ketajaman dalam sistem gugur langsung.',
         requirements: [
           'Tim beranggotakan minimal 7 dan maksimal 12 pemain (5 pemain lapangan termasuk penjaga gawang).',
           'Seluruh pemain wajib memakai pelindung tulang kering (shin guard) dan kaos kaki panjang.',
@@ -215,14 +281,7 @@ window.OLIMPIADE_DATA = (function () {
         'Jika skor imbang saat peluit akhir, langsung ditentukan melalui adu penalti (3 penendang + sudden death).',
         'Toleransi keterlambatan maksimal 15 menit; lebih dari itu dinyatakan kalah WO (3–0).',
       ],
-      defaultTeams: [
-        'Macan Lapangan FC',
-        'Tornado Futsal',
-        'Ksatria United',
-        'Bima Sakti FC',
-        'Samudra Strikers',
-        'Kilat Nusantara',
-      ],
+      defaultTeams: ['FT Strikers', 'FH Ksatria FC', 'FEB Tornado', 'FMIPA Bima FC', 'FK Samudra', 'FISIP Kilat'],
     },
     {
       id: 'voli',
@@ -242,7 +301,7 @@ window.OLIMPIADE_DATA = (function () {
       tagline: 'Smash menggelegar, blok tak tertembus, dan kekompakan udara!',
       guidebook: {
         overview:
-          'Turnamen Bola Voli Indoor 6 vs 6 berstandar PBVSI. Menguji ketangguhan servis, receive rapi, dan ketajaman spike dalam format sistem gugur.',
+          'Turnamen Bola Voli Indoor 6 vs 6 berstandar PBVSI antar-fakultas. Menguji ketangguhan servis, receive rapi, dan ketajaman spike dalam format sistem gugur.',
         requirements: [
           'Setiap tim terdiri dari minimal 8 dan maksimal 12 pemain (6 inti + libero opsional + cadangan).',
           'Kapten tim wajib mengenakan tanda garis kapten di bawah nomor dada jersey.',
@@ -261,14 +320,7 @@ window.OLIMPIADE_DATA = (function () {
         'Menyentuh net saat aksi bola atau menginjak penuh area lawan di bawah net dinyatakan pelanggaran.',
         'Keterlambatan lebih dari 15 menit dari jadwal dinyatakan kalah WO (2–0).',
       ],
-      defaultTeams: [
-        'Spikers Agung',
-        'Halilintar VC',
-        'Merapi Smash',
-        'Banteng Voli',
-        'Samurai Net',
-        'Cakrawala Six',
-      ],
+      defaultTeams: ['FMIPA Spikers', 'FT Halilintar', 'FH Merapi VC', 'FEB Samurai', 'FK Cakrawala', 'FISIP Net'],
     },
     {
       id: 'badminton',
@@ -288,11 +340,11 @@ window.OLIMPIADE_DATA = (function () {
       tagline: 'Refleks kilat, netting tipis, dan smash menyilang mematikan!',
       guidebook: {
         overview:
-          'Kompetisi Bulutangkis nomor Ganda mengacu pada regulasi resmi BWF/PBSI menggunakan shuttlecock turnamen resmi. Enam pasangan terbaik saling menyingkirkan sejak babak awal.',
+          'Kompetisi Bulutangkis nomor Ganda mengacu pada regulasi resmi BWF/PBSI menggunakan shuttlecock turnamen resmi. Enam kontingen fakultas saling menyingkirkan sejak babak awal.',
         requirements: [
           'Setiap tim terdiri dari 2 pemain inti (ganda) dan maksimal 1 cadangan terdaftar saat TM.',
           'Pemain wajib membawa raket pribadi; jatah shuttlecock resmi (maksimal 2 kok/laga) dari panitia.',
-          'Wajib memakai sepatu badminton non-marking agar menjaga keamanan dan kualitas karpet lapangan.',
+          'Wajib memakai sepatu badminton non-marking agar menjaga keamanan lapangan.',
         ],
         system:
           'Format 6 Tim Knock-Out: 4 tim bermain pada Penyisihan, 2 tim hasil undian lingkaran memperoleh BYE Semifinal. Semua babak Best of 3 Game.',
@@ -304,17 +356,10 @@ window.OLIMPIADE_DATA = (function () {
         'Interval istirahat 60 detik saat skor menyentuh poin ke-11, serta jeda 2 menit antar game.',
         'Jika terjadi deuce 20–20 dibutuhkan selisih 2 angka; pada skor 29–29, poin ke-30 langsung menang.',
         'Posisi servis wajib berada di bawah ketinggian 1,15 meter dengan gerakan ayunan kontinu.',
-        'Pindah sisi lapangan berlaku setiap pergantian game dan saat poin ke-11 di game penentuan (game 3).',
+        'Pindah sisi lapangan berlaku setiap pergantian game dan saat poin ke-11 di game penentuan.',
         'Peserta yang tidak hadir setelah 3 kali panggilan dalam 10 menit dinyatakan kalah WO.',
       ],
-      defaultTeams: [
-        'Shuttle Storm',
-        'Garuda Smash',
-        'Kok Kilat BC',
-        'Net Masters',
-        'Rajawali Duo',
-        'Aces Nusantara',
-      ],
+      defaultTeams: ['FK Shuttle', 'FT Garuda BC', 'FEB Kilat Duo', 'FMIPA Aces', 'FH Net Master', 'FISIP Smash'],
     },
     {
       id: 'pes',
@@ -334,9 +379,9 @@ window.OLIMPIADE_DATA = (function () {
       tagline: 'Taktik cerdas, kontrol mulus, dan gol kelas dunia di layar lebar!',
       guidebook: {
         overview:
-          'Duel sepak bola virtual PES / eFootball 1 vs 1 di panggung konsol PlayStation berlayar lebar. Enam perwakilan kontingen beradu kecerdasan formasi dan ketenangan eksekusi.',
+          'Duel sepak bola virtual PES / eFootball 1 vs 1 di panggung konsol PlayStation berlayar lebar. Enam perwakilan fakultas beradu kecerdasan formasi dan ketenangan eksekusi.',
         requirements: [
-          'Setiap tim mengirimkan 1 pemain utama (boleh didampingi 1 ofisial/cadangan terdaftar).',
+          'Setiap kontingen mengirimkan 1 pemain utama (boleh didampingi 1 ofisial/cadangan terdaftar).',
           'Pemain boleh menggunakan stik/controller pribadi yang telah diperiksa panitia sebelum laga.',
           'Pemilihan tim bebas dari klub/timnas reguler (dilarang menggunakan tim Classic/All-Star).',
         ],
@@ -353,14 +398,7 @@ window.OLIMPIADE_DATA = (function () {
         'Jika seri hingga 90 menit, langsung dilanjutkan Extra Time dan Adu Penalti hingga ada pemenang.',
         'Keterlambatan hadir di meja konsol lebih dari 10 menit dari panggilan panitia dinyatakan kalah WO.',
       ],
-      defaultTeams: [
-        'Vortex FC',
-        'Kaki Emas Pro',
-        'Tiki-Taka ID',
-        'Phantom Striker',
-        'Laskar Digital',
-        'Nova United',
-      ],
+      defaultTeams: ['FEB Vortex FC', 'FISIP TikiTaka', 'FT Phantom', 'FMIPA Nova', 'FH GoldenFoot', 'FK Laskar'],
     },
     {
       id: 'mobile-legends',
@@ -380,7 +418,7 @@ window.OLIMPIADE_DATA = (function () {
       tagline: 'Draft pick jenius, koordinasi teamfight solid, raih Victory!',
       guidebook: {
         overview:
-          'Turnamen Mobile Legends: Bang Bang (MLBB) 5 vs 5 menggunakan mode Custom Draft Pick Tournament. Enam skuad terbaik beradu makro, mikro, dan mental di panggung utama.',
+          'Turnamen Mobile Legends: Bang Bang (MLBB) 5 vs 5 antar-fakultas menggunakan mode Custom Draft Pick Tournament. Enam skuad terbaik beradu makro, mikro, dan mental di panggung utama.',
         requirements: [
           'Setiap skuad mendaftarkan 5 pemain inti dan maksimal 1 pemain cadangan (roster terkunci saat TM).',
           'Akun pribadi peserta wajib memiliki minimal 16 hero aktif untuk kebutuhan mode Draft Pick.',
@@ -399,14 +437,7 @@ window.OLIMPIADE_DATA = (function () {
         'Sisi First Pick di Game 1 mengikuti tim posisi atas pada bagan undian; Game berikutnya bergantian.',
         'Keterlambatan masuk lobby lebih dari 10 menit dari jadwal berakibat kekalahan 1 game (20 menit = WO).',
       ],
-      defaultTeams: [
-        'Aether Esports',
-        'Naga Nusantara',
-        'Eclipse Squad',
-        'Valor Legion',
-        'Garuda Mythic',
-        'Titan Dawn',
-      ],
+      defaultTeams: ['FT Aether', 'FMIPA Eclipse', 'FEB Valor', 'FK Mythic', 'FH Titan', 'FISIP Naga'],
     },
   ];
 
@@ -419,12 +450,12 @@ window.OLIMPIADE_DATA = (function () {
     {
       num: '02',
       title: 'Kehadiran Wajib Technical Meeting',
-      desc: 'Setiap tim wajib mengutus minimal 1 perwakilan saat Technical Meeting untuk verifikasi roster dan menyaksikan langsung proses pengundian lingkaran. Ketidakhadiran berarti menyetujui seluruh hasil undian.',
+      desc: 'Setiap kontingen fakultas wajib mengutus minimal 1 perwakilan saat Technical Meeting untuk verifikasi roster dan menyaksikan langsung proses pengundian lingkaran.',
     },
     {
       num: '03',
       title: 'Verifikasi Identitas & Anti-Joki',
-      desc: 'Seluruh peserta wajib melakukan registrasi ulang 30 menit sebelum laga dengan kartu identitas asli. Pemakaian pemain tidak terdaftar (joki) berujung pada diskualifikasi instan.',
+      desc: 'Seluruh peserta wajib melakukan registrasi ulang 30 menit sebelum laga dengan menunjukkan KTM/identitas sah. Pemakaian joki berujung diskualifikasi instan.',
     },
     {
       num: '04',
@@ -434,206 +465,102 @@ window.OLIMPIADE_DATA = (function () {
     {
       num: '05',
       title: 'Sportivitas & Ketertiban Suporter',
-      desc: 'Segala bentuk provokasi SARA, perkelahian, perusakan fasilitas, atau tindakan anarkis oleh pemain maupun suporter akan dikenai sanksi tegas hingga diskualifikasi kontingen.',
+      desc: 'Segala bentuk provokasi SARA, perkelahian, perusakan fasilitas, atau tindakan anarkis oleh pemain maupun suporter akan dikenai sanksi tegas hingga diskualifikasi fakultas.',
     },
     {
       num: '06',
       title: 'Keputusan Wasit & Panitia Mutlak',
-      desc: 'Seluruh keputusan wasit pertandingan dan dewan juri bersifat final. Protes resmi hanya dilayani secara tertulis melalui manajer tim maksimal 15 menit pasca-pertandingan.',
+      desc: 'Seluruh keputusan wasit pertandingan dan dewan juri bersifat final. Protes resmi hanya dilayani secara tertulis melalui manajer tim maksimal 15 menit pasca-laga.',
     },
   ];
 
   const INITIAL_SCHEDULES = [
     {
-      id: 'sch-1',
-      sportId: 'basket-putra',
-      round: 'Penyisihan 1',
-      day: 'Hari 1 • Senin, 25 Jan 2027',
-      time: '08:30 WIB',
-      venue: 'GOR Utama Lap. A',
-      teamA: 'Garuda Hoops',
-      teamB: 'Elang Rimba BC',
-      status: 'Selesai',
-      scoreA: '58',
-      scoreB: '51',
+      id: 'sch-1', sportId: 'basket-putra', round: 'Penyisihan 1', day: 'Hari 1 • Senin, 15 Feb 2027',
+      time: '08:30 WIB', venue: 'GOR Utama Lap. A', teamA: 'FT Garuda', teamB: 'FEB Thunder',
+      status: 'Selesai', scoreA: '58', scoreB: '51',
     },
     {
-      id: 'sch-2',
-      sportId: 'basket-putri',
-      round: 'Penyisihan 1',
-      day: 'Hari 1 • Senin, 25 Jan 2027',
-      time: '10:00 WIB',
-      venue: 'GOR Utama Lap. B',
-      teamA: 'Srikandi Hoops',
-      teamB: 'Valkyrie Court',
-      status: 'Selesai',
-      scoreA: '46',
-      scoreB: '42',
+      id: 'sch-2', sportId: 'basket-putri', round: 'Penyisihan 1', day: 'Hari 1 • Senin, 15 Feb 2027',
+      time: '10:00 WIB', venue: 'GOR Utama Lap. B', teamA: 'FEB Srikandi', teamB: 'FK Valkyrie',
+      status: 'Selesai', scoreA: '46', scoreB: '42',
     },
     {
-      id: 'sch-3',
-      sportId: 'futsal',
-      round: 'Penyisihan 1',
-      day: 'Hari 1 • Senin, 25 Jan 2027',
-      time: '13:00 WIB',
-      venue: 'Arena Indoor Futsal',
-      teamA: 'Macan Lapangan FC',
-      teamB: 'Tornado Futsal',
-      status: 'Selesai',
-      scoreA: '4',
-      scoreB: '2',
+      id: 'sch-3', sportId: 'futsal', round: 'Penyisihan 1', day: 'Hari 1 • Senin, 15 Feb 2027',
+      time: '13:00 WIB', venue: 'Arena Indoor Futsal', teamA: 'FT Strikers', teamB: 'FH Ksatria FC',
+      status: 'Selesai', scoreA: '4', scoreB: '2',
     },
     {
-      id: 'sch-4',
-      sportId: 'voli',
-      round: 'Penyisihan 1',
-      day: 'Hari 1 • Senin, 25 Jan 2027',
-      time: '14:30 WIB',
-      venue: 'GOR Utama Lap. Voli',
-      teamA: 'Spikers Agung',
-      teamB: 'Halilintar VC',
-      status: 'Berlangsung',
-      scoreA: '1',
-      scoreB: '1',
+      id: 'sch-4', sportId: 'voli', round: 'Penyisihan 1', day: 'Hari 1 • Senin, 15 Feb 2027',
+      time: '14:30 WIB', venue: 'GOR Utama Lap. Voli', teamA: 'FMIPA Spikers', teamB: 'FT Halilintar',
+      status: 'Berlangsung', scoreA: '1', scoreB: '1',
     },
     {
-      id: 'sch-5',
-      sportId: 'badminton',
-      round: 'Penyisihan 1',
-      day: 'Hari 1 • Senin, 25 Jan 2027',
-      time: '15:30 WIB',
-      venue: 'Hall Cendrawasih Ct. 1',
-      teamA: 'Shuttle Storm',
-      teamB: 'Garuda Smash',
-      status: 'Akan Datang',
-      scoreA: '',
-      scoreB: '',
+      id: 'sch-5', sportId: 'badminton', round: 'Penyisihan 1', day: 'Hari 1 • Senin, 15 Feb 2027',
+      time: '15:30 WIB', venue: 'Hall Cendrawasih Ct. 1', teamA: 'FK Shuttle', teamB: 'FT Garuda BC',
+      status: 'Akan Datang', scoreA: '', scoreB: '',
     },
     {
-      id: 'sch-6',
-      sportId: 'pes',
-      round: 'Penyisihan 1',
-      day: 'Hari 2 • Selasa, 26 Jan 2027',
-      time: '09:30 WIB',
-      venue: 'Auditorium Console A',
-      teamA: 'Vortex FC',
-      teamB: 'Kaki Emas Pro',
-      status: 'Akan Datang',
-      scoreA: '',
-      scoreB: '',
+      id: 'sch-6', sportId: 'pes', round: 'Penyisihan 1', day: 'Hari 2 • Selasa, 16 Feb 2027',
+      time: '09:30 WIB', venue: 'Auditorium Console A', teamA: 'FEB Vortex FC', teamB: 'FISIP TikiTaka',
+      status: 'Akan Datang', scoreA: '', scoreB: '',
     },
     {
-      id: 'sch-7',
-      sportId: 'mobile-legends',
-      round: 'Penyisihan 1',
-      day: 'Hari 2 • Selasa, 26 Jan 2027',
-      time: '11:00 WIB',
-      venue: 'Main Stage MLBB',
-      teamA: 'Aether Esports',
-      teamB: 'Naga Nusantara',
-      status: 'Akan Datang',
-      scoreA: '',
-      scoreB: '',
+      id: 'sch-7', sportId: 'mobile-legends', round: 'Penyisihan 1', day: 'Hari 2 • Selasa, 16 Feb 2027',
+      time: '11:00 WIB', venue: 'Main Stage MLBB', teamA: 'FT Aether', teamB: 'FMIPA Eclipse',
+      status: 'Akan Datang', scoreA: '', scoreB: '',
     },
     {
-      id: 'sch-8',
-      sportId: 'basket-putra',
-      round: 'Semifinal 1',
-      day: 'Hari 2 • Selasa, 26 Jan 2027',
-      time: '14:00 WIB',
-      venue: 'GOR Utama Lap. A',
-      teamA: 'Garuda Hoops',
-      teamB: 'Rajawali Five (BYE)',
-      status: 'Akan Datang',
-      scoreA: '',
-      scoreB: '',
+      id: 'sch-8', sportId: 'basket-putra', round: 'Semifinal 1', day: 'Hari 2 • Selasa, 16 Feb 2027',
+      time: '14:00 WIB', venue: 'GOR Utama Lap. A', teamA: 'FT Garuda', teamB: 'FH Justice (BYE)',
+      status: 'Akan Datang', scoreA: '', scoreB: '',
     },
     {
-      id: 'sch-9',
-      sportId: 'futsal',
-      round: 'Grand Final',
-      day: 'Hari 3 • Rabu, 27 Jan 2027',
-      time: '15:00 WIB',
-      venue: 'Arena Indoor Futsal',
-      teamA: 'Pemenang Semifinal 1',
-      teamB: 'Pemenang Semifinal 2',
-      status: 'Akan Datang',
-      scoreA: '',
-      scoreB: '',
+      id: 'sch-9', sportId: 'futsal', round: 'Grand Final', day: 'Hari 3 • Rabu, 17 Feb 2027',
+      time: '15:00 WIB', venue: 'Arena Indoor Futsal', teamA: 'Pemenang Semifinal 1', teamB: 'Pemenang Semifinal 2',
+      status: 'Akan Datang', scoreA: '', scoreB: '',
     },
     {
-      id: 'sch-10',
-      sportId: 'mobile-legends',
-      round: 'Grand Final',
-      day: 'Hari 3 • Rabu, 27 Jan 2027',
-      time: '17:00 WIB',
-      venue: 'Main Stage MLBB',
-      teamA: 'Pemenang Semifinal 1',
-      teamB: 'Pemenang Semifinal 2',
-      status: 'Akan Datang',
-      scoreA: '',
-      scoreB: '',
+      id: 'sch-10', sportId: 'mobile-legends', round: 'Grand Final', day: 'Hari 3 • Rabu, 17 Feb 2027',
+      time: '17:00 WIB', venue: 'Main Stage MLBB', teamA: 'Pemenang Semifinal 1', teamB: 'Pemenang Semifinal 2',
+      status: 'Akan Datang', scoreA: '', scoreB: '',
     },
   ];
 
   const INITIAL_RESULTS = [
     {
-      id: 'res-1',
-      sportId: 'basket-putra',
-      round: 'Penyisihan 1',
-      date: '25 Jan 2027',
-      teamA: 'Garuda Hoops',
-      teamB: 'Elang Rimba BC',
-      scoreA: '58',
-      scoreB: '51',
-      winner: 'A',
-      mvp: 'Aldi Saputra (22 PTS, 6 REB)',
-      note: 'Garuda Hoops melaju ke Semifinal 1; Elang Rimba BC tereliminasi.',
+      id: 'res-1', sportId: 'basket-putra', round: 'Penyisihan 1', date: '15 Feb 2027',
+      teamA: 'FT Garuda', teamB: 'FEB Thunder', scoreA: '58', scoreB: '51', winner: 'A',
+      mvp: 'Aldi Saputra — FT (22 PTS, 6 REB)', note: 'FT Garuda melaju ke Semifinal 1; FEB Thunder gugur.',
     },
     {
-      id: 'res-2',
-      sportId: 'basket-putri',
-      round: 'Penyisihan 1',
-      date: '25 Jan 2027',
-      teamA: 'Srikandi Hoops',
-      teamB: 'Valkyrie Court',
-      scoreA: '46',
-      scoreB: '42',
-      winner: 'A',
-      mvp: 'Clarissa Putri (16 PTS, 5 AST)',
-      note: 'Tembakan tiga angka di menit akhir mengunci kemenangan Srikandi Hoops.',
+      id: 'res-2', sportId: 'basket-putri', round: 'Penyisihan 1', date: '15 Feb 2027',
+      teamA: 'FEB Srikandi', teamB: 'FK Valkyrie', scoreA: '46', scoreB: '42', winner: 'A',
+      mvp: 'Clarissa Putri — FEB (16 PTS, 5 AST)', note: 'Tembakan tiga angka menit akhir mengunci kemenangan FEB Srikandi.',
     },
     {
-      id: 'res-3',
-      sportId: 'futsal',
-      round: 'Penyisihan 1',
-      date: '25 Jan 2027',
-      teamA: 'Macan Lapangan FC',
-      teamB: 'Tornado Futsal',
-      scoreA: '4',
-      scoreB: '2',
-      winner: 'A',
-      mvp: 'Reza Firmansyah (3 Gol)',
-      note: 'Skema serangan balik cepat memastikan tiket Semifinal bagi Macan Lapangan FC.',
+      id: 'res-3', sportId: 'futsal', round: 'Penyisihan 1', date: '15 Feb 2027',
+      teamA: 'FT Strikers', teamB: 'FH Ksatria FC', scoreA: '4', scoreB: '2', winner: 'A',
+      mvp: 'Reza Firmansyah — FT (Hattrick)', note: 'Skema serangan balik cepat memastikan tiket Semifinal untuk FT Strikers.',
     },
   ];
 
   const FAQS = [
     {
-      q: 'Bagaimana format sistem gugur 6 tim bekerja di Olimpiade ini?',
-      a: 'Dari 6 tim yang diundi menggunakan Roda Lingkaran saat Technical Meeting, 4 tim masuk ke 2 pertandingan Babak Penyisihan, sedangkan 2 tim beruntung mendapatkan tiket BYE langsung ke Babak Semifinal. Setiap tim yang kalah otomatis gugur (Knock-Out).',
+      q: 'Bagaimana format sistem gugur 6 tim bekerja di Olimpiade 2027?',
+      a: 'Dari 6 kontingen fakultas yang diundi menggunakan Roda Lingkaran saat Technical Meeting, 4 tim bertanding di Babak Penyisihan (2 laga) dan 2 tim beruntung memperoleh tiket BYE langsung ke Semifinal. Setiap tim yang kalah otomatis gugur.',
     },
     {
-      q: 'Bisakah panitia mengisi bagan secara manual selain menggunakan undian roda lingkaran?',
-      a: 'Ya! Di halaman "Drawing TM", tersedia dua mode fleksibel: Mode Undian Lingkaran (otomatis mengisi bagan saat roda berhenti dengan animasi & efek suara) dan Mode Manual (panitia dapat mengetik, memilih, atau menukar posisi tim langsung di setiap slot bagan).',
+      q: 'Bagaimana penghitungan Klasemen Medali Fakultas?',
+      a: 'Peringkat Juara Umum Fakultas diurutkan berdasarkan jumlah medali Emas terbanyak, diikuti Perak lalu Perunggu. Poin tambahan dihitung dengan bobot Emas = 10 poin, Perak = 5 poin, dan Perunggu = 3 poin.',
     },
     {
-      q: 'Bagaimana cara mengakses Buku Panduan (Guidebook) tiap cabang lomba?',
-      a: 'Pada bagian 7 Cabang Lomba berbentuk kartu permainan, klik tombol "Buku Panduan" di bawah kartu cabang yang diinginkan. Anda dapat membaca seluruh ketentuan, peraturan khusus, kontak koordinator, serta mencetak atau menyimpannya sebagai PDF.',
+      q: 'Siapa yang dapat mengubah skor, bagan, dan medali di website ini?',
+      a: 'Halaman publik bersifat baca-saja (read-only) demi integritas data turnamen. Hanya panitia pelaksana yang dapat mengundi bagan, menginput skor, dan memperbarui klasemen melalui portal khusus Panitia.',
     },
     {
-      q: 'Apakah hasil skor yang diinput pada Bagan otomatis memperbarui halaman Hasil Pertandingan?',
-      a: 'Benar! Setiap skor yang dimasukkan panitia pada Bagan Pertandingan atau saat Technical Meeting akan tersimpan otomatis di perangkat dan langsung tampil pada menu Hasil Pertandingan.',
+      q: 'Di mana saya bisa mengunduh Buku Panduan (Guidebook) tiap cabang lomba?',
+      a: 'Buka menu "7 Lomba", lalu klik tombol "Buku Panduan" di bawah kartu cabang yang diinginkan. Anda dapat membaca seluruh ketentuan serta menekan tombol "Cetak / Simpan PDF".',
     },
   ];
 
@@ -641,8 +568,6 @@ window.OLIMPIADE_DATA = (function () {
     const clean = Array.isArray(teams) && teams.length === 6 ? [...teams] : ['', '', '', '', '', ''];
     return {
       poolTeams: clean,
-      // 6 Slot Bagan:
-      // [0] P1-A, [1] P1-B, [2] P2-A, [3] P2-B, [4] BYE Semifinal 1, [5] BYE Semifinal 2
       slots: ['', '', '', '', '', ''],
       matches: {
         p1: { scoreA: '', scoreB: '', winner: null },
@@ -654,61 +579,49 @@ window.OLIMPIADE_DATA = (function () {
     };
   }
 
-  function createInitialBrackets() {
-    const brackets = {};
+  const INITIAL_BRACKETS = (function () {
+    const map = {};
     COMPETITIONS.forEach((c) => {
-      brackets[c.id] = createEmptyBracket(c.defaultTeams);
+      map[c.id] = createEmptyBracket(c.defaultTeams);
     });
-
-    // Contoh data terisi sebagian untuk Basket Putra agar halaman Bagan langsung hidup
-    brackets['basket-putra'] = {
+    map['basket-putra'] = {
       poolTeams: [...COMPETITIONS[0].defaultTeams],
-      slots: [
-        'Garuda Hoops',
-        'Elang Rimba BC',
-        'Thunder Arena',
-        'Nusantara Ballers',
-        'Rajawali Five',
-        'Satria Dunkers',
-      ],
+      slots: ['FT Garuda', 'FEB Thunder', 'FK Medics', 'FMIPA Orbit', 'FH Justice', 'FISIP United'],
       matches: {
-        p1: { scoreA: '58', scoreB: '51', winner: 'A' },
+        p1: { scoreA: '58', scoreB: '51', winner: 'A', mvp: 'Aldi Saputra (22 PTS)' },
         p2: { scoreA: '', scoreB: '', winner: null },
         sf1: { scoreA: '', scoreB: '', winner: null },
         sf2: { scoreA: '', scoreB: '', winner: null },
         final: { scoreA: '', scoreB: '', winner: null },
       },
     };
-
-    // Contoh untuk Futsal
-    brackets['futsal'] = {
+    map['futsal'] = {
       poolTeams: [...COMPETITIONS[2].defaultTeams],
-      slots: [
-        'Macan Lapangan FC',
-        'Tornado Futsal',
-        'Ksatria United',
-        'Bima Sakti FC',
-        'Samudra Strikers',
-        'Kilat Nusantara',
-      ],
+      slots: ['FT Strikers', 'FH Ksatria FC', 'FEB Tornado', 'FMIPA Bima FC', 'FK Samudra', 'FISIP Kilat'],
       matches: {
-        p1: { scoreA: '4', scoreB: '2', winner: 'A' },
+        p1: { scoreA: '4', scoreB: '2', winner: 'A', mvp: 'Reza Firmansyah (3 Gol)' },
         p2: { scoreA: '', scoreB: '', winner: null },
         sf1: { scoreA: '', scoreB: '', winner: null },
         sf2: { scoreA: '', scoreB: '', winner: null },
         final: { scoreA: '', scoreB: '', winner: null },
       },
     };
+    return map;
+  })();
 
-    return brackets;
+  function createInitialBrackets() {
+    return JSON.parse(JSON.stringify(INITIAL_BRACKETS));
   }
 
   return {
+    ADMIN_CONFIG,
     EVENT_INFO,
+    INITIAL_FACULTY_MEDALS,
     COMPETITIONS,
     GENERAL_RULES,
     INITIAL_SCHEDULES,
     INITIAL_RESULTS,
+    INITIAL_BRACKETS,
     FAQS,
     createEmptyBracket,
     createInitialBrackets,
