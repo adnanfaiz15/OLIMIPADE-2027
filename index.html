@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OLIMPIADE 2026 — Portal Resmi Turnamen & Technical Meeting</title>
+  <meta name="description" content="Portal interaktif resmi OLIMPIADE 2026: 7 Cabang Lomba (Basket Putra, Basket Putri, Futsal, Voli, Badminton, PES, Mobile Legends), Guidebook, Jadwal, Hasil, Bagan 6 Tim Sistem Gugur, dan Undian Lingkaran Technical Meeting." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- ================= NAVBAR STICKY ALA REFERENSI ================= -->
+  <header class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="#beranda" class="nav-brand" aria-label="Beranda Olimpiade 2026">
+        <span class="nav-logo" id="nav-logo-slot"></span>
+        <span class="nav-brand-text">
+          <strong>OLIMPIADE</strong>
+          <small>2026 • 7 ARENA</small>
+        </span>
+      </a>
+
+      <nav class="nav-links" id="nav-links" aria-label="Navigasi Utama">
+        <a href="#beranda" class="nav-link active">Beranda</a>
+        <a href="#tentang" class="nav-link">Tentang &amp; Maskot</a>
+        <a href="#lomba" class="nav-link">Cabang Lomba</a>
+        <a href="#peraturan" class="nav-link">Peraturan</a>
+        <a href="#jadwal-hasil" class="nav-link">Jadwal &amp; Hasil</a>
+        <a href="#bagan" class="nav-link">Bagan 6 Tim</a>
+        <a href="#drawing-tm" class="nav-link nav-link-tm">
+          <span class="tm-dot"></span> Drawing TM
+        </a>
+        <a href="#faq" class="nav-link">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="btn-coral btn-nav-cta" id="btn-open-register-nav">
+          Daftar
+        </button>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Buka Menu Navigasi" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= SEKSI 1: HERO & HITUNG MUNDUR ================= -->
+  <section id="beranda" class="hero-section">
+    <div class="scenic-backdrop" id="hero-scenic-slot"></div>
+
+    <div class="container hero-content">
+      <div class="hero-glass-card">
+        <div class="hero-eyebrow">
+          <span class="eyebrow-pill">★ PESTA OLAHRAGA &amp; E-SPORTS • SISTEM GUGUR 6 TIM</span>
+        </div>
+        <h1 class="hero-title" id="hero-theme-title">Menaklukkan Cakrawala Kemenangan</h1>
+        <p class="hero-subtitle" id="hero-theme-subtitle"></p>
+
+        <!-- Hitung Mundur Pertandingan -->
+        <div class="countdown-panel">
+          <div class="countdown-header">
+            <span class="cd-label">⏳ HITUNG MUNDUR KICK-OFF PERTANDINGAN OLIMPIADE</span>
+            <span class="cd-date-badge" id="cd-target-label">Senin, 25 Januari 2027 • 08:00 WIB</span>
+          </div>
+          <div class="countdown-grid" id="hero-countdown">
+            <div class="cd-box"><span class="cd-num" data-cd="days">00</span><small>Hari</small></div>
+            <div class="cd-sep">:</div>
+            <div class="cd-box"><span class="cd-num" data-cd="hours">00</span><small>Jam</small></div>
+            <div class="cd-sep">:</div>
+            <div class="cd-box"><span class="cd-num" data-cd="minutes">00</span><small>Menit</small></div>
+            <div class="cd-sep">:</div>
+            <div class="cd-box"><span class="cd-num" data-cd="seconds">00</span><small>Detik</small></div>
+          </div>
+        </div>
+
+        <div class="hero-cta-row">
+          <button type="button" class="btn-coral btn-lg" id="btn-hero-register">
+            Daftar Tim Sekarang
+          </button>
+          <a href="#lomba" class="btn-emerald-light btn-lg">
+            Lihat 7 Cabang &amp; Guidebook
+          </a>
+          <a href="#drawing-tm" class="btn-gold-outline btn-lg">
+            🎡 Masuk Ruang Drawing TM
+          </a>
+        </div>
+      </div>
+
+      <!-- Strip Statistik & Sorotan Terdekat (ala Porsenigama) -->
+      <div class="hero-highlight-strip">
+        <div class="highlight-stat">
+          <strong>7</strong>
+          <span>Cabang Lomba</span>
+        </div>
+        <div class="highlight-stat">
+          <strong>6 Tim</strong>
+          <span>Per Cabor • Knock-Out</span>
+        </div>
+        <div class="highlight-stat">
+          <strong>2 BYE</strong>
+          <span>Tiket Emas Semifinal</span>
+        </div>
+        <div class="highlight-next-match" id="hero-next-match">
+          <!-- Diisi otomatis oleh JS dari jadwal terdekat -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEKSI 2: TENTANG OLIMPIADE, MASKOT & TEMA ================= -->
+  <section id="tentang" class="section about-section">
+    <div class="container">
+      <div class="section-banner">
+        <span class="section-kicker">MENGENAL OLIMPIADE 2026</span>
+        <h2 class="section-title">Makna Olimpiade, Maskot &amp; Asal-Usul Tema</h2>
+        <p class="section-desc">
+          Menyelami semangat sportivitas di balik panggung kompetisi 7 cabang olahraga &amp; e-sports serta filosofi Sang Penjaga Obor.
+        </p>
+      </div>
+
+      <!-- Pengertian Olimpiade + 3 Pilar -->
+      <div class="about-grid">
+        <div class="parchment-card about-definition">
+          <div class="card-corner-ornament">✦</div>
+          <h3 id="about-heading">Apa Itu Olimpiade?</h3>
+          <p class="about-lead" id="about-lead"></p>
+          <div id="about-paragraphs" class="about-paragraphs"></div>
+
+          <div class="theme-origin-box">
+            <h4 id="theme-origin-title"></h4>
+            <p id="theme-origin-story"></p>
+          </div>
+        </div>
+
+        <!-- 3 Pilar Nilai Olimpiade -->
+        <div class="pillars-stack" id="about-pillars"></div>
+      </div>
+
+      <!-- Showcase Maskot ARUNA -->
+      <div class="mascot-showcase">
+        <div class="mascot-visual-col">
+          <div class="mascot-stage" id="mascot-svg-slot"></div>
+          <div class="mascot-nameplate">
+            <span class="mascot-badge">MASKOT RESMI</span>
+            <h3 id="mascot-name">ARUNA</h3>
+            <p id="mascot-epithet">Sang Rajawali Penjaga Obor &amp; Waktu</p>
+          </div>
+        </div>
+
+        <div class="mascot-story-col">
+          <span class="story-tag">🔥 ASAL-USUL MASKOT</span>
+          <h3 id="mascot-origin-title">Asal-Usul Maskot ARUNA</h3>
+          <p class="mascot-story-text" id="mascot-origin-story"></p>
+
+          <div class="mascot-traits-grid" id="mascot-traits"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEKSI 3: 7 CABANG LOMBA ALA KARTU PERMAINAN ================= -->
+  <section id="lomba" class="section competitions-section">
+    <div class="scenic-backdrop scenic-subtle" id="lomba-scenic-slot"></div>
+
+    <div class="container comp-container">
+      <div class="section-banner banner-dark-glass">
+        <span class="section-kicker">7 ARENA PERTEMPURAN</span>
+        <h2 class="section-title">Jelajahi Cabang Lomba Olimpiade</h2>
+        <p class="section-desc">
+          Pilih cabang olahraga atau e-sports andalan timmu. Setiap kartu dilengkapi <strong>Buku Panduan (Guidebook)</strong> lengkap dan tombol <strong>Daftar</strong> langsung!
+        </p>
+      </div>
+
+      <!-- Tab Kategori Pill ala Referensi ("Lomba Siswa" / "Lomba Mahasiswa") -->
+      <div class="category-pills" role="tablist" aria-label="Filter Kategori Lomba">
+        <button type="button" class="cat-pill active" data-cat-filter="all">Semua Cabang (7)</button>
+        <button type="button" class="cat-pill" data-cat-filter="Olahraga Lapangan">Olahraga Lapangan (5)</button>
+        <button type="button" class="cat-pill" data-cat-filter="E-Sports Arena">E-Sports Arena (2)</button>
+      </div>
+
+      <!-- Dek Kartu Permainan 7 Cabor -->
+      <div class="playing-cards-grid" id="competitions-grid"></div>
+    </div>
+  </section>
+
+  <!-- ================= SEKSI 4: PERATURAN LOMBA ================= -->
+  <section id="peraturan" class="section rules-section">
+    <div class="container">
+      <div class="section-banner">
+        <span class="section-kicker">REGULASI RESMI TURNAMEN</span>
+        <h2 class="section-title">Peraturan Umum &amp; Peraturan Khusus Cabor</h2>
+        <p class="section-desc">
+          Kepatuhan terhadap aturan menjaga kehormatan pertandingan. Seluruh cabang menerapkan format <strong>6 Tim Sistem Gugur (Kalah = Gugur)</strong>.
+        </p>
+      </div>
+
+      <!-- Peraturan Umum -->
+      <div class="general-rules-grid" id="general-rules-grid"></div>
+
+      <!-- Peraturan Khusus Per 7 Cabor (Tab Interaktif) -->
+      <div class="specific-rules-panel">
+        <div class="specific-rules-header">
+          <div>
+            <span class="story-tag">📋 PERATURAN KHUSUS CABANG LOMBA</span>
+            <h3>Pilih Cabang Lomba untuk Membaca Aturan Teknis</h3>
+          </div>
+          <button type="button" class="btn-emerald-sm" id="btn-rules-open-guidebook">
+            📖 Buka Buku Panduan Lengkap
+          </button>
+        </div>
+
+        <div class="sport-tabs" id="rules-sport-tabs" role="tablist"></div>
+        <div class="specific-rules-body" id="specific-rules-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEKSI 5: JADWAL & HASIL PERTANDINGAN ================= -->
+  <section id="jadwal-hasil" class="section schedule-section">
+    <div class="container">
+      <div class="section-banner">
+        <span class="section-kicker">PUSAT INFORMASI ARENA LIVE</span>
+        <h2 class="section-title">Jadwal Pertandingan &amp; Hasil Laga</h2>
+        <p class="section-desc">
+          Pantau jadwal tanding terbaru, skor pertandingan yang selesai, serta rekap progres 7 cabang Olimpiade secara real-time.
+        </p>
+      </div>
+
+      <!-- Ringkasan Progres 7 Cabor (ala Porsenigama Leaderboard Strip) -->
+      <div class="standings-strip" id="sport-progress-strip"></div>
+
+      <!-- Navigasi Tab Jadwal vs Hasil + Filter Cabor -->
+      <div class="schedule-controls">
+        <div class="view-switch">
+          <button type="button" class="view-tab active" data-hub-tab="schedule">📅 Jadwal Pertandingan</button>
+          <button type="button" class="view-tab" data-hub-tab="results">🏅 Hasil Pertandingan</button>
+        </div>
+
+        <div class="filter-group">
+          <label for="hub-sport-filter" class="sr-only">Filter Cabang Lomba</label>
+          <select id="hub-sport-filter" class="styled-select">
+            <option value="all">Semua Cabang Lomba (7)</option>
+          </select>
+          <button type="button" class="btn-emerald-sm" id="btn-open-add-schedule">
+            + Tambah Jadwal (Panitia)
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel Daftar Jadwal -->
+      <div id="hub-schedule-panel" class="hub-panel active">
+        <div class="day-filter-pills" id="schedule-day-pills" role="tablist" aria-label="Filter Hari Pertandingan"></div>
+        <div class="schedule-list" id="schedule-list"></div>
+      </div>
+
+      <!-- Panel Daftar Hasil -->
+      <div id="hub-results-panel" class="hub-panel">
+        <div class="results-grid" id="results-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEKSI 6: BAGAN PERTANDINGAN PUBLIK (6 TIM KNOCK-OUT) ================= -->
+  <section id="bagan" class="section bracket-section">
+    <div class="container">
+      <div class="section-banner">
+        <span class="section-kicker">BAGAN TURNAMEN RESMI</span>
+        <h2 class="section-title">Bagan Pertandingan 6 Tim (Sistem Gugur)</h2>
+        <p class="section-desc">
+          Bagan langsung menampilkan hasil pengundian Technical Meeting. Setiap kekalahan berarti langsung <strong>GUGUR</strong> hingga tersisa 1 Juara di puncak!
+        </p>
+      </div>
+
+      <div class="bracket-toolbar">
+        <div class="sport-tabs" id="public-bracket-tabs" role="tablist"></div>
+        <div class="bracket-toolbar-actions">
+          <a href="#drawing-tm" class="btn-coral btn-sm">🎡 Atur / Undi di Halaman TM</a>
+        </div>
+      </div>
+
+      <div class="bracket-stage-card" id="public-bracket-container"></div>
+    </div>
+  </section>
+
+  <!-- ================= SEKSI 7: TECHNICAL MEETING — DRAWING LINGKARAN 6 TIM ================= -->
+  <section id="drawing-tm" class="section tm-section">
+    <div class="container tm-container">
+      <div class="section-banner banner-tm">
+        <span class="section-kicker">✦ HALAMAN KHUSUS TECHNICAL MEETING ✦</span>
+        <h2 class="section-title">Pengundian Lingkaran 6 Tim &amp; Bagan Live</h2>
+        <p class="section-desc">
+          Dirancang khusus untuk ditampilkan di layar proyektor saat Technical Meeting! Putar <strong>Roda Lingkaran 6 Tim</strong> untuk mengisi bagan otomatis, atau beralih ke <strong>Mode Manual</strong> kapan saja.
+        </p>
+      </div>
+
+      <!-- Bar Kontrol Utama Technical Meeting -->
+      <div class="tm-topbar">
+        <div class="tm-sport-picker">
+          <label for="tm-sport-select">Cabang Lomba TM:</label>
+          <select id="tm-sport-select" class="styled-select styled-select-gold"></select>
+        </div>
+
+        <!-- Pilihan Mode Pengisian Bagan: Otomatis Roda vs Manual -->
+        <div class="tm-mode-toggle" role="group" aria-label="Mode Pengisian Bagan">
+          <button type="button" class="mode-btn active" data-tm-mode="auto" id="btn-tm-mode-auto">
+            🎡 Otomatis (Roda Lingkaran)
+          </button>
+          <button type="button" class="mode-btn" data-tm-mode="manual" id="btn-tm-mode-manual">
+            ✏️ Isi Manual Bagan
+          </button>
+        </div>
+
+        <div class="tm-utility-btns">
+          <button type="button" class="btn-glass-sm" id="btn-tm-sound" title="Suara Efek Undian">
+            🔊 Suara: ON
+          </button>
+          <button type="button" class="btn-glass-sm" id="btn-tm-fullscreen" title="Mode Proyektor Layar Penuh">
+            🖥️ Layar Penuh TM
+          </button>
+          <button type="button" class="btn-glass-sm" id="btn-tm-print" title="Cetak atau Simpan PDF Bagan">
+            🖨️ Cetak Bagan
+          </button>
+        </div>
+      </div>
+
+      <!-- Grid 2 Kolom TM: Kiri (Input 6 Tim + Roda Lingkaran) | Kanan (Bagan 6 Tim Live) -->
+      <div class="tm-workspace">
+        <!-- KOLOM KIRI: PANEL 6 TIM & RODA LINGKARAN -->
+        <div class="tm-left-col">
+          <!-- Panel Input 6 Nama Tim -->
+          <div class="tm-panel-card">
+            <div class="tm-panel-head">
+              <div>
+                <h3>1. Daftar 6 Tim Peserta</h3>
+                <small id="tm-sport-meta-label">Masukkan 6 nama tim sebelum memutar roda</small>
+              </div>
+              <div class="tm-mini-actions">
+                <button type="button" class="btn-tiny" id="btn-tm-fill-sample">Isi Contoh</button>
+                <button type="button" class="btn-tiny" id="btn-tm-shuffle-pool">Acak Daftar</button>
+                <button type="button" class="btn-tiny danger" id="btn-tm-clear-all">Reset Semua</button>
+              </div>
+            </div>
+            <div class="tm-team-inputs" id="tm-team-inputs"></div>
+          </div>
+
+          <!-- Panggung Roda Undian Lingkaran 6 Tim -->
+          <div class="tm-panel-card tm-wheel-card" id="tm-wheel-card">
+            <div class="tm-panel-head">
+              <div>
+                <h3>2. Roda Undian Lingkaran (6 Tim)</h3>
+                <small id="tm-next-slot-info">Target Undian Berikutnya: Slot 1 • Penyisihan 1 (Tim A)</small>
+              </div>
+              <span class="tm-remaining-badge" id="tm-remaining-badge">Sisa 6 Tim</span>
+            </div>
+
+            <div class="wheel-stage">
+              <div class="wheel-pointer" id="wheel-pointer" aria-hidden="true">
+                <svg viewBox="0 0 46 56" width="42" height="50">
+                  <path d="M23 54 L4 18 C2 9 11 2 23 2 C35 2 44 9 42 18 Z" fill="#FF7B93" stroke="#FAF4E6" stroke-width="3.5"/>
+                  <circle cx="23" cy="17" r="7" fill="#12372A" stroke="#FFE082" stroke-width="2.5"/>
+                </svg>
+              </div>
+              <canvas id="drawing-wheel-canvas" width="400" height="400"></canvas>
+            </div>
+
+            <!-- Banner Pengumuman Hasil Putaran Terakhir -->
+            <div class="tm-draw-announcement" id="tm-draw-announcement">
+              Klik <strong>PUTAR RODA UNDIAN</strong> untuk mengundi tim ke bagan sistem gugur!
+            </div>
+
+            <div class="wheel-controls">
+              <button type="button" class="btn-coral btn-spin-main" id="btn-spin-wheel">
+                🎡 PUTAR RODA UNDIAN
+              </button>
+              <div class="wheel-secondary-row">
+                <button type="button" class="btn-gold-sm" id="btn-auto-draw-all">
+                  ⚡ Undi Otomatis Semua Sisa
+                </button>
+                <button type="button" class="btn-outline-light-sm" id="btn-reset-slots-only">
+                  ↺ Ulangi Undian Bagan
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KOLOM KANAN: BAGAN LIVE OTOMATIS / MANUAL -->
+        <div class="tm-right-col">
+          <div class="tm-panel-card tm-bracket-panel">
+            <div class="tm-panel-head">
+              <div>
+                <h3 id="tm-bracket-heading">3. Bagan Sistem Gugur 6 Tim (Live)</h3>
+                <small id="tm-bracket-mode-hint">
+                  Mode Otomatis aktif — klik slot kosong untuk mengganti target undian, atau putar roda untuk mengisi berurutan.
+                </small>
+              </div>
+              <div class="tm-mini-actions">
+                <button type="button" class="btn-tiny" id="btn-tm-export">💾 Backup JSON</button>
+                <label class="btn-tiny upload-label">
+                  📂 Muat JSON
+                  <input type="file" id="input-tm-import" accept="application/json" hidden />
+                </label>
+              </div>
+            </div>
+
+            <!-- Kontainer Bagan Live Technical Meeting -->
+            <div id="tm-bracket-container"></div>
+
+            <!-- Penjelasan Cepat Format 6 Tim Knock-Out -->
+            <div class="tm-knockout-explainer">
+              <strong>ℹ️ Alur 6 Tim Sistem Gugur (Kalah = Gugur):</strong>
+              <span>
+                Slot 1–4 bertanding di <b>Babak Penyisihan</b> (2 laga). Slot 5 &amp; 6 adalah <b>★ Tiket BYE</b> hasil undian yang langsung menanti pemenang penyisihan di <b>Semifinal</b>. Setiap kekalahan langsung <b>GUGUR</b>!
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEKSI 8: FAQ & FOOTER ================= -->
+  <section id="faq" class="section faq-section">
+    <div class="container">
+      <div class="section-banner">
+        <span class="section-kicker">BANTUAN &amp; PERTANYAAN UMUM</span>
+        <h2 class="section-title">Frequently Asked Questions</h2>
+      </div>
+      <div class="faq-list" id="faq-list"></div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="footer-logo-row">
+          <span id="footer-logo-slot"></span>
+          <div>
+            <strong>OLIMPIADE 2026</strong>
+            <small>Menaklukkan Cakrawala Kemenangan</small>
+          </div>
+        </div>
+        <p>
+          Portal resmi turnamen 7 cabang olahraga &amp; e-sports. Dilengkapi Buku Panduan, Jadwal, Hasil Live, Bagan 6 Tim Knock-Out, dan Studio Undian Lingkaran Technical Meeting.
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h4>Navigasi Cepat</h4>
+        <ul>
+          <li><a href="#beranda">Beranda &amp; Hitung Mundur</a></li>
+          <li><a href="#tentang">Tentang &amp; Maskot ARUNA</a></li>
+          <li><a href="#lomba">7 Cabang Lomba &amp; Guidebook</a></li>
+          <li><a href="#peraturan">Peraturan Lomba</a></li>
+          <li><a href="#jadwal-hasil">Jadwal &amp; Hasil Pertandingan</a></li>
+          <li><a href="#drawing-tm">Studio Drawing TM (6 Tim)</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Kontak Panitia</h4>
+        <ul class="footer-contact-list" id="footer-contact-list"></ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container">
+        <span>© 2026 Panitia Pelaksana OLIMPIADE. Seluruh hak cipta dilindungi.</span>
+        <span>Dibuat dengan semangat sportivitas &amp; fair play 🏆</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= MODAL 1: BUKU PANDUAN (GUIDEBOOK) ================= -->
+  <div class="modal-backdrop" id="modal-guidebook" aria-hidden="true">
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="gb-title">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker" id="gb-kicker">BUKU PANDUAN RESMI</span>
+          <h3 id="gb-title">Guidebook Cabang Lomba</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-guidebook" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body" id="gb-body"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn-emerald-sm" id="btn-print-guidebook">🖨️ Cetak / Simpan PDF</button>
+        <button type="button" class="btn-coral" id="btn-gb-go-register">Daftar Cabang Ini</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 2: PENDAFTARAN + HITUNG MUNDUR ================= -->
+  <div class="modal-backdrop" id="modal-register" aria-hidden="true">
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="reg-title">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker">PENDAFTARAN RESMI TIM OLIMPIADE</span>
+          <h3 id="reg-title">Formulir Pendaftaran Peserta</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-register" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Hitung Mundur Khusus di Dalam Proses Pendaftaran -->
+        <div class="reg-countdown-banner">
+          <div class="reg-cd-text">
+            <strong>⏰ Pertandingan Dimulai Dalam:</strong>
+            <span id="reg-cd-subtitle">Segera daftarkan timmu sebelum kuota 6 tim per cabang penuh!</span>
+          </div>
+          <div class="reg-cd-mini" id="modal-countdown">
+            <span><b data-cd="days">00</b>h</span>
+            <span><b data-cd="hours">00</b>j</span>
+            <span><b data-cd="minutes">00</b>m</span>
+            <span><b data-cd="seconds">00</b>d</span>
+          </div>
+        </div>
+
+        <form id="register-form" class="styled-form">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="reg-sport">Pilih Cabang Lomba *</label>
+              <select id="reg-sport" required></select>
+            </div>
+            <div class="form-group">
+              <label for="reg-team-name">Nama Tim / Kontingen *</label>
+              <input type="text" id="reg-team-name" placeholder="Contoh: Garuda Muda FC" required maxlength="32" />
+            </div>
+          </div>
+
+          <div class="reg-sport-summary" id="reg-sport-summary"></div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="reg-captain">Nama Kapten / Manajer *</label>
+              <input type="text" id="reg-captain" placeholder="Nama lengkap penanggung jawab" required />
+            </div>
+            <div class="form-group">
+              <label for="reg-phone">Nomor WhatsApp Aktif *</label>
+              <input type="tel" id="reg-phone" placeholder="0812-xxxx-xxxx" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="reg-members">Daftar Nama Anggota Tim (pisahkan dengan koma) *</label>
+            <textarea id="reg-members" rows="3" placeholder="Contoh: Andi, Budi, Citra, Dimas, Eko..." required></textarea>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="reg-agree" required />
+            <span>Kami menyetujui seluruh <b>Peraturan Lomba</b>, format <b>6 Tim Sistem Gugur</b>, dan bersedia hadir pada <b>Technical Meeting</b>.</span>
+          </label>
+
+          <div class="form-submit-row">
+            <button type="submit" class="btn-coral btn-lg">Kirim Pendaftaran &amp; Simpan</button>
+          </div>
+        </form>
+
+        <div class="reg-success-box hidden" id="reg-success-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 3: INPUT SKOR PERTANDINGAN BAGAN ================= -->
+  <div class="modal-backdrop" id="modal-score" aria-hidden="true">
+    <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="score-modal-title">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker" id="score-modal-kicker">INPUT HASIL PERTANDINGAN</span>
+          <h3 id="score-modal-title">Tentukan Skor &amp; Pemenang</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-score" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="score-form" class="styled-form">
+          <div class="score-versus-grid">
+            <div class="score-side">
+              <span class="score-team-label" id="score-team-a-name">Tim A</span>
+              <input type="number" id="score-input-a" min="0" placeholder="0" required />
+            </div>
+            <div class="score-vs-badge">VS</div>
+            <div class="score-side">
+              <span class="score-team-label" id="score-team-b-name">Tim B</span>
+              <input type="number" id="score-input-b" min="0" placeholder="0" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Pilih Tim Pemenang (Tim Lawan Otomatis GUGUR ❌)</label>
+            <div class="winner-radio-group">
+              <label class="winner-choice">
+                <input type="radio" name="match-winner" value="A" required />
+                <span id="winner-label-a">Tim A Menang</span>
+              </label>
+              <label class="winner-choice">
+                <input type="radio" name="match-winner" value="B" required />
+                <span id="winner-label-b">Tim B Menang</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="score-mvp">Pemain Terbaik / MVP (Opsional)</label>
+            <input type="text" id="score-mvp" placeholder="Contoh: Raka (21 PTS)" />
+          </div>
+
+          <div class="form-submit-row between">
+            <button type="button" class="btn-tiny danger" id="btn-clear-match-score">Hapus Skor</button>
+            <button type="submit" class="btn-coral">Simpan &amp; Loloskan Pemenang</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 4: TAMBAH JADWAL PANITIA ================= -->
+  <div class="modal-backdrop" id="modal-add-schedule" aria-hidden="true">
+    <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="add-sch-title">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker">PANEL PANITIA</span>
+          <h3 id="add-sch-title">Tambah Jadwal Pertandingan</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-add-schedule" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="add-schedule-form" class="styled-form">
+          <div class="form-group">
+            <label for="sch-sport">Cabang Lomba</label>
+            <select id="sch-sport" required></select>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="sch-round">Babak</label>
+              <select id="sch-round">
+                <option>Penyisihan 1</option>
+                <option>Penyisihan 2</option>
+                <option>Semifinal 1</option>
+                <option>Semifinal 2</option>
+                <option>Grand Final</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="sch-status">Status</label>
+              <select id="sch-status">
+                <option>Akan Datang</option>
+                <option>Berlangsung</option>
+                <option>Selesai</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="sch-day">Hari / Tanggal</label>
+              <input type="text" id="sch-day" value="Hari 2 • Selasa, 26 Jan 2027" required />
+            </div>
+            <div class="form-group">
+              <label for="sch-time">Jam</label>
+              <input type="text" id="sch-time" value="16:00 WIB" required />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="sch-team-a">Tim A</label>
+              <input type="text" id="sch-team-a" placeholder="Nama Tim A" required />
+            </div>
+            <div class="form-group">
+              <label for="sch-team-b">Tim B</label>
+              <input type="text" id="sch-team-b" placeholder="Nama Tim B" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="sch-venue">Lokasi / Lapangan</label>
+            <input type="text" id="sch-venue" placeholder="GOR Utama Lap. A" required />
+          </div>
+          <button type="submit" class="btn-coral">Simpan ke Jadwal</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- Urutan skrip modular (kompatibel 100% baik klik langsung index.html maupun deploy Vercel) -->
+  <script src="js/data.js"></script>
+  <script src="js/illustrations.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/wheel.js"></script>
+  <script src="js/bracket.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
