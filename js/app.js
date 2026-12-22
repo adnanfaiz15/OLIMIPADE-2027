@@ -41,6 +41,7 @@
   let publicCloudPollTimer = null;
   const publicLastRem = {};
   const publicFiredBuzzers = new Set();
+  let matchDetailRegistry = {};
 
   function escapeHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -229,6 +230,12 @@
             scorers: Array.isArray(raw.matches[k].scorers) ? raw.matches[k].scorers : [],
             penaltyText: raw.matches[k].penaltyText || '',
             setsText: raw.matches[k].setsText || '',
+            periods: Array.isArray(raw.matches[k].periods) ? raw.matches[k].periods : [],
+            penaltiesActive: Boolean(raw.matches[k].penaltiesActive),
+            penA: Number(raw.matches[k].penA || 0),
+            penB: Number(raw.matches[k].penB || 0),
+            subStage: raw.matches[k].subStage || '',
+            mode: raw.matches[k].mode || '',
           };
         }
       });
@@ -327,6 +334,9 @@
           if (m.setsText && !copy.setsText) copy.setsText = m.setsText;
           if (Array.isArray(m.scorers) && m.scorers.length > 0) {
             copy.scorers = m.scorers;
+          }
+          if (Array.isArray(m.periods) && m.periods.length > 0) {
+            copy.periods = m.periods;
           }
         }
       }
@@ -718,12 +728,60 @@
     `;
   }
 
+  function buildMatchDetailRecordFromSchedule(s) {
+    const comp = getComp(s.sportId);
+    const rule = DATA.getSportLiveRule(s.sportId);
+    const schLive = s.live || {};
+    const nA = Number(s.scoreA);
+    const nB = Number(s.scoreB);
+    const winner = s.winner || (!Number.isNaN(nA) && !Number.isNaN(nB) && nA !== nB ? (nB > nA ? 'B' : 'A') : null);
+    const scorers = rule.hasScorers ? (Array.isArray(s.scorers) && s.scorers.length ? s.scorers : (schLive.scorers || [])) : [];
+    const penaltiesActive = Boolean(schLive.penaltiesActive || s.penaltyText);
+    const penaltyText = s.penaltyText || (rule.hasPenalties && schLive.penaltiesActive ? `Pen ${schLive.penA} – ${schLive.penB}` : '');
+    const periods = Array.isArray(schLive.periods) && schLive.periods.length ? schLive.periods : (Array.isArray(s.periods) ? s.periods : []);
+    const winName = winner === 'A' ? s.teamA : winner === 'B' ? s.teamB : '';
+    const loseName = winner === 'A' ? s.teamB : winner === 'B' ? s.teamA : '';
+    let note = winName ? `Pemenang: ${winName}` : '';
+    if (s.linkedMatchId === 'final' && winName) note = `Juara 1 (Emas): ${winName} • Juara 2 (Perak): ${loseName}`;
+    else if (s.linkedMatchId === 'thirdPlace' && winName) note = `Juara 3 (Perunggu): ${winName}`;
+    else if ((s.linkedMatchId === 'sf1' || s.linkedMatchId === 'sf2') && winName) note = `${winName} ke Grand Final • ${loseName} ke Perebutan Juara 3`;
+
+    return {
+      key: `sch_${s.id}`,
+      sportId: s.sportId,
+      sportName: comp.name,
+      round: s.round || 'Pertandingan',
+      mid: s.linkedMatchId || 'manual',
+      stageTier: DATA.getMatchStageTier(s.linkedMatchId, s.round),
+      status: s.status || 'Akan Datang',
+      venue: s.venue || '',
+      mapsUrl: getVenueMapsUrl(s.venue, s.mapsUrl),
+      timeText: [s.dayLabel || formatDateID(s.dateIso), s.time].filter(Boolean).join(' • '),
+      teamA: s.teamA,
+      teamB: s.teamB,
+      scoreA: s.scoreA !== '' && s.scoreA !== undefined ? String(s.scoreA) : '0',
+      scoreB: s.scoreB !== '' && s.scoreB !== undefined ? String(s.scoreB) : '0',
+      winner,
+      mvp: rule.hasMvp ? (s.mvp || '') : '',
+      scorers,
+      penaltiesActive,
+      penA: Number(schLive.penA || 0),
+      penB: Number(schLive.penB || 0),
+      penaltyText,
+      periods,
+      subStage: schLive.subStage || '',
+      mode: rule.mode,
+      note,
+    };
+  }
+
   function renderScheduleCardHTML(s) {
     const comp = getComp(s.sportId);
     const rule = DATA.getSportLiveRule(s.sportId);
     const mapsHref = getVenueMapsUrl(s.venue, s.mapsUrl);
+    const stageTier = DATA.getMatchStageTier(s.linkedMatchId, s.round);
 
-    // ===== TAMPILAN KHUSUS SEDANG BERLANGSUNG (LIVE REAL-TIME) =====
+    // ===== TAMPILAN KHUSUS SEDANG BERLANGSUNG (LIVE REAL-TIME + TEMA FINAL / JUARA 3) =====
     if (s.status === 'Berlangsung') {
       const live = DATA.ensureLiveState(s);
       const cur = live.periods[live.currentPeriodIdx] || live.periods[0] || { label: 'Babak 1', a: 0, b: 0 };
@@ -739,7 +797,6 @@
         `
         : '';
 
-      // Detail tambahan spesifik cabang lomba saat LIVE
       let sportLiveExtra = '';
       if (rule.mode === 'points-quarters') {
         sportLiveExtra = `
@@ -777,9 +834,16 @@
       }
 
       const mainScoreLabel = rule.mode === 'sets' ? 'SKOR SET' : rule.mode === 'dual-team-game' ? 'POIN TIM' : rule.mode === 'best-of' ? `BEST OF ${live.periods.length}` : 'SKOR LIVE';
+      const stageRibbonHtml = stageTier === 'grand-final'
+        ? `<div class="live-stage-banner is-gold">${ART.icon('crown', 15)} GRAND FINAL • PEREBUTAN MEDALI EMAS</div>`
+        : stageTier === 'third-place'
+        ? `<div class="live-stage-banner is-bronze">${ART.icon('medal', 15)} PEREBUTAN JUARA 3 • MEDALI PERUNGGU</div>`
+        : '';
 
       return `
-        <article class="schedule-card pub-live-card">
+        <article class="schedule-card pub-live-card stage-${stageTier}">
+          <div class="live-sheen-layer" aria-hidden="true"></div>
+          ${stageRibbonHtml}
           <div class="pub-live-top">
             <div class="sch-badges">
               <span class="pub-live-badge"><span class="live-pulse-dot small"></span> LIVE</span>
@@ -831,20 +895,22 @@
       `;
     }
 
-    // ===== TAMPILAN NORMAL: AKAN DATANG / SELESAI =====
+    // ===== TAMPILAN FULL JADWAL / AKAN DATANG MINIMALIS (TANPA KETERANGAN TAMBAHAN) =====
     const statusCls = s.status === 'Selesai' ? 'finished' : 'upcoming';
     const hasScore = s.scoreA !== '' && s.scoreB !== '' && s.scoreA !== null && s.scoreA !== undefined;
     const scoreTag = hasScore
       ? `<span class="sch-score-inline">${escapeHtml(s.scoreA)} – ${escapeHtml(s.scoreB)}</span>`
       : `<span class="sch-vs-pill">VS</span>`;
     const isDone = s.status === 'Selesai';
-    const liveObj = s.live || {};
-    const penText = s.penaltyText || (rule.hasPenalties && liveObj.penaltiesActive ? `Pen ${liveObj.penA} – ${liveObj.penB}` : '');
-    const scorers = rule.hasScorers ? (Array.isArray(s.scorers) && s.scorers.length ? s.scorers : (liveObj.scorers || [])) : [];
-    const winName = isDone && s.winner ? (s.winner === 'A' ? s.teamA : s.teamB) : '';
+    let detailAttr = '';
+    if (isDone) {
+      const rec = buildMatchDetailRecordFromSchedule(s);
+      matchDetailRegistry[rec.key] = rec;
+      detailAttr = `data-open-match-detail="${escapeHtml(rec.key)}" tabindex="0" role="button" title="Klik untuk melihat detail pertandingan"`;
+    }
 
     return `
-      <article class="schedule-card">
+      <article class="schedule-card stage-card-${stageTier} ${isDone ? 'is-clickable-card' : ''}" ${detailAttr}>
         <div class="sch-time-col">
           <strong>${escapeHtml(s.time || '—')}</strong>
           <small>${escapeHtml(s.dayLabel || formatDayShort(s.dateIso))}</small>
@@ -853,15 +919,12 @@
           <div class="sch-badges">
             <span class="sport-chip">${escapeHtml(comp.name)}</span>
             <span class="round-chip">${escapeHtml(s.round)}</span>
-            ${penText ? `<span class="round-chip media-chip">${escapeHtml(penText)}</span>` : ''}
           </div>
           <div class="sch-versus">
             <span class="team-with-logo ${isDone && s.winner === 'A' ? 'is-win-txt' : ''}">${renderTeamBadgeInline(s.teamA, s.sportId, 'xs')} ${escapeHtml(s.teamA)}</span>
             ${scoreTag}
             <span class="team-with-logo ${isDone && s.winner === 'B' ? 'is-win-txt' : ''}">${renderTeamBadgeInline(s.teamB, s.sportId, 'xs')} ${escapeHtml(s.teamB)}</span>
           </div>
-          ${isDone && winName ? `<div class="sch-done-meta"><span>Pemenang: <b>${escapeHtml(winName)}</b></span>${rule.hasMvp && s.mvp ? ` &bull; <span class="result-mvp-inline">${ART.icon('star', 12)} MVP: ${escapeHtml(s.mvp)}</span>` : ''}</div>` : ''}
-          ${isDone ? renderFutsalScorersHTML(scorers, s.teamA, s.teamB) : ''}
           ${
             s.venue
               ? `<div class="sch-maps-row">
@@ -881,6 +944,8 @@
   }
 
   function renderScheduleAndResults() {
+    matchDetailRegistry = {};
+
     const sportSel = document.getElementById('hub-sport-filter');
     const prevSport = pubState.activeHubFilter;
     sportSel.innerHTML = `<option value="all">Semua Cabang Lomba (${pubState.competitions.length})</option>` +
@@ -903,17 +968,23 @@
     });
 
     if (pubState.activeScheduleDayId !== 'all' && !dayMap.some((d) => d.id === pubState.activeScheduleDayId)) {
-      pubState.activeScheduleDayId = dayMap[0] ? dayMap[0].id : 'all';
+      pubState.activeScheduleDayId = 'all';
     }
 
-    const dayPillsEl = document.getElementById('schedule-day-pills');
-    if (dayMap.length > 0) {
-      dayPillsEl.innerHTML = [
-        `<button type="button" class="day-pill ${pubState.activeScheduleDayId === 'all' ? 'active' : ''}" data-day-id="all">Semua Hari</button>`,
-        ...dayMap.map((d) => `<button type="button" class="day-pill ${pubState.activeScheduleDayId === d.id ? 'active' : ''}" data-day-id="${escapeHtml(d.id)}">${escapeHtml(d.label)}</button>`),
-      ].join('');
-    } else {
-      dayPillsEl.innerHTML = '';
+    // Dropdown Hari Turnamen (Minimalis)
+    const dayWrap = document.getElementById('schedule-day-wrap');
+    const daySel = document.getElementById('schedule-day-select');
+    if (dayWrap && daySel) {
+      if (dayMap.length > 0) {
+        dayWrap.classList.remove('hidden');
+        daySel.innerHTML =
+          `<option value="all">Semua Hari (${dayMap.length})</option>` +
+          dayMap.map((d) => `<option value="${escapeHtml(d.id)}" ${pubState.activeScheduleDayId === d.id ? 'selected' : ''}>${escapeHtml(d.label)}</option>`).join('');
+        daySel.value = pubState.activeScheduleDayId;
+      } else {
+        dayWrap.classList.add('hidden');
+        daySel.innerHTML = '';
+      }
     }
 
     const upcomingOnly = allSch.filter((s) => {
@@ -958,6 +1029,7 @@
       fullListEl.innerHTML = fullFiltered.map(renderScheduleCardHTML).join('');
     }
 
+    // ===== HASIL LAGA (MINIMALIS — KLIK KARTU UNTUK DETAIL LENGKAP OPERATOR) =====
     const results = [];
     const consumedSchIds = new Set();
     pubState.competitions.forEach((comp) => {
@@ -971,8 +1043,8 @@
           const winName = m.winner === 'A' ? m.teamA : m.teamB;
           const loseName = m.winner === 'A' ? m.teamB : m.teamA;
           let note = `Pemenang: ${winName} (lolos ke babak berikutnya)`;
-          if (mid === 'final') note = `Juara 1: ${winName} • Juara 2: ${loseName}`;
-          else if (mid === 'thirdPlace') note = `Juara 3: ${winName}`;
+          if (mid === 'final') note = `Juara 1 (Emas): ${winName} • Juara 2 (Perak): ${loseName}`;
+          else if (mid === 'thirdPlace') note = `Juara 3 (Perunggu): ${winName}`;
           else if (mid === 'sf1' || mid === 'sf2') note = `${winName} ke Grand Final • ${loseName} ke Perebutan Juara 3`;
           const linkedSch = allSch.find((s) => s.sportId === comp.id && s.linkedMatchId === mid)
             || allSch.find((s) => s.sportId === comp.id && s.round && m.label && s.round.trim().toLowerCase() === m.label.trim().toLowerCase())
@@ -988,39 +1060,30 @@
           const scorers = rule.hasScorers
             ? (Array.isArray(m.scorers) && m.scorers.length ? m.scorers : (Array.isArray(schLive.scorers) ? schLive.scorers : []))
             : [];
+          const penaltiesActive = Boolean(m.penaltiesActive || schLive.penaltiesActive || m.penaltyText);
           const penaltyText = m.penaltyText || (linkedSch && linkedSch.penaltyText) || (rule.hasPenalties && schLive.penaltiesActive ? `Pen ${schLive.penA} – ${schLive.penB}` : '');
-          const setsText = m.setsText || (linkedSch && linkedSch.setsText) || '';
+          const periods = Array.isArray(m.periods) && m.periods.length ? m.periods : (Array.isArray(schLive.periods) ? schLive.periods : []);
           const mvpName = rule.hasMvp ? (m.mvp || (linkedSch && linkedSch.mvp) || '') : '';
-          results.push({
-            sportId: comp.id, round: m.label, venue: singleVenue, mapsUrl: matchMapsUrl, timeText: matchTimeText,
-            teamA: m.teamA, teamB: m.teamB, scoreA: m.scoreA || '0', scoreB: m.scoreB || '0',
-            winner: m.winner, mvp: mvpName, scorers, penaltyText, setsText, note, mid,
-          });
+          const rec = {
+            key: `bk_${comp.id}_${mid}`,
+            sportId: comp.id, sportName: comp.name, round: m.label, venue: singleVenue, mapsUrl: matchMapsUrl, timeText: matchTimeText,
+            teamA: m.teamA, teamB: m.teamB, scoreA: String(m.scoreA || '0'), scoreB: String(m.scoreB || '0'),
+            winner: m.winner, mvp: mvpName, scorers, penaltiesActive,
+            penA: Number(m.penA || schLive.penA || 0), penB: Number(m.penB || schLive.penB || 0),
+            penaltyText, periods, subStage: m.subStage || schLive.subStage || '', mode: rule.mode,
+            note, mid, stageTier: DATA.getMatchStageTier(mid, m.label), status: 'Selesai',
+          };
+          matchDetailRegistry[rec.key] = rec;
+          results.push(rec);
         }
       });
     });
 
     allSch.forEach((s) => {
       if (!consumedSchIds.has(s.id) && s.status === 'Selesai' && s.scoreA !== '' && s.scoreB !== '') {
-        const rule = DATA.getSportLiveRule(s.sportId);
-        const schLive = s.live || {};
-        const nA = Number(s.scoreA);
-        const nB = Number(s.scoreB);
-        const winner = s.winner || (!Number.isNaN(nA) && !Number.isNaN(nB) && nB > nA ? 'B' : 'A');
-        const winName = winner === 'A' ? s.teamA : s.teamB;
-        const scorers = rule.hasScorers ? (Array.isArray(s.scorers) && s.scorers.length ? s.scorers : (schLive.scorers || [])) : [];
-        const penaltyText = s.penaltyText || (rule.hasPenalties && schLive.penaltiesActive ? `Pen ${schLive.penA} – ${schLive.penB}` : '');
-        const setsText = s.setsText || (rule.mode === 'sets' && Array.isArray(schLive.periods)
-          ? schLive.periods.filter((p) => p.a > 0 || p.b > 0).map((p) => `${p.label}: ${p.a}-${p.b}`).join(' • ')
-          : '');
-        results.push({
-          sportId: s.sportId, round: s.round || 'Pertandingan', venue: s.venue || '',
-          mapsUrl: getVenueMapsUrl(s.venue, s.mapsUrl),
-          timeText: [s.dayLabel || formatDateID(s.dateIso), s.time].filter(Boolean).join(' • '),
-          teamA: s.teamA, teamB: s.teamB, scoreA: s.scoreA, scoreB: s.scoreB,
-          winner, mvp: rule.hasMvp ? (s.mvp || '') : '', scorers, penaltyText, setsText,
-          note: `Pemenang: ${winName}`, mid: 'manual',
-        });
+        const rec = buildMatchDetailRecordFromSchedule(s);
+        matchDetailRegistry[rec.key] = rec;
+        results.push(rec);
       }
     });
 
@@ -1041,7 +1104,7 @@
         const winBadge = r.mid === 'final' ? 'EMAS' : r.mid === 'thirdPlace' ? 'PERUNGGU' : r.mid === 'manual' ? 'MENANG' : 'LOLOS';
         const loseBadge = r.mid === 'final' ? 'PERAK' : (r.mid === 'sf1' || r.mid === 'sf2') ? 'JUARA 3' : 'KALAH';
         return `
-          <article class="result-card">
+          <article class="result-card stage-card-${r.stageTier} is-clickable-card" data-open-match-detail="${escapeHtml(r.key)}" tabindex="0" role="button" title="Klik untuk detail pertandingan">
             <div class="result-head">
               <div class="sch-badges">
                 <span class="sport-chip">${escapeHtml(comp.name)}</span>
@@ -1050,31 +1113,28 @@
               </div>
               ${r.timeText ? `<small class="result-date-tag">${escapeHtml(r.timeText)}</small>` : ''}
             </div>
-            <div class="result-scoreboard">
+            <div class="result-scoreboard stage-sb-${r.stageTier}">
               <div class="res-team ${aWin ? 'is-winner' : (r.mid === 'final' ? '' : 'is-loser')}">
-                <div class="res-team-line">${renderTeamBadgeInline(r.teamA, r.sportId, 'sm')}<strong>${escapeHtml(r.teamA)}</strong></div>
+                ${renderTeamBadgeInline(r.teamA, r.sportId, 'sm')}
+                <strong>${escapeHtml(r.teamA)}</strong>
                 <span class="res-tag ${aWin ? 'win' : 'lose'}">${aWin ? winBadge : loseBadge}</span>
               </div>
               <div class="res-score-center">${escapeHtml(r.scoreA)} – ${escapeHtml(r.scoreB)}</div>
-              <div class="res-team right ${!aWin ? 'is-winner' : (r.mid === 'final' ? '' : 'is-loser')}">
-                <div class="res-team-line right"><strong>${escapeHtml(r.teamB)}</strong>${renderTeamBadgeInline(r.teamB, r.sportId, 'sm')}</div>
+              <div class="res-team ${!aWin ? 'is-winner' : (r.mid === 'final' ? '' : 'is-loser')}">
+                ${renderTeamBadgeInline(r.teamB, r.sportId, 'sm')}
+                <strong>${escapeHtml(r.teamB)}</strong>
                 <span class="res-tag ${!aWin ? 'win' : 'lose'}">${!aWin ? winBadge : loseBadge}</span>
               </div>
             </div>
-            <div class="result-footer">
-              ${r.mvp ? `<div class="result-mvp">${ART.icon('star', 13)} MVP: ${escapeHtml(r.mvp)}</div>` : ''}
-              ${r.note ? `<div>${escapeHtml(r.note)}</div>` : ''}
-              ${r.setsText ? `<small style="color:var(--ink-500);font-weight:700">${escapeHtml(r.setsText)}</small>` : ''}
-              ${renderFutsalScorersHTML(r.scorers, r.teamA, r.teamB)}
+            <div class="result-card-foot-bar">
               ${
                 r.venue
-                  ? `<div class="result-venue-row">
-                       <a href="${escapeHtml(r.mapsUrl)}" target="_blank" rel="noopener" class="sch-maps-link">
-                         ${ART.icon('pin', 12)} ${escapeHtml(r.venue)}
-                       </a>
-                     </div>`
-                  : ''
+                  ? `<a href="${escapeHtml(r.mapsUrl)}" target="_blank" rel="noopener" class="sch-maps-link">
+                       ${ART.icon('pin', 12)} <span>${escapeHtml(r.venue)}</span>
+                     </a>`
+                  : '<span></span>'
               }
+              <span class="result-detail-hint">Detail &rarr;</span>
             </div>
           </article>
         `;
@@ -1116,7 +1176,7 @@
         const rankLabel = rank === 1 ? 'PERINGKAT 1 • EMAS' : rank === 2 ? 'PERINGKAT 2 • PERAK' : 'PERINGKAT 3 • PERUNGGU';
         const bgLogo = DATA.getProdiLogo(prodi);
         return `
-          <div class="podium-card podium-rank-${rank} has-logo-watermark" style="--prodi-accent:${escapeHtml(prodi.color || '#184A38')}">
+          <div class="podium-card podium-rank-${rank} has-logo-watermark is-clickable-card" data-open-prodi-detail="${escapeHtml(prodi.id)}" tabindex="0" role="button" title="Klik untuk melihat riwayat & detail ${escapeHtml(prodi.name)}" style="--prodi-accent:${escapeHtml(prodi.color || '#184A38')}">
             ${bgLogo ? `<img src="${escapeHtml(bgLogo)}" alt="" class="podium-bg-logo" aria-hidden="true" loading="lazy" />` : ''}
             <div class="podium-inner">
               <div class="podium-crown">${crownIco}</div>
@@ -1160,14 +1220,13 @@
         <tr class="${rowTierClass}">
           <td><span class="rank-badge ${badgeClass}">${hasMedals ? '#' + rank : '–'}</span></td>
           <td>
-            <div class="fac-cell">
+            <button type="button" class="fac-cell fac-cell-clickable" data-open-prodi-detail="${escapeHtml(prodi.id)}" title="Klik untuk melihat riwayat & prestasi ${escapeHtml(prodi.name)}">
               ${ART.prodiLogoBadge(prodi, 'sm')}
-              <div>
+              <div class="fac-cell-info">
                 <strong>${escapeHtml(prodi.name)}</strong>
                 <div class="fac-bar-track"><span class="fac-bar-fill" style="width:${pct}%;background:${prodi.color}"></span></div>
-                ${prodi.highlights.length ? `<div class="fac-highlights">${prodi.highlights.map((h) => `<span>${escapeHtml(h)}</span>`).join('')}</div>` : ''}
               </div>
-            </div>
+            </button>
           </td>
           <td class="num-col"><span class="medal-count gold ${prodi.gold === 0 ? 'is-zero' : ''}">${prodi.gold}</span></td>
           <td class="num-col"><span class="medal-count silver ${prodi.silver === 0 ? 'is-zero' : ''}">${prodi.silver}</span></td>
@@ -1392,6 +1451,343 @@
     openModal('modal-news');
   }
 
+  // ==================== MODAL 4: DETAIL PERTANDINGAN LENGKAP ====================
+  function openMatchDetailModal(key) {
+    const r = matchDetailRegistry[key];
+    if (!r) return;
+    const comp = getComp(r.sportId);
+    const rule = DATA.getSportLiveRule(r.sportId);
+    const head = document.getElementById('md-modal-head');
+    if (head) {
+      head.classList.remove('stage-head-regular', 'stage-head-third-place', 'stage-head-grand-final');
+      head.classList.add('stage-head-' + (r.stageTier || 'regular'));
+    }
+    const stageKicker = r.stageTier === 'grand-final' ? 'GRAND FINAL • MEDALI EMAS' : r.stageTier === 'third-place' ? 'PEREBUTAN JUARA 3 • PERUNGGU' : r.round.toUpperCase();
+    document.getElementById('md-modal-kicker').textContent = `${comp.name.toUpperCase()} • ${stageKicker}`;
+    document.getElementById('md-modal-title').textContent = `${r.teamA} vs ${r.teamB}`;
+
+    const aWin = r.winner === 'A';
+    const bWin = r.winner === 'B';
+    const prodiA = getTeamProdi(r.teamA, r.sportId);
+    const prodiB = getTeamProdi(r.teamB, r.sportId);
+    const winBadge = r.mid === 'final' ? 'JUARA 1 • EMAS' : r.mid === 'thirdPlace' ? 'JUARA 3 • PERUNGGU' : 'MENANG';
+    const loseBadge = r.mid === 'final' ? 'JUARA 2 • PERAK' : (r.mid === 'sf1' || r.mid === 'sf2') ? 'KE JUARA 3' : 'KALAH';
+
+    const periods = Array.isArray(r.periods) ? r.periods : [];
+    const hasPeriods = periods.length > 0 && periods.some((p) => Number(p.a || 0) > 0 || Number(p.b || 0) > 0);
+    const periodsHtml = hasPeriods
+      ? `
+        <div class="md-section">
+          <h4>Rincian Skor per ${escapeHtml(rule.periodWord || 'Babak')}</h4>
+          <div class="md-periods-grid">
+            ${periods.map((p) => `
+              <div class="md-period-box">
+                <small>${escapeHtml(p.label)}</small>
+                <strong>${Number(p.a || 0)} – ${Number(p.b || 0)}</strong>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `
+      : '';
+
+    const penHtml = r.penaltyText
+      ? `<div class="md-highlight-pill is-bronze">${ART.icon('trophy', 14)} Hasil Adu Penalti: <strong>${escapeHtml(r.penaltyText)}</strong></div>`
+      : '';
+
+    const mvpHtml = r.mvp
+      ? `<div class="md-highlight-pill is-gold">${ART.icon('star', 15)} MVP Pertandingan: <strong>${escapeHtml(r.mvp)}</strong></div>`
+      : '';
+
+    const scorersHtml = Array.isArray(r.scorers) && r.scorers.length > 0
+      ? `
+        <div class="md-section">
+          <h4>Daftar Pencetak Gol</h4>
+          <div class="md-scorers-list">
+            ${r.scorers.map((sc) => `
+              <div class="md-scorer-row">
+                <span class="sport-chip">${escapeHtml(sc.team === 'A' ? r.teamA : r.teamB)}</span>
+                <strong>${escapeHtml(sc.player)}</strong>
+                ${sc.minute ? `<small>${escapeHtml(sc.minute)}</small>` : ''}
+                ${sc.periodLabel ? `<small style="opacity:0.75">${escapeHtml(sc.periodLabel)}</small>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `
+      : '';
+
+    document.getElementById('md-modal-body').innerHTML = `
+      <div class="md-hero-board stage-sb-${r.stageTier || 'regular'}">
+        <div class="md-team-col ${aWin ? 'is-win' : 'is-lose'}" ${prodiA ? `data-open-prodi-detail="${escapeHtml(prodiA.id)}" style="cursor:pointer" title="Lihat profil ${escapeHtml(prodiA.name)}"` : ''}>
+          ${renderTeamBadgeInline(r.teamA, r.sportId, 'md')}
+          <strong>${escapeHtml(r.teamA)}</strong>
+          ${r.winner ? `<span class="res-tag ${aWin ? 'win' : 'lose'}">${aWin ? winBadge : loseBadge}</span>` : ''}
+        </div>
+        <div class="md-score-col">
+          <span class="md-score-big">${escapeHtml(r.scoreA)} – ${escapeHtml(r.scoreB)}</span>
+          <small>${escapeHtml(r.status || 'Selesai')}</small>
+        </div>
+        <div class="md-team-col ${bWin ? 'is-win' : 'is-lose'}" ${prodiB ? `data-open-prodi-detail="${escapeHtml(prodiB.id)}" style="cursor:pointer" title="Lihat profil ${escapeHtml(prodiB.name)}"` : ''}>
+          ${renderTeamBadgeInline(r.teamB, r.sportId, 'md')}
+          <strong>${escapeHtml(r.teamB)}</strong>
+          ${r.winner ? `<span class="res-tag ${bWin ? 'win' : 'lose'}">${bWin ? winBadge : loseBadge}</span>` : ''}
+        </div>
+      </div>
+
+      ${r.note ? `<div class="md-note-banner">${escapeHtml(r.note)}</div>` : ''}
+      <div class="md-pills-stack">${mvpHtml}${penHtml}</div>
+
+      <div class="gb-grid-info">
+        <div class="gb-info-item"><small>Cabang Lomba</small><strong>${escapeHtml(comp.name)}</strong></div>
+        <div class="gb-info-item"><small>Babak</small><strong>${escapeHtml(r.round)}</strong></div>
+        <div class="gb-info-item"><small>Waktu</small><strong>${escapeHtml(r.timeText || '—')}</strong></div>
+        <div class="gb-info-item">
+          <small>Lokasi Pertandingan</small>
+          ${r.venue ? `<a href="${escapeHtml(r.mapsUrl)}" target="_blank" rel="noopener" class="inline-map-link">${ART.icon('pin', 13)} ${escapeHtml(r.venue)}</a>` : '<strong>—</strong>'}
+        </div>
+      </div>
+
+      ${periodsHtml}
+      ${scorersHtml}
+    `;
+    closeModal('modal-prodi-detail');
+    openModal('modal-match-detail');
+  }
+
+  // ==================== MODAL 5: PROFIL, PRESTASI & RIWAYAT TIM PRODI ====================
+  function collectProdiMatchHistory(prodi) {
+    const allSch = getSortedSchedules();
+    const history = [];
+    const seenSchIds = new Set();
+
+    pubState.competitions.forEach((comp) => {
+      const b = pubState.brackets[comp.id];
+      if (!b) return;
+      const rule = DATA.getSportLiveRule(comp.id);
+      const view = BRACKET.computeBracketView(b);
+      ['final', 'thirdPlace', 'sf1', 'sf2', 'p1', 'p2'].forEach((mid) => {
+        const m = view[mid];
+        if (!m || (!m.teamA && !m.teamB)) return;
+        const pidA = DATA.resolveTeamProdiId(m.teamA, b, pubState.prodis);
+        const pidB = DATA.resolveTeamProdiId(m.teamB, b, pubState.prodis);
+        if (pidA !== prodi.id && pidB !== prodi.id) return;
+
+        const side = pidA === prodi.id ? 'A' : 'B';
+        const opponent = side === 'A' ? (m.teamB || m.placeholderB || 'Menunggu Lawan') : (m.teamA || m.placeholderA || 'Menunggu Lawan');
+        const linkedSch = allSch.find((s) => s.sportId === comp.id && s.linkedMatchId === mid);
+        if (linkedSch) seenSchIds.add(linkedSch.id);
+
+        const isLive = Boolean(linkedSch && linkedSch.status === 'Berlangsung');
+        const isDone = Boolean(m.winner);
+        const outcome = isDone ? (m.winner === side ? 'win' : 'loss') : isLive ? 'live' : 'upcoming';
+        const myScore = isDone ? (side === 'A' ? m.scoreA : m.scoreB) : isLive ? (side === 'A' ? linkedSch.scoreA : linkedSch.scoreB) : '';
+        const oppScore = isDone ? (side === 'A' ? m.scoreB : m.scoreA) : isLive ? (side === 'A' ? linkedSch.scoreB : linkedSch.scoreA) : '';
+        const venue = (linkedSch && linkedSch.venue) || getSportVenueList(comp)[0] || '';
+        const timeText = linkedSch ? [linkedSch.dayLabel || formatDateID(linkedSch.dateIso), linkedSch.time].filter(Boolean).join(' • ') : '';
+        const detailKey = `bk_${comp.id}_${mid}`;
+
+        // Pastikan tersedia di registry untuk klik detail
+        if (isDone && !matchDetailRegistry[detailKey]) {
+          const schLive = (linkedSch && linkedSch.live) || {};
+          matchDetailRegistry[detailKey] = {
+            key: detailKey, sportId: comp.id, sportName: comp.name, round: m.label, mid,
+            stageTier: DATA.getMatchStageTier(mid, m.label), status: 'Selesai',
+            venue, mapsUrl: getVenueMapsUrl(venue, linkedSch ? linkedSch.mapsUrl : ''), timeText,
+            teamA: m.teamA, teamB: m.teamB, scoreA: String(m.scoreA || '0'), scoreB: String(m.scoreB || '0'),
+            winner: m.winner, mvp: rule.hasMvp ? (m.mvp || (linkedSch && linkedSch.mvp) || '') : '',
+            scorers: rule.hasScorers ? (Array.isArray(m.scorers) && m.scorers.length ? m.scorers : (schLive.scorers || [])) : [],
+            penaltyText: m.penaltyText || (linkedSch && linkedSch.penaltyText) || '',
+            periods: Array.isArray(m.periods) && m.periods.length ? m.periods : (schLive.periods || []),
+            mode: rule.mode, note: '',
+          };
+        }
+
+        history.push({
+          sportId: comp.id, sportName: comp.name, round: m.label, mid,
+          opponent, myScore: myScore !== '' && myScore !== undefined ? String(myScore) : '–',
+          oppScore: oppScore !== '' && oppScore !== undefined ? String(oppScore) : '–',
+          outcome, venue, timeText,
+          mvp: rule.hasMvp ? (m.mvp || (linkedSch && linkedSch.mvp) || '') : '',
+          penaltyText: m.penaltyText || (linkedSch && linkedSch.penaltyText) || '',
+          detailKey: isDone ? detailKey : '',
+        });
+      });
+    });
+
+    // Sertakan jadwal manual (non-bagan) yang melibatkan Prodi ini
+    allSch.forEach((s) => {
+      if (seenSchIds.has(s.id)) return;
+      const b = pubState.brackets[s.sportId];
+      const pidA = DATA.resolveTeamProdiId(s.teamA, b, pubState.prodis);
+      const pidB = DATA.resolveTeamProdiId(s.teamB, b, pubState.prodis);
+      if (pidA !== prodi.id && pidB !== prodi.id) return;
+      const side = pidA === prodi.id ? 'A' : 'B';
+      const opponent = side === 'A' ? s.teamB : s.teamA;
+      const isDone = s.status === 'Selesai';
+      const isLive = s.status === 'Berlangsung';
+      const nA = Number(s.scoreA);
+      const nB = Number(s.scoreB);
+      const winSide = s.winner || (!Number.isNaN(nA) && !Number.isNaN(nB) && nA !== nB ? (nB > nA ? 'B' : 'A') : null);
+      const outcome = isDone && winSide ? (winSide === side ? 'win' : 'loss') : isLive ? 'live' : 'upcoming';
+      const rec = buildMatchDetailRecordFromSchedule(s);
+      if (isDone) matchDetailRegistry[rec.key] = rec;
+
+      history.push({
+        sportId: s.sportId, sportName: getComp(s.sportId).name, round: s.round || 'Pertandingan', mid: 'manual',
+        opponent,
+        myScore: s.scoreA !== '' && s.scoreB !== '' ? String(side === 'A' ? s.scoreA : s.scoreB) : '–',
+        oppScore: s.scoreA !== '' && s.scoreB !== '' ? String(side === 'A' ? s.scoreB : s.scoreA) : '–',
+        outcome, venue: s.venue || '',
+        timeText: [s.dayLabel || formatDateID(s.dateIso), s.time].filter(Boolean).join(' • '),
+        mvp: rec.mvp, penaltyText: rec.penaltyText,
+        detailKey: isDone ? rec.key : '',
+      });
+    });
+
+    const orderWeight = { win: 1, loss: 2, live: 0, upcoming: 3 };
+    return history.sort((a, b) => (orderWeight[a.outcome] ?? 9) - (orderWeight[b.outcome] ?? 9));
+  }
+
+  function openProdiDetailModal(prodiId) {
+    const sorted = DATA.computeProdiStandings(pubState.brackets, pubState.prodis, pubState.competitions);
+    const prodi = sorted.find((p) => p.id === prodiId);
+    if (!prodi) return;
+    const rank = sorted.indexOf(prodi) + 1;
+    const hasMedals = sorted.some((p) => p.total > 0);
+    const history = collectProdiMatchHistory(prodi);
+    const wins = history.filter((h) => h.outcome === 'win').length;
+    const losses = history.filter((h) => h.outcome === 'loss').length;
+    const played = wins + losses;
+    const winRate = played > 0 ? Math.round((wins / played) * 100) : 0;
+    const bgLogo = DATA.getProdiLogo(prodi);
+
+    document.getElementById('pd-modal-kicker').textContent = `KONTINGEN FMIPA • ${prodi.code}`;
+    document.getElementById('pd-modal-title').textContent = `Program Studi ${prodi.name}`;
+
+    // Prestasi per cabang
+    const achievements = [];
+    pubState.competitions.forEach((comp) => {
+      const b = pubState.brackets[comp.id];
+      if (!b) return;
+      const view = BRACKET.computeBracketView(b);
+      if (view.champion && DATA.resolveTeamProdiId(view.champion, b, pubState.prodis) === prodi.id) {
+        achievements.push({ tier: 'gold', label: `Juara 1 (Emas) — ${comp.name}`, pts: '+5 Poin' });
+      }
+      if (view.runnerUp && DATA.resolveTeamProdiId(view.runnerUp, b, pubState.prodis) === prodi.id) {
+        achievements.push({ tier: 'silver', label: `Juara 2 (Perak) — ${comp.name}`, pts: '+3 Poin' });
+      }
+      if (view.thirdWinner && DATA.resolveTeamProdiId(view.thirdWinner, b, pubState.prodis) === prodi.id) {
+        achievements.push({ tier: 'bronze', label: `Juara 3 (Perunggu) — ${comp.name}`, pts: '+2 Poin' });
+      }
+    });
+    if (prodi.manualGold > 0) achievements.push({ tier: 'gold', label: `Penyesuaian Emas (${prodi.manualGold}x)`, pts: `+${prodi.manualGold * 5} Poin` });
+    if (prodi.manualSilver > 0) achievements.push({ tier: 'silver', label: `Penyesuaian Perak (${prodi.manualSilver}x)`, pts: `+${prodi.manualSilver * 3} Poin` });
+    if (prodi.manualBronze > 0) achievements.push({ tier: 'bronze', label: `Penyesuaian Perunggu (${prodi.manualBronze}x)`, pts: `+${prodi.manualBronze * 2} Poin` });
+
+    // Status pada 7 cabang lomba
+    const sportStatusHtml = pubState.competitions.map((comp) => {
+      const b = pubState.brackets[comp.id];
+      const view = b ? BRACKET.computeBracketView(b) : null;
+      let stText = 'Belum Diundi';
+      let stCls = 'is-idle';
+      if (view) {
+        const inSlots = (b.slots || []).some((s) => DATA.resolveTeamProdiId(s, b, pubState.prodis) === prodi.id);
+        if (view.champion && DATA.resolveTeamProdiId(view.champion, b, pubState.prodis) === prodi.id) { stText = 'Juara 1 (Emas)'; stCls = 'is-gold'; }
+        else if (view.runnerUp && DATA.resolveTeamProdiId(view.runnerUp, b, pubState.prodis) === prodi.id) { stText = 'Juara 2 (Perak)'; stCls = 'is-silver'; }
+        else if (view.thirdWinner && DATA.resolveTeamProdiId(view.thirdWinner, b, pubState.prodis) === prodi.id) { stText = 'Juara 3 (Perunggu)'; stCls = 'is-bronze'; }
+        else if (view.fourthPlace && DATA.resolveTeamProdiId(view.fourthPlace, b, pubState.prodis) === prodi.id) { stText = 'Peringkat 4'; stCls = 'is-out'; }
+        else if (inSlots) {
+          const teamMatches = history.filter((h) => h.sportId === comp.id);
+          const knockedOut = teamMatches.some((h) => h.outcome === 'loss' && (h.mid === 'p1' || h.mid === 'p2'));
+          stText = knockedOut ? 'Gugur di Penyisihan' : 'Aktif Bertanding';
+          stCls = knockedOut ? 'is-out' : 'is-active';
+        }
+      }
+      return `<div class="pd-sport-chip ${stCls}"><strong>${escapeHtml(comp.name)}</strong><span>${escapeHtml(stText)}</span></div>`;
+    }).join('');
+
+    const historyHtml = history.length === 0
+      ? `<p style="color:var(--ink-500);font-size:0.88rem;margin:6px 0 0">Belum ada riwayat pertandingan tercatat untuk prodi ini.</p>`
+      : history.map((h) => {
+          const badgeTxt = h.outcome === 'win' ? 'MENANG' : h.outcome === 'loss' ? 'KALAH' : h.outcome === 'live' ? 'LIVE' : 'AKAN DATANG';
+          const clickAttr = h.detailKey ? `data-open-match-detail="${escapeHtml(h.detailKey)}" tabindex="0" role="button" title="Klik untuk rincian pertandingan"` : '';
+          return `
+            <div class="pd-match-row is-${h.outcome} ${h.detailKey ? 'is-clickable-card' : ''}" ${clickAttr}>
+              <div class="pd-match-top">
+                <div class="sch-badges">
+                  <span class="sport-chip">${escapeHtml(h.sportName)}</span>
+                  <span class="round-chip">${escapeHtml(h.round)}</span>
+                  ${h.penaltyText ? `<span class="round-chip media-chip">${escapeHtml(h.penaltyText)}</span>` : ''}
+                </div>
+                <span class="pd-outcome-pill is-${h.outcome}">${badgeTxt}</span>
+              </div>
+              <div class="pd-match-main">
+                <span class="team-with-logo"><strong>${escapeHtml(prodi.name)}</strong></span>
+                <span class="pd-match-score is-${h.outcome}">${escapeHtml(h.myScore)} – ${escapeHtml(h.oppScore)}</span>
+                <span class="team-with-logo">${renderTeamBadgeInline(h.opponent, h.sportId, 'xs')} <strong>${escapeHtml(h.opponent)}</strong></span>
+              </div>
+              <div class="pd-match-meta">
+                <span>${escapeHtml(h.timeText || 'Jadwal menyusul')}${h.venue ? ' • ' + escapeHtml(h.venue) : ''}</span>
+                ${h.mvp ? `<span class="result-mvp-inline">${ART.icon('star', 12)} MVP: ${escapeHtml(h.mvp)}</span>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+    document.getElementById('pd-modal-body').innerHTML = `
+      <div class="pd-hero-banner" style="--prodi-accent:${escapeHtml(prodi.color || '#184A38')}">
+        ${bgLogo ? `<img src="${escapeHtml(bgLogo)}" alt="" class="pd-hero-bg-logo" aria-hidden="true" />` : ''}
+        <div class="pd-hero-content">
+          ${ART.prodiLogoBadge(prodi, 'lg')}
+          <div class="pd-hero-text">
+            <span class="pd-rank-pill">${hasMedals ? `Peringkat #${rank} Klasemen` : 'Kontingen FMIPA'} &bull; ${prodi.points} Poin</span>
+            <h4>${escapeHtml(prodi.name)}</h4>
+            <p>"${escapeHtml(prodi.motto || 'FMIPA')}"</p>
+            <div class="podium-medals-row" style="justify-content:flex-start;margin-top:8px">
+              <span class="pm-pill gold">${ART.medalBadge('gold', 14)} ${prodi.gold} Emas</span>
+              <span class="pm-pill silver">${ART.medalBadge('silver', 14)} ${prodi.silver} Perak</span>
+              <span class="pm-pill bronze">${ART.medalBadge('bronze', 14)} ${prodi.bronze} Perunggu</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pd-kpi-grid">
+        <div class="pd-kpi-box"><strong>${played}</strong><span>Laga Selesai</span></div>
+        <div class="pd-kpi-box is-win"><strong>${wins}</strong><span>Menang</span></div>
+        <div class="pd-kpi-box is-loss"><strong>${losses}</strong><span>Kalah</span></div>
+        <div class="pd-kpi-box"><strong>${winRate}%</strong><span>Rasio Menang</span></div>
+      </div>
+
+      <div class="md-section">
+        <h4>Prestasi &amp; Raihan Juara</h4>
+        ${
+          achievements.length === 0
+            ? `<p style="color:var(--ink-500);font-size:0.86rem;margin:4px 0 0">Belum meraih medali podium.</p>`
+            : `<div class="pd-ach-list">${achievements.map((a) => `
+                <div class="pd-ach-item tier-${a.tier}">
+                  <span>${ART.medalBadge(a.tier, 15)} <strong>${escapeHtml(a.label)}</strong></span>
+                  <small>${escapeHtml(a.pts)}</small>
+                </div>
+              `).join('')}</div>`
+        }
+      </div>
+
+      <div class="md-section">
+        <h4>Status di 7 Cabang Lomba</h4>
+        <div class="pd-sports-grid">${sportStatusHtml}</div>
+      </div>
+
+      <div class="md-section">
+        <h4>Riwayat Pertandingan (${history.length})</h4>
+        <div class="pd-history-list">${historyHtml}</div>
+      </div>
+    `;
+    closeModal('modal-match-detail');
+    openModal('modal-prodi-detail');
+  }
+
   function renderAll() {
     renderHeroPhaseCard(true);
     renderHeroAndTicker();
@@ -1451,6 +1847,13 @@
 
     document.getElementById('hub-sport-filter').addEventListener('change', (e) => { pubState.activeHubFilter = e.target.value; renderScheduleAndResults(); });
     document.getElementById('hub-status-filter').addEventListener('change', (e) => { pubState.activeStatusFilter = e.target.value; renderScheduleAndResults(); });
+    const daySelectEl = document.getElementById('schedule-day-select');
+    if (daySelectEl) {
+      daySelectEl.addEventListener('change', (e) => {
+        pubState.activeScheduleDayId = e.target.value;
+        renderScheduleAndResults();
+      });
+    }
 
     document.addEventListener('click', (e) => {
       const goView = e.target.closest('[data-go-view]');
@@ -1471,8 +1874,19 @@
       const pubBracketTab = e.target.closest('[data-public-bracket-sport]');
       if (pubBracketTab) { SOUND.playClick(); pubState.activePublicBracketSport = pubBracketTab.getAttribute('data-public-bracket-sport'); renderPublicBracket(); return; }
 
-      const dayPill = e.target.closest('[data-day-id]');
-      if (dayPill) { SOUND.playClick(); pubState.activeScheduleDayId = dayPill.getAttribute('data-day-id'); renderScheduleAndResults(); return; }
+      const prodiTrigger = e.target.closest('[data-open-prodi-detail]');
+      if (prodiTrigger) {
+        SOUND.playClick();
+        openProdiDetailModal(prodiTrigger.getAttribute('data-open-prodi-detail'));
+        return;
+      }
+
+      const matchDetailTrigger = e.target.closest('[data-open-match-detail]');
+      if (matchDetailTrigger && !e.target.closest('a, button')) {
+        SOUND.playClick();
+        openMatchDetailModal(matchDetailTrigger.getAttribute('data-open-match-detail'));
+        return;
+      }
 
       const newsCatBtn = e.target.closest('[data-news-cat]');
       if (newsCatBtn) {

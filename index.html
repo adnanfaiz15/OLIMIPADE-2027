@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=13" />
+  <link rel="stylesheet" href="css/style.css?v=14" />
 </head>
 <body class="app-shell-mode">
   <!-- ================= NAVBAR ================= -->
@@ -246,7 +246,10 @@
         </div>
 
         <div id="hub-daily-panel" class="hub-panel active">
-          <div class="day-filter-pills" id="schedule-day-pills" role="tablist"></div>
+          <div class="day-dropdown-row hidden" id="schedule-day-wrap">
+            <label for="schedule-day-select">Pilih Hari Turnamen</label>
+            <select id="schedule-day-select" class="styled-select"></select>
+          </div>
           <div class="schedule-list" id="daily-schedule-list"></div>
           <div class="full-schedule-cta-row">
             <button type="button" class="btn-emerald-sm" id="btn-jump-full-schedule">Lihat Full Jadwal &rarr;</button>
@@ -454,12 +457,40 @@
     </div>
   </div>
 
+  <!-- ================= MODAL 4: DETAIL PERTANDINGAN ================= -->
+  <div class="modal-backdrop" id="modal-match-detail" aria-hidden="true">
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="md-modal-title">
+      <div class="modal-head" id="md-modal-head">
+        <div>
+          <span class="modal-kicker" id="md-modal-kicker">DETAIL PERTANDINGAN</span>
+          <h3 id="md-modal-title">Rincian Laga</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-match-detail" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body" id="md-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 5: PROFIL & RIWAYAT TIM PRODI ================= -->
+  <div class="modal-backdrop" id="modal-prodi-detail" aria-hidden="true">
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="pd-modal-title">
+      <div class="modal-head" id="pd-modal-head">
+        <div>
+          <span class="modal-kicker" id="pd-modal-kicker">PROFIL KONTINGEN PRODI</span>
+          <h3 id="pd-modal-title">Detail Tim Prodi</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-prodi-detail" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body" id="pd-modal-body"></div>
+    </div>
+  </div>
+
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/data.js?v=13"></script>
-  <script src="js/illustrations.js?v=13"></script>
-  <script src="js/sound.js?v=13"></script>
-  <script src="js/bracket.js?v=13"></script>
-  <script src="js/app.js?v=13"></script>
+  <script src="js/data.js?v=14"></script>
+  <script src="js/illustrations.js?v=14"></script>
+  <script src="js/sound.js?v=14"></script>
+  <script src="js/bracket.js?v=14"></script>
+  <script src="js/app.js?v=14"></script>
 </body>
 </html>

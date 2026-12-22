@@ -382,6 +382,15 @@ window.OLIMPIADE_DATA = (function () {
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   }
 
+  function getMatchStageTier(linkedMatchId, roundText) {
+    if (linkedMatchId === 'final') return 'grand-final';
+    if (linkedMatchId === 'thirdPlace') return 'third-place';
+    const r = String(roundText || '').toLowerCase();
+    if (/juara\s*3|peringkat\s*3|bronze/.test(r)) return 'third-place';
+    if (/grand\s*final/.test(r) || (/\bfinal\b/.test(r) && !/semi/.test(r))) return 'grand-final';
+    return 'regular';
+  }
+
   function getProdiLogo(prodi) {
     if (!prodi) return '';
     if (prodi.logo && String(prodi.logo).trim()) return String(prodi.logo).trim();
@@ -873,6 +882,7 @@ window.OLIMPIADE_DATA = (function () {
     ensureLiveState,
     computeTimerRemaining,
     formatTimerClock,
+    getMatchStageTier,
     getProdiLogo,
     normalizeProdiList,
     findProdiByTeamName,

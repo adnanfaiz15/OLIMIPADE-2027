@@ -4143,6 +4143,857 @@ body.app-shell-mode .app-view.active {
   }
 }
 
+/* ==================== V5.1: ANTI-OVERFLOW GLOBAL, TEMA FINAL/JUARA 3, BAGAN EMAS MENYALA, DETAIL LAGA & PRODI, FULLSCREEN LIVE ==================== */
+
+/* 4. Global Zero-Overflow Protection (Laptop & HP) */
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+.container {
+  max-width: 100%;
+}
+.modal-card {
+  max-width: calc(100vw - 20px);
+  max-height: 92vh;
+}
+.schedule-card,
+.result-card,
+.parchment-card,
+.admin-faculty-card,
+.news-card {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.sch-time-col,
+.sch-match-col,
+.sch-meta-col {
+  min-width: 0;
+  max-width: 100%;
+}
+.sch-maps-link {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.sch-venue {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+.view-switch {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Fix Overflow Scoreboard Hasil Laga (Nama Panjang seperti Ilmu Lingkungan + Skor Besar) */
+.results-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(315px, 100%), 1fr));
+}
+.result-scoreboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 14px 12px;
+  overflow: hidden;
+}
+.res-team,
+.res-team.right {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.res-team strong {
+  font-size: 0.85rem;
+  line-height: 1.25;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.res-score-center {
+  font-size: clamp(1.28rem, 2.4vw, 1.55rem);
+  padding: 0 4px;
+  white-space: nowrap;
+}
+.result-card-foot-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+.result-detail-hint {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--emerald-800);
+  white-space: nowrap;
+}
+.is-clickable-card {
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.is-clickable-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(12, 38, 29, 0.15);
+}
+
+/* 8. Dropdown Jadwal Per Hari */
+.day-dropdown-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.day-dropdown-row label {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--emerald-950);
+}
+.day-dropdown-row .styled-select {
+  max-width: 100%;
+}
+
+/* 3. Visualisasi Keren Saat LIVE + Tema Khusus GRAND FINAL (Emas Menyala) & JUARA 3 (Perunggu Keemasan) */
+.schedule-card.pub-live-card {
+  position: relative;
+  overflow: hidden;
+}
+.live-sheen-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.11) 48%, transparent 72%);
+  transform: translateX(-120%);
+  animation: liveArenaSweep 5.5s ease-in-out infinite;
+  z-index: 0;
+}
+@keyframes liveArenaSweep {
+  0%, 30% { transform: translateX(-120%); }
+  75%, 100% { transform: translateX(120%); }
+}
+.pub-live-card > *:not(.live-sheen-layer) {
+  position: relative;
+  z-index: 1;
+}
+.live-stage-banner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  align-self: flex-start;
+}
+.live-stage-banner.is-gold {
+  background: linear-gradient(90deg, #fff099 0%, #ffd03b 50%, #ffb703 100%);
+  color: #361e00;
+  box-shadow: 0 4px 16px rgba(255, 208, 59, 0.45);
+}
+.live-stage-banner.is-bronze {
+  background: linear-gradient(90deg, #ffe2bd 0%, #e6a65c 50%, #c47635 100%);
+  color: #321504;
+  box-shadow: 0 4px 16px rgba(214, 133, 62, 0.4);
+}
+
+/* LIVE Reguler — Arena Zamrud Broadcast */
+.schedule-card.pub-live-card.stage-regular {
+  background: radial-gradient(circle at 50% 0%, #236d52 0%, #103729 52%, #092017 100%);
+  border: 2px solid #ff738d;
+  box-shadow: 0 16px 36px rgba(10, 38, 28, 0.34), 0 0 20px rgba(255, 115, 141, 0.18);
+}
+
+/* LIVE Perebutan Juara 3 — Perunggu Keemasan */
+.schedule-card.pub-live-card.stage-third-place {
+  background: radial-gradient(circle at 50% 0%, #b5682a 0%, #6b3512 48%, #2e1507 100%);
+  border: 2.5px solid #f0bc75;
+  box-shadow: 0 18px 40px rgba(168, 92, 34, 0.4), 0 0 24px rgba(240, 188, 117, 0.28);
+}
+.schedule-card.pub-live-card.stage-third-place .pub-live-board {
+  background: rgba(34, 14, 4, 0.56);
+  border-color: rgba(245, 198, 130, 0.48);
+}
+.schedule-card.pub-live-card.stage-third-place .pub-live-score {
+  color: #ffd9a0;
+  text-shadow: 0 0 18px rgba(245, 184, 102, 0.45);
+}
+
+/* LIVE Grand Final — Emas Menyala Keren */
+.schedule-card.pub-live-card.stage-grand-final {
+  background: radial-gradient(circle at 50% 0%, #e6a817 0%, #8c5900 44%, #2b1900 100%);
+  border: 2.5px solid #ffe678;
+  box-shadow: 0 20px 46px rgba(219, 152, 12, 0.48), 0 0 30px rgba(255, 224, 102, 0.36);
+}
+.schedule-card.pub-live-card.stage-grand-final .pub-live-board {
+  background: rgba(32, 18, 0, 0.58);
+  border-color: rgba(255, 230, 120, 0.58);
+}
+.schedule-card.pub-live-card.stage-grand-final .pub-live-score {
+  color: #fff29c;
+  text-shadow: 0 0 22px rgba(255, 214, 64, 0.65);
+}
+
+/* Tema Kartu Hasil Laga & Full Jadwal untuk Grand Final (Emas) & Juara 3 (Perunggu Keemasan) */
+.stage-card-grand-final {
+  border-color: #e6a817 !important;
+  background: linear-gradient(160deg, #fffdf0 0%, #fff4c7 100%) !important;
+  box-shadow: 0 10px 26px rgba(224, 157, 24, 0.24) !important;
+}
+.stage-card-third-place {
+  border-color: #c97d3a !important;
+  background: linear-gradient(160deg, #fffaf4 0%, #fae6cf 100%) !important;
+  box-shadow: 0 10px 24px rgba(186, 104, 42, 0.18) !important;
+}
+.stage-sb-grand-final {
+  background: linear-gradient(135deg, #3c2400 0%, #8c5a00 50%, #3d2400 100%) !important;
+  border: 1.5px solid #ffe066;
+}
+.stage-sb-grand-final .res-score-center,
+.stage-sb-grand-final .md-score-big {
+  color: #fff08c;
+  text-shadow: 0 0 14px rgba(255, 218, 72, 0.55);
+}
+.stage-sb-third-place {
+  background: linear-gradient(135deg, #331807 0%, #7c3f18 52%, #3a1b08 100%) !important;
+  border: 1.5px solid #ebb26c;
+}
+.stage-sb-third-place .res-score-center,
+.stage-sb-third-place .md-score-big {
+  color: #ffdba8;
+}
+
+/* 6. Bagan Grand Final Emas Menyala + Kotak Perak & Perunggu Berbeda Warna + Animasi */
+.bk-match.is-final {
+  position: relative;
+  border-color: #f4b41a;
+  box-shadow: 0 10px 26px rgba(244, 180, 26, 0.34);
+}
+.bk-match.is-final .bk-match-head {
+  background: linear-gradient(110deg, #b87400 0%, #f5b91a 52%, #c98204 100%);
+  color: #211200;
+}
+.bk-match.is-final .bk-round-tag {
+  color: #241300;
+}
+.bk-match.is-third .bk-match-head {
+  background: linear-gradient(110deg, #6e3512 0%, #bf7230 52%, #854319 100%);
+}
+.bk-champion-card.has-champion {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(150deg, #fff39e 0%, #ffd03b 35%, #f09e08 72%, #ffe46b 100%);
+  color: #281600;
+  border: 2.5px solid #fff8c7;
+  box-shadow: 0 16px 38px rgba(240, 158, 8, 0.52), 0 0 24px rgba(255, 224, 102, 0.46);
+}
+.bk-champion-card.has-champion::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(118deg, transparent 24%, rgba(255, 255, 255, 0.55) 50%, transparent 74%);
+  transform: translateX(-130%);
+  animation: goldCardSweep 4.2s ease-in-out infinite;
+}
+@keyframes goldCardSweep {
+  0%, 35% { transform: translateX(-130%); }
+  72%, 100% { transform: translateX(130%); }
+}
+.bk-champion-card.has-champion .champ-trophy {
+  display: inline-flex;
+  justify-content: center;
+  animation: champGlowPulse 2.8s ease-in-out infinite;
+}
+@keyframes champGlowPulse {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.05); }
+}
+.bk-champion-card.has-champion .champ-label {
+  color: #543200;
+  opacity: 1;
+}
+.bk-champion-card.has-champion .champ-name {
+  color: #1f1100;
+  font-size: 1.24rem;
+}
+.bk-champion-card.has-champion .champ-medal-row.silver {
+  background: linear-gradient(135deg, #f6faff 0%, #d4e2ef 100%);
+  border: 1.5px solid #8ea8c2;
+  color: #182a3a;
+  box-shadow: 0 4px 10px rgba(24, 42, 58, 0.12);
+}
+.bk-champion-card.has-champion .champ-medal-row.bronze {
+  background: linear-gradient(135deg, #fff1e5 0%, #ebb789 100%);
+  border: 1.5px solid #be6b2d;
+  color: #4a2006;
+  box-shadow: 0 4px 10px rgba(74, 32, 6, 0.14);
+}
+.bk-champion-card .champ-medal-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+}
+
+/* 5. Modal Detail Pertandingan Lengkap */
+.modal-head.stage-head-grand-final {
+  background: linear-gradient(125deg, #6e4500 0%, #c98608 55%, #8a5600 100%);
+}
+.modal-head.stage-head-third-place {
+  background: linear-gradient(125deg, #54260b 0%, #a85c24 55%, #6e3512 100%);
+}
+.md-hero-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  background: var(--emerald-950);
+  color: #faf4e6;
+  border-radius: 18px;
+  padding: 20px 16px;
+  margin-bottom: 14px;
+}
+.md-team-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 7px;
+  min-width: 0;
+}
+.md-team-col strong {
+  font-size: 1rem;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+.md-score-col {
+  text-align: center;
+}
+.md-score-big {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  font-weight: 800;
+  color: var(--gold-300);
+  white-space: nowrap;
+}
+.md-score-col small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: rgba(250, 244, 230, 0.78);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.md-note-banner {
+  background: var(--emerald-100);
+  border-left: 4px solid var(--emerald-800);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--emerald-950);
+  margin-bottom: 12px;
+}
+.md-pills-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.md-highlight-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 11px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+.md-highlight-pill.is-gold {
+  background: #fff4cc;
+  color: #5c3a00;
+  border: 1.5px solid #e0a526;
+}
+.md-highlight-pill.is-bronze {
+  background: #fce7d4;
+  color: #592607;
+  border: 1.5px solid #cb7a3a;
+}
+.md-section {
+  margin-top: 16px;
+}
+.md-section h4 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--emerald-950);
+}
+.md-periods-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+  gap: 8px;
+}
+.md-period-box {
+  background: var(--cream-100);
+  border: 1.5px solid var(--cream-300);
+  border-radius: 12px;
+  padding: 9px 10px;
+  text-align: center;
+}
+.md-period-box small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--emerald-800);
+  text-transform: uppercase;
+}
+.md-period-box strong {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--emerald-950);
+}
+.md-scorers-list {
+  display: grid;
+  gap: 7px;
+}
+.md-scorer-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--cream-100);
+  border: 1px solid var(--cream-300);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.86rem;
+}
+
+/* 7. Klasemen Klik Tim -> Modal Detail Prodi (Hijau Menang / Merah Kalah) */
+.fac-cell-clickable {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: transparent;
+  border: none;
+  padding: 5px 8px;
+  margin: -5px -8px;
+  border-radius: 12px;
+  width: calc(100% + 16px);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+.fac-cell-clickable:hover {
+  background: rgba(18, 55, 42, 0.08);
+}
+.fac-cell-clickable:hover strong {
+  color: var(--crimson-600);
+  text-decoration: underline;
+}
+.fac-cell-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.pd-hero-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 20px;
+  background: linear-gradient(140deg, #103528 0%, #1c5742 100%);
+  color: #faf4e6;
+  border: 2px solid color-mix(in srgb, var(--prodi-accent, #e09d24) 65%, #f2bd4e);
+  margin-bottom: 14px;
+}
+.pd-hero-bg-logo {
+  position: absolute;
+  right: -12px;
+  top: 50%;
+  width: 210px;
+  height: 210px;
+  transform: translateY(-50%);
+  object-fit: contain;
+  opacity: 0.14;
+  pointer-events: none;
+}
+.pd-hero-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.pd-hero-content .prodi-logo-badge.size-lg {
+  margin: 0;
+}
+.pd-hero-text {
+  min-width: 0;
+  flex: 1;
+}
+.pd-rank-pill {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(242, 189, 78, 0.24);
+  color: var(--gold-300);
+  margin-bottom: 4px;
+}
+.pd-hero-text h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  color: #ffffff;
+}
+.pd-hero-text p {
+  margin: 2px 0 0;
+  font-size: 0.84rem;
+  font-style: italic;
+  color: rgba(250, 244, 230, 0.82);
+}
+
+.pd-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.pd-kpi-box {
+  background: var(--cream-100);
+  border: 1.5px solid var(--cream-300);
+  border-radius: 13px;
+  padding: 11px 8px;
+  text-align: center;
+}
+.pd-kpi-box strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: var(--emerald-950);
+}
+.pd-kpi-box span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-500);
+}
+.pd-kpi-box.is-win {
+  background: #e7f8ef;
+  border-color: #34a067;
+}
+.pd-kpi-box.is-win strong { color: #126b3d; }
+.pd-kpi-box.is-loss {
+  background: #fdebec;
+  border-color: #df6d80;
+}
+.pd-kpi-box.is-loss strong { color: #b01e38; }
+
+.pd-ach-list {
+  display: grid;
+  gap: 7px;
+}
+.pd-ach-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  font-size: 0.85rem;
+}
+.pd-ach-item span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.pd-ach-item small { font-weight: 800; white-space: nowrap; }
+.pd-ach-item.tier-gold { background: #fff5ce; border: 1px solid #e0a624; color: #543300; }
+.pd-ach-item.tier-silver { background: #edf3f8; border: 1px solid #8ea8c2; color: #1c3144; }
+.pd-ach-item.tier-bronze { background: #fceadd; border: 1px solid #c97a3b; color: #522307; }
+
+.pd-sports-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.pd-sport-chip {
+  background: var(--cream-100);
+  border: 1.5px solid var(--cream-300);
+  border-radius: 11px;
+  padding: 8px 10px;
+}
+.pd-sport-chip strong { display: block; font-size: 0.8rem; color: var(--emerald-950); }
+.pd-sport-chip span { font-size: 0.72rem; font-weight: 700; color: var(--ink-500); }
+.pd-sport-chip.is-gold { background: #fff6d1; border-color: #e2a722; }
+.pd-sport-chip.is-gold span { color: #7a4b00; }
+.pd-sport-chip.is-silver { background: #eef4fa; border-color: #8aa5c0; }
+.pd-sport-chip.is-silver span { color: #2b455e; }
+.pd-sport-chip.is-bronze { background: #fdece0; border-color: #cb7a3a; }
+.pd-sport-chip.is-bronze span { color: #733409; }
+.pd-sport-chip.is-active { background: #e9f8ef; border-color: #3a9c67; }
+.pd-sport-chip.is-active span { color: #166c40; }
+.pd-sport-chip.is-out { background: #fdedef; border-color: #e2919f; }
+.pd-sport-chip.is-out span { color: #a31d36; }
+
+.pd-history-list {
+  display: grid;
+  gap: 10px;
+}
+.pd-match-row {
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  border: 1.5px solid var(--cream-300);
+  background: var(--cream-100);
+}
+.pd-match-row.is-win {
+  background: linear-gradient(90deg, #e5f8ee 0%, #f5fcf8 100%);
+  border-color: #34a269;
+  border-left: 5px solid #167b47;
+}
+.pd-match-row.is-loss {
+  background: linear-gradient(90deg, #fdeaec 0%, #fff6f7 100%);
+  border-color: #df6c80;
+  border-left: 5px solid #c5223f;
+}
+.pd-match-row.is-live {
+  background: #fff6e0;
+  border-color: #e6a817;
+  border-left: 5px solid #d9264b;
+}
+.pd-match-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pd-outcome-pill {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.pd-outcome-pill.is-win { background: #167b47; color: #ffffff; }
+.pd-outcome-pill.is-loss { background: #c5223f; color: #ffffff; }
+.pd-outcome-pill.is-live { background: #d9264b; color: #ffffff; }
+.pd-outcome-pill.is-upcoming { background: var(--cream-300); color: var(--ink-700); }
+.pd-match-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  font-size: 0.94rem;
+  color: var(--emerald-950);
+}
+.pd-match-score {
+  padding: 2px 10px;
+  border-radius: 8px;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 800;
+  background: var(--emerald-900);
+  color: var(--gold-300);
+}
+.pd-match-score.is-win { background: #167b47; color: #ffffff; }
+.pd-match-score.is-loss { background: #c5223f; color: #ffffff; }
+.pd-match-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--ink-500);
+  font-weight: 600;
+}
+
+/* 1 & 9. Panitia Live Console Broadcast + Pre-Start Banner + Mode Full Screen */
+.lc-head-text {
+  min-width: 0;
+}
+.lc-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.lc-prestart-banner {
+  background: linear-gradient(135deg, #fff6d6 0%, #fde398 100%);
+  border: 2px solid #dfa222;
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.lc-prestart-banner strong {
+  display: block;
+  font-size: 0.96rem;
+  color: #4f3100;
+}
+.lc-prestart-banner small {
+  display: block;
+  font-size: 0.8rem;
+  color: #6b4608;
+  font-weight: 600;
+}
+.lc-start-live-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 20px;
+  font-size: 0.92rem;
+}
+
+.lc-stage-arena {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 16px;
+  margin-bottom: 14px;
+  background: radial-gradient(circle at 50% 0%, #21684e 0%, #0e3225 58%, #092017 100%);
+  border: 2px solid rgba(242, 189, 78, 0.45);
+}
+.lc-stage-arena::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.08) 50%, transparent 74%);
+  transform: translateX(-125%);
+  animation: liveArenaSweep 6s ease-in-out infinite;
+}
+.lc-stage-arena > * {
+  position: relative;
+  z-index: 1;
+}
+.lc-stage-arena.stage-third-place {
+  background: radial-gradient(circle at 50% 0%, #b5682a 0%, #6b3512 52%, #2e1507 100%);
+  border-color: #f0bc75;
+}
+.lc-stage-arena.stage-grand-final {
+  background: radial-gradient(circle at 50% 0%, #e6a817 0%, #8c5900 48%, #2b1900 100%);
+  border-color: #ffe678;
+  box-shadow: 0 12px 32px rgba(230, 168, 23, 0.35);
+}
+.live-console-modal.stage-grand-final .live-console-head {
+  background: linear-gradient(125deg, #6e4500 0%, #c98608 55%, #8a5600 100%);
+}
+.live-console-modal.stage-third-place .live-console-head {
+  background: linear-gradient(125deg, #54260b 0%, #a85c24 55%, #6e3512 100%);
+}
+.lc-stage-arena .lc-scoreboard {
+  background: rgba(8, 24, 18, 0.56);
+  border: 1.5px solid rgba(255, 232, 148, 0.28);
+}
+.lc-stage-arena .lc-timer-box {
+  background: rgba(8, 24, 18, 0.62);
+}
+
+/* Mode FULL SCREEN Live Skor Panitia (Siap Tampil di Layar Proyektor / TV Arena) */
+.modal-backdrop.is-fullscreen-board {
+  padding: 0;
+  background: #071912;
+}
+.modal-backdrop.is-fullscreen-board .live-console-modal {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100vh;
+  max-height: 100vh;
+  border-radius: 0;
+  border: none;
+}
+.modal-backdrop.is-fullscreen-board .modal-body {
+  padding: 20px 28px 34px;
+  background: linear-gradient(180deg, #0b231a 0%, #103226 100%);
+}
+.modal-backdrop.is-fullscreen-board .lc-stage-arena {
+  padding: 28px 32px;
+  max-width: 1240px;
+  margin: 0 auto 20px;
+}
+.modal-backdrop.is-fullscreen-board .lc-big-score {
+  font-size: clamp(3.4rem, 7vw, 5.4rem);
+}
+.modal-backdrop.is-fullscreen-board .lc-team-id strong {
+  font-size: clamp(1.25rem, 2.3vw, 1.85rem);
+}
+.modal-backdrop.is-fullscreen-board .lc-team-id .prodi-logo-badge.size-md {
+  width: 82px;
+  height: 82px;
+  border-width: 3.5px;
+}
+.modal-backdrop.is-fullscreen-board .lc-timer-clock {
+  font-size: clamp(2.8rem, 5.2vw, 4.2rem);
+}
+.modal-backdrop.is-fullscreen-board .lc-pt-btn {
+  padding: 10px 18px;
+  font-size: 1rem;
+  min-width: 58px;
+}
+.modal-backdrop.is-fullscreen-board .lc-operator-deck {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+.modal-backdrop.is-fullscreen-board .lc-footer-actions {
+  border-top-color: rgba(250, 244, 230, 0.2);
+}
+
+@media (max-width: 640px) {
+  .pd-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .md-hero-board {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .sport-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 6px;
+  }
+  .sport-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .modal-backdrop.is-fullscreen-board .modal-body {
+    padding: 12px;
+  }
+  .modal-backdrop.is-fullscreen-board .lc-stage-arena {
+    padding: 14px 12px;
+  }
+}
+
 /* ==================== PRINT STYLES (CETAK GUIDEBOOK & BAGAN TM) ==================== */
 @media print {
   .navbar, .view-pager-bar, .tm-topbar, .tm-left-col, .bk-score-btn, .toast-container, .home-site-footer, .live-ticker-bar { display: none !important; }

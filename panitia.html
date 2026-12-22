@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=13" />
+  <link rel="stylesheet" href="css/style.css?v=14" />
 </head>
 <body class="app-shell-mode panitia-body">
   <!-- ================= LOGIN PIN PANITIA ================= -->
@@ -686,15 +686,18 @@
     </main>
   </div>
 
-  <!-- ================= MODAL LIVE SKOR REAL-TIME ================= -->
+  <!-- ================= MODAL LIVE SKOR REAL-TIME (BISA FULL SCREEN) ================= -->
   <div class="modal-backdrop" id="modal-live-score" aria-hidden="true">
-    <div class="modal-card modal-lg live-console-modal" role="dialog" aria-modal="true" aria-labelledby="live-modal-title">
-      <div class="modal-head live-console-head">
-        <div>
+    <div class="modal-card modal-lg live-console-modal" id="live-console-card" role="dialog" aria-modal="true" aria-labelledby="live-modal-title">
+      <div class="modal-head live-console-head" id="live-console-head">
+        <div class="lc-head-text">
           <span class="modal-kicker" id="live-modal-kicker">LIVE SKOR REAL-TIME</span>
           <h3 id="live-modal-title">Panel Skor Pertandingan</h3>
         </div>
-        <button type="button" class="modal-close" data-close-modal="modal-live-score" aria-label="Tutup">&times;</button>
+        <div class="lc-head-actions">
+          <button type="button" class="btn-glass-sm" id="btn-live-fullscreen" title="Mode Layar Penuh">Layar Penuh</button>
+          <button type="button" class="modal-close" data-close-modal="modal-live-score" aria-label="Tutup">&times;</button>
+        </div>
       </div>
       <div class="modal-body" id="live-console-body"></div>
     </div>
@@ -783,11 +786,11 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/data.js?v=13"></script>
-  <script src="js/illustrations.js?v=13"></script>
-  <script src="js/sound.js?v=13"></script>
-  <script src="js/wheel.js?v=13"></script>
-  <script src="js/bracket.js?v=13"></script>
-  <script src="js/panitia.js?v=13"></script>
+  <script src="js/data.js?v=14"></script>
+  <script src="js/illustrations.js?v=14"></script>
+  <script src="js/sound.js?v=14"></script>
+  <script src="js/wheel.js?v=14"></script>
+  <script src="js/bracket.js?v=14"></script>
+  <script src="js/panitia.js?v=14"></script>
 </body>
 </html>

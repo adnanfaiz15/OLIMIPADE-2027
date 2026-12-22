@@ -256,6 +256,12 @@
             scorers: Array.isArray(raw.matches[k].scorers) ? raw.matches[k].scorers : [],
             penaltyText: raw.matches[k].penaltyText || '',
             setsText: raw.matches[k].setsText || '',
+            periods: Array.isArray(raw.matches[k].periods) ? raw.matches[k].periods : [],
+            penaltiesActive: Boolean(raw.matches[k].penaltiesActive),
+            penA: Number(raw.matches[k].penA || 0),
+            penB: Number(raw.matches[k].penB || 0),
+            subStage: raw.matches[k].subStage || '',
+            mode: raw.matches[k].mode || '',
           };
         }
       });
@@ -933,6 +939,12 @@
         scorers: rule.hasScorers ? (live.scorers || []) : [],
         penaltyText,
         setsText,
+        periods: JSON.parse(JSON.stringify(live.periods || [])),
+        penaltiesActive: Boolean(live.penaltiesActive),
+        penA: Number(live.penA || 0),
+        penB: Number(live.penB || 0),
+        subStage: live.subStage || '',
+        mode: rule.mode || '',
       };
     } else {
       b.matches[sch.linkedMatchId] = {
@@ -943,6 +955,12 @@
         scorers: [],
         penaltyText: '',
         setsText: '',
+        periods: [],
+        penaltiesActive: false,
+        penA: 0,
+        penB: 0,
+        subStage: '',
+        mode: '',
       };
     }
     BRACKET.sanitizeDownstream(b);
@@ -974,6 +992,9 @@
       document.body.style.overflow = '';
       if (id === 'modal-live-score') {
         pState.activeLiveSchId = null;
+        el.classList.remove('is-fullscreen-board');
+        const fsBtn = document.getElementById('btn-live-fullscreen');
+        if (fsBtn) fsBtn.textContent = 'Layar Penuh';
       }
     }
   }
@@ -1023,20 +1044,34 @@
     }
 
     sch.live = DATA.ensureLiveState(sch);
-    if (sch.status === 'Akan Datang') {
-      sch.status = 'Berlangsung';
-      if (sch.scoreA === '' || sch.scoreA === undefined) sch.scoreA = '0';
-      if (sch.scoreB === '' || sch.scoreB === undefined) sch.scoreB = '0';
-      syncToPublic(true, true);
-      renderDaysAndSchedules();
-      renderAdminBracketView();
-      renderTMStudio();
-      showToast('Pertandingan kini SEDANG BERLANGSUNG (LIVE di Web Publik).');
-    }
-
+    // JANGAN langsung ubah status ke Berlangsung saat membuka panel — tunggu klik tombol Mulai!
     pState.activeLiveSchId = sch.id;
     renderLiveConsole();
     openModal('modal-live-score');
+  }
+
+  function startLiveMatchNow(sch, alsoStartTimer = false) {
+    if (!sch) return;
+    const rule = DATA.getSportLiveRule(sch.sportId);
+    sch.live = DATA.ensureLiveState(sch);
+    sch.status = 'Berlangsung';
+    if (sch.scoreA === '' || sch.scoreA === undefined) sch.scoreA = '0';
+    if (sch.scoreB === '' || sch.scoreB === undefined) sch.scoreB = '0';
+    if (alsoStartTimer && rule.hasTimer) {
+      if (sch.live.timer.remainingSec <= 0) {
+        sch.live.timer.remainingSec = sch.live.timer.durationSec || rule.defaultDurationSec || 60;
+      }
+      sch.live.timer.running = true;
+      sch.live.timer.startedAt = Date.now();
+    }
+    if (SOUND.unlock) SOUND.unlock();
+    SOUND.playPop();
+    syncToPublic(true, true);
+    renderLiveConsole();
+    renderDaysAndSchedules();
+    renderAdminBracketView();
+    renderTMStudio();
+    showToast('Pertandingan dimulai! Kini berstatus LIVE di Web Publik.');
   }
 
   function finishScheduleMatch(sch, explicitWinner = null, opts = {}) {
@@ -1110,10 +1145,33 @@
     const cur = live.periods[live.currentPeriodIdx] || live.periods[0];
     const isLive = sch.status === 'Berlangsung';
     const isDone = sch.status === 'Selesai';
+    const isUpcoming = !isLive && !isDone;
+    const stageTier = DATA.getMatchStageTier(sch.linkedMatchId, sch.round);
 
+    const modalCard = document.getElementById('live-console-card');
+    if (modalCard) {
+      modalCard.classList.remove('stage-regular', 'stage-third-place', 'stage-grand-final');
+      modalCard.classList.add('stage-' + stageTier);
+    }
+
+    const stageText = stageTier === 'grand-final' ? 'GRAND FINAL' : stageTier === 'third-place' ? 'PEREBUTAN JUARA 3' : sch.round.toUpperCase();
     document.getElementById('live-modal-kicker').textContent =
-      `${comp.name.toUpperCase()} • ${sch.round.toUpperCase()} • ${isLive ? 'SEDANG BERLANGSUNG' : isDone ? 'SELESAI' : 'AKAN DATANG'}`;
+      `${comp.name.toUpperCase()} • ${stageText} • ${isLive ? 'SEDANG BERLANGSUNG' : isDone ? 'SELESAI' : 'SIAP MULAI (AKAN DATANG)'}`;
     document.getElementById('live-modal-title').textContent = `${sch.teamA} vs ${sch.teamB}`;
+
+    const preStartBannerHtml = isUpcoming
+      ? `
+        <div class="lc-prestart-banner">
+          <div>
+            <strong>Status Masih Akan Datang</strong>
+            <small>Atur durasi timer atau babak terlebih dahulu, lalu klik tombol Mulai untuk menayangkan LIVE ke Web Publik.</small>
+          </div>
+          <button type="button" class="btn-coral btn-lg lc-start-live-btn" data-live-start-match>
+            ${ART.icon('play', 16)} Mulai Pertandingan (LIVE)
+          </button>
+        </div>
+      `
+      : '';
 
     const remSec = DATA.computeTimerRemaining(live.timer);
     const curMin = Math.floor((live.timer.durationSec || 0) / 60);
@@ -1449,25 +1507,35 @@
       : `<div class="lc-auto-win-note">Pemenang sementara: <strong>${escapeHtml(autoWin === 'A' ? sch.teamA : sch.teamB)}</strong></div>`;
 
     body.innerHTML = `
-      ${periodControlsHtml}
-      ${timerPanelHtml}
-      ${scoreboardHtml}
-      ${penaltyPanelHtml}
-      ${scorersPanelHtml}
-      ${mvpPanelHtml}
-      ${winnerPickerHtml}
-      <div class="lc-footer-actions">
-        ${
-          isDone
-            ? `
-              <button type="button" class="btn-emerald-sm" data-live-reopen>Kembalikan ke Live</button>
-              <button type="button" class="btn-coral" data-live-finish>Simpan Koreksi Hasil</button>
-            `
-            : `
-              <button type="button" class="btn-tiny danger" data-live-cancel-to-upcoming>Reset ke Akan Datang</button>
-              <button type="button" class="btn-coral" data-live-finish>${ART.icon('check', 14)} Akhiri Pertandingan (Selesai)</button>
-            `
-        }
+      ${preStartBannerHtml}
+      <div class="lc-stage-arena stage-${stageTier}">
+        ${timerPanelHtml}
+        ${scoreboardHtml}
+        ${penaltyPanelHtml}
+      </div>
+      <div class="lc-operator-deck">
+        ${periodControlsHtml}
+        ${scorersPanelHtml}
+        ${mvpPanelHtml}
+        ${winnerPickerHtml}
+        <div class="lc-footer-actions">
+          ${
+            isDone
+              ? `
+                <button type="button" class="btn-emerald-sm" data-live-reopen>Kembalikan ke Live</button>
+                <button type="button" class="btn-coral" data-live-finish>Simpan Koreksi Hasil</button>
+              `
+              : isUpcoming
+              ? `
+                <small style="color:var(--ink-500);font-weight:700">Klik "Mulai Pertandingan (LIVE)" di atas untuk mulai live.</small>
+                <button type="button" class="btn-coral" data-live-start-match>${ART.icon('play', 14)} Mulai Sekarang</button>
+              `
+              : `
+                <button type="button" class="btn-tiny danger" data-live-cancel-to-upcoming>Reset ke Akan Datang</button>
+                <button type="button" class="btn-coral" data-live-finish>${ART.icon('check', 14)} Akhiri Pertandingan (Selesai)</button>
+              `
+          }
+        </div>
       </div>
     `;
   }
@@ -1704,6 +1772,38 @@
     }
   }
 
+  const ALL_BRACKET_SLOT_OPTIONS = [
+    { value: 'p1', label: 'Penyisihan 1' },
+    { value: 'p2', label: 'Penyisihan 2' },
+    { value: 'sf1', label: 'Semifinal 1' },
+    { value: 'sf2', label: 'Semifinal 2' },
+    { value: 'thirdPlace', label: 'Perebutan Juara 3' },
+    { value: 'final', label: 'Grand Final' },
+  ];
+
+  // Sembunyikan slot bagan yang sudah dibuat jadwalnya untuk cabang lomba terpilih (mis. P1 selesai -> tinggal P2 dst.)
+  function populateScheduleLinkedMatchOptions(sportId, editSchId = '', desiredVal = '') {
+    const sel = document.getElementById('sch-linked-match');
+    if (!sel) return;
+    const usedSlots = new Set(
+      pState.schedules
+        .filter((s) => s.sportId === sportId && s.linkedMatchId && s.id !== editSchId)
+        .map((s) => s.linkedMatchId)
+    );
+    const available = ALL_BRACKET_SLOT_OPTIONS.filter((opt) => !usedSlots.has(opt.value));
+    sel.innerHTML =
+      available.map((opt) => `<option value="${opt.value}">${opt.label}</option>`).join('') +
+      `<option value="">Manual</option>`;
+
+    if (desiredVal !== undefined && desiredVal !== null && Array.from(sel.options).some((o) => o.value === desiredVal)) {
+      sel.value = desiredVal;
+    } else if (available.length > 0) {
+      sel.value = available[0].value;
+    } else {
+      sel.value = '';
+    }
+  }
+
   function autofillScheduleModalFromBracket(preserveVenue = false) {
     const sid = document.getElementById('sch-sport').value;
     const mid = document.getElementById('sch-linked-match').value;
@@ -1722,6 +1822,8 @@
         document.getElementById('sch-team-a').value = m.teamA || m.placeholderA || 'Slot Kosong';
         document.getElementById('sch-team-b').value = m.teamB || m.placeholderB || 'Slot Kosong';
       }
+    } else if (!mid) {
+      document.getElementById('sch-round').value = 'Pertandingan';
     }
   }
 
@@ -1733,7 +1835,7 @@
     document.getElementById('add-sch-title').textContent = 'Edit Jadwal';
     document.getElementById('btn-submit-sch').textContent = 'Simpan Perubahan';
     document.getElementById('sch-sport').value = s.sportId;
-    document.getElementById('sch-linked-match').value = s.linkedMatchId || '';
+    populateScheduleLinkedMatchOptions(s.sportId, s.id, s.linkedMatchId || '');
     const daySel = document.getElementById('sch-day-select');
     if (pState.days.some((d) => d.id === s.dayId)) daySel.value = s.dayId;
     else daySel.value = '__custom';
@@ -2007,6 +2109,7 @@ window.OLIMPIADE_DATA = (function () {
   ${DATA.ensureLiveState.toString()}
   ${DATA.computeTimerRemaining.toString()}
   ${DATA.formatTimerClock.toString()}
+  ${DATA.getMatchStageTier.toString()}
   ${DATA.getProdiLogo.toString()}
   ${DATA.normalizeProdiList.toString()}
   ${DATA.createEmptyBracket.toString()}
@@ -2030,7 +2133,7 @@ window.OLIMPIADE_DATA = (function () {
     INITIAL_COMPETITIONS, INITIAL_GENERAL_RULES,
     INITIAL_DAYS, INITIAL_SCHEDULES, INITIAL_NEWS,
     getSportLiveRule, createDefaultLiveState, ensureLiveState,
-    computeTimerRemaining, formatTimerClock, getProdiLogo, normalizeProdiList,
+    computeTimerRemaining, formatTimerClock, getMatchStageTier, getProdiLogo, normalizeProdiList,
     createEmptyBracket, createInitialBrackets, resolveTeamProdiId, findProdiByTeamName, computeProdiStandings,
   };
 })();
@@ -2356,7 +2459,8 @@ window.OLIMPIADE_DATA = (function () {
         daySel.value = '__custom';
         document.getElementById('sch-date-iso').value = (pState.settings.openingDate || todayDateIso()).slice(0, 10);
       }
-      document.getElementById('sch-linked-match').value = 'p1';
+      const selSport = document.getElementById('sch-sport').value;
+      populateScheduleLinkedMatchOptions(selSport, '', '');
       document.getElementById('sch-time').value = '09:00 WIB';
       autofillScheduleModalFromBracket(false);
       openModal('modal-add-schedule');
@@ -2366,7 +2470,12 @@ window.OLIMPIADE_DATA = (function () {
       const found = pState.days.find((d) => d.id === e.target.value);
       if (found) document.getElementById('sch-date-iso').value = found.dateIso;
     });
-    document.getElementById('sch-sport').addEventListener('change', () => autofillScheduleModalFromBracket(false));
+    document.getElementById('sch-sport').addEventListener('change', () => {
+      const sid = document.getElementById('sch-sport').value;
+      const editId = document.getElementById('sch-edit-id').value || '';
+      populateScheduleLinkedMatchOptions(sid, editId, '');
+      autofillScheduleModalFromBracket(false);
+    });
     document.getElementById('sch-linked-match').addEventListener('change', () => autofillScheduleModalFromBracket(true));
     document.getElementById('sch-venue-select').addEventListener('change', (e) => {
       const customInp = document.getElementById('sch-venue-custom');
@@ -2787,6 +2896,17 @@ window.OLIMPIADE_DATA = (function () {
         return;
       }
 
+      // Full Screen Live Skor Console
+      const liveFsBtn = e.target.closest('#btn-live-fullscreen');
+      if (liveFsBtn) {
+        const bd = document.getElementById('modal-live-score');
+        if (bd) {
+          const isFs = bd.classList.toggle('is-fullscreen-board');
+          liveFsBtn.textContent = isFs ? 'Keluar Penuh' : 'Layar Penuh';
+        }
+        return;
+      }
+
       const openLiveBtn = e.target.closest('[data-open-live]');
       if (openLiveBtn) {
         SOUND.playClick();
@@ -2801,6 +2921,11 @@ window.OLIMPIADE_DATA = (function () {
           sch.live = DATA.ensureLiveState(sch);
           const live = sch.live;
           const rule = DATA.getSportLiveRule(sch.sportId);
+
+          if (e.target.closest('[data-live-start-match]')) {
+            startLiveMatchNow(sch, false);
+            return;
+          }
 
           const selPeriod = e.target.closest('[data-live-select-period]');
           if (selPeriod) {
@@ -2882,6 +3007,10 @@ window.OLIMPIADE_DATA = (function () {
           }
 
           if (e.target.closest('[data-live-timer-toggle]')) {
+            if (sch.status === 'Akan Datang') {
+              startLiveMatchNow(sch, true);
+              return;
+            }
             if (live.timer.running) {
               live.timer.remainingSec = DATA.computeTimerRemaining(live.timer);
               live.timer.running = false;
@@ -2932,6 +3061,7 @@ window.OLIMPIADE_DATA = (function () {
 
           const ptBtn = e.target.closest('[data-live-pt-side]');
           if (ptBtn) {
+            if (sch.status === 'Akan Datang') { showToast('Klik "Mulai Pertandingan (LIVE)" terlebih dahulu.'); return; }
             const side = ptBtn.getAttribute('data-live-pt-side');
             const val = Number(ptBtn.getAttribute('data-live-pt-val'));
             const curP = live.periods[live.currentPeriodIdx] || live.periods[0];
@@ -2964,6 +3094,7 @@ window.OLIMPIADE_DATA = (function () {
 
           const teamPtBtn = e.target.closest('[data-live-team-side]');
           if (teamPtBtn) {
+            if (sch.status === 'Akan Datang') { showToast('Klik "Mulai Pertandingan (LIVE)" terlebih dahulu.'); return; }
             const side = teamPtBtn.getAttribute('data-live-team-side');
             const val = Number(teamPtBtn.getAttribute('data-live-team-val'));
             const k = side === 'A' ? 'scoreA' : 'scoreB';
@@ -2983,6 +3114,7 @@ window.OLIMPIADE_DATA = (function () {
 
           const setPtBtn = e.target.closest('[data-live-setpt-side]');
           if (setPtBtn) {
+            if (sch.status === 'Akan Datang') { showToast('Klik "Mulai Pertandingan (LIVE)" terlebih dahulu.'); return; }
             const side = setPtBtn.getAttribute('data-live-setpt-side');
             const val = Number(setPtBtn.getAttribute('data-live-setpt-val'));
             const curP = live.periods[live.currentPeriodIdx] || live.periods[0];
@@ -3021,6 +3153,7 @@ window.OLIMPIADE_DATA = (function () {
 
           const gamePtBtn = e.target.closest('[data-live-game-side]');
           if (gamePtBtn) {
+            if (sch.status === 'Akan Datang') { showToast('Klik "Mulai Pertandingan (LIVE)" terlebih dahulu.'); return; }
             const side = gamePtBtn.getAttribute('data-live-game-side');
             const val = Number(gamePtBtn.getAttribute('data-live-game-val'));
             const gk = side === 'A' ? 'gameScoreA' : 'gameScoreB';
@@ -3045,6 +3178,7 @@ window.OLIMPIADE_DATA = (function () {
 
           const penPtBtn = e.target.closest('[data-live-pen-side]');
           if (penPtBtn) {
+            if (sch.status === 'Akan Datang') { showToast('Klik "Mulai Pertandingan (LIVE)" terlebih dahulu.'); return; }
             const side = penPtBtn.getAttribute('data-live-pen-side');
             const val = Number(penPtBtn.getAttribute('data-live-pen-val'));
             const pk = side === 'A' ? 'penA' : 'penB';
