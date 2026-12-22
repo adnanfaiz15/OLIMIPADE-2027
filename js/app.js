@@ -305,6 +305,18 @@
     const url = getCloudUrl();
     if (!url) return;
     try {
+      // Hemat bandwidth Firebase hingga 99%: cek hanya timestamp updatedAt (13 byte) sebelum mengunduh payload penuh!
+      if (pubState.lastSyncStamp > 0 && /\.json(\?.*)?$/i.test(url)) {
+        const stampUrl = url.replace(/\.json(\?.*)?$/i, '/updatedAt.json') + '?_t=' + Date.now();
+        const stampRes = await fetch(stampUrl, { cache: 'no-store' });
+        if (stampRes.ok) {
+          const remoteStamp = await stampRes.json();
+          if (typeof remoteStamp === 'number' && remoteStamp <= pubState.lastSyncStamp) {
+            return;
+          }
+        }
+      }
+
       const res = await fetch(url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) return;
       const json = await res.json();
@@ -435,6 +447,9 @@
           <div class="phase-date-range">
             ${formatDateID(pubState.settings.openingDate)} &mdash; ${formatDateID(pubState.settings.closingDate)}
           </div>
+          <div class="phase-closing-info">
+            ${ART.icon('clock', 14)} Closing Ceremony: <strong>${formatDateID(pubState.settings.closingDate, true)}</strong>
+          </div>
         </div>
       `;
     } else {
@@ -443,24 +458,34 @@
       const standings = DATA.computeProdiStandings(pubState.brackets, pubState.prodis, pubState.competitions);
       const anyMedal = standings.some((p) => p.total > 0);
       const champ = standings[0];
+      const champBgLogo = anyMedal && champ ? DATA.getProdiLogo(champ) : '';
 
       wrap.innerHTML = `
-        <div class="phase-finished-card">
-          <div class="phase-trophy-float">${ART.icon('trophy', 44)}</div>
-          <span class="phase-done-pill">KOMPETISI SELESAI</span>
-          <h2 class="phase-champ-headline">
-            ${anyMedal && champ ? `JUARA UMUM: PRODI ${escapeHtml(champ.name).toUpperCase()}` : 'KOMPETISI SELESAI'}
-          </h2>
-          ${
-            anyMedal && champ
-              ? `<div class="phase-champ-medals">
-                   <span>${ART.medalBadge('gold', 15)} ${champ.gold} Emas</span>
-                   <span>${ART.medalBadge('silver', 15)} ${champ.silver} Perak</span>
-                   <span>${ART.medalBadge('bronze', 15)} ${champ.bronze} Perunggu</span>
-                   <span class="champ-pt-pill">${champ.points} Poin</span>
-                 </div>`
-              : `<p class="phase-live-note">${formatDateID(pubState.settings.openingDate)} – ${formatDateID(pubState.settings.closingDate)}</p>`
-          }
+        <div class="phase-finished-card ${anyMedal && champ ? 'has-champ-logo' : ''}" style="${anyMedal && champ ? '--prodi-accent:' + escapeHtml(champ.color || '#e09d24') : ''}">
+          ${champBgLogo ? `<img src="${escapeHtml(champBgLogo)}" alt="" class="phase-champ-bg-logo" aria-hidden="true" />` : ''}
+          <div class="phase-finished-inner">
+            <span class="phase-done-pill">${ART.icon('trophy', 13)} KOMPETISI SELESAI</span>
+            ${
+              anyMedal && champ
+                ? `<div class="phase-champ-emblem" data-open-prodi-detail="${escapeHtml(champ.id)}" role="button" tabindex="0" title="Lihat detail ${escapeHtml(champ.name)}">
+                     ${ART.prodiLogoBadge(champ, 'xl')}
+                   </div>`
+                : `<div class="phase-trophy-float">${ART.icon('trophy', 52)}</div>`
+            }
+            <h2 class="phase-champ-headline">
+              ${anyMedal && champ ? `JUARA UMUM: PRODI ${escapeHtml(champ.name).toUpperCase()}` : 'KOMPETISI SELESAI'}
+            </h2>
+            ${
+              anyMedal && champ
+                ? `<div class="phase-champ-medals">
+                     <span class="champ-medal-pill is-gold">${ART.medalBadge('gold', 17)} <b>${champ.gold} Emas</b></span>
+                     <span class="champ-medal-pill is-silver">${ART.medalBadge('silver', 17)} <b>${champ.silver} Perak</b></span>
+                     <span class="champ-medal-pill is-bronze">${ART.medalBadge('bronze', 17)} <b>${champ.bronze} Perunggu</b></span>
+                     <span class="champ-medal-pill champ-pt-pill">${champ.points} Poin</span>
+                   </div>`
+                : `<p class="phase-live-note">${formatDateID(pubState.settings.openingDate)} – ${formatDateID(pubState.settings.closingDate)}</p>`
+            }
+          </div>
         </div>
       `;
     }

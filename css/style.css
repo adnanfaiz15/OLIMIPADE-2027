@@ -1479,23 +1479,100 @@ body.app-shell-mode .app-view.hero-section.active {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 9px;
 }
 
-.phase-champ-medals span {
-  background: rgba(250, 244, 230, 0.14);
-  border: 1px solid rgba(250, 244, 230, 0.3);
+.phase-champ-medals > .champ-medal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   border-radius: var(--radius-pill);
-  padding: 5px 14px;
+  padding: 6px 15px;
   font-size: 0.86rem;
   font-weight: 800;
-  color: #ffffff;
+  border: 1.5px solid transparent;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.22);
 }
 
-.phase-champ-medals .champ-pt-pill {
-  background: var(--gold-300);
-  color: var(--emerald-950);
-  border-color: #ffffff;
+.phase-champ-medals > .champ-medal-pill.is-gold {
+  background: linear-gradient(135deg, #fff3a8 0%, #f5bd32 100%);
+  color: #3a2100;
+  border-color: #ffe780;
+}
+
+.phase-champ-medals > .champ-medal-pill.is-silver {
+  background: linear-gradient(135deg, #f5f9fd 0%, #c8d8e8 100%);
+  color: #172b3d;
+  border-color: #a6bfd6;
+}
+
+.phase-champ-medals > .champ-medal-pill.is-bronze {
+  background: linear-gradient(135deg, #ffe9d6 0%, #dfa06b 100%);
+  color: #471e05;
+  border-color: #cd7e3d;
+}
+
+.phase-champ-medals > .champ-medal-pill.champ-pt-pill {
+  background: linear-gradient(135deg, #1b5c43 0%, #103b2b 100%);
+  color: var(--gold-300);
+  border-color: var(--gold-400);
+}
+
+.phase-closing-info {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.86rem;
+  color: rgba(250, 244, 230, 0.92);
+  background: rgba(10, 32, 24, 0.45);
+  border: 1px solid rgba(250, 244, 230, 0.2);
+  border-radius: var(--radius-pill);
+  padding: 6px 16px;
+}
+.phase-closing-info strong {
+  color: #ffe285;
+}
+
+.phase-finished-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.phase-champ-bg-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 280px;
+  height: 280px;
+  transform: translate(-50%, -48%);
+  object-fit: contain;
+  opacity: 0.12;
+  pointer-events: none;
+  z-index: 0;
+}
+.phase-champ-emblem {
+  margin: 14px auto 6px;
+  cursor: pointer;
+  animation: champGlowPulse 3s ease-in-out infinite;
+}
+.prodi-logo-badge.size-xl {
+  width: 118px;
+  height: 118px;
+  border-width: 4px;
+  border-color: #ffe270;
+  padding: 4px;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--prodi-accent, #e09d24) 38%, rgba(255, 224, 112, 0.35)), 0 14px 34px rgba(0, 0, 0, 0.38);
+}
+@media (max-width: 640px) {
+  .prodi-logo-badge.size-xl {
+    width: 96px;
+    height: 96px;
+  }
 }
 
 /* ==================== V4: PAGE 3 EMBEDDED RULES & LINK DAFTAR ==================== */
