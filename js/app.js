@@ -37,6 +37,10 @@
   };
 
   let lastRenderedPhase = null;
+  let publicTimerLoop = null;
+  let publicCloudPollTimer = null;
+  const publicLastRem = {};
+  const publicFiredBuzzers = new Set();
 
   function escapeHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -44,6 +48,27 @@
 
   function getComp(id) {
     return pubState.competitions.find((c) => c.id === id) || pubState.competitions[0];
+  }
+
+  function getTeamProdi(teamName, sportId) {
+    const bState = sportId ? pubState.brackets[sportId] : null;
+    return DATA.findProdiByTeamName(teamName, bState, pubState.prodis);
+  }
+
+  function renderTeamBadgeInline(teamName, sportId, size = 'xs') {
+    const prodi = getTeamProdi(teamName, sportId);
+    return prodi ? ART.prodiLogoBadge(prodi, size) : '';
+  }
+
+  function getLivePeriodSummary(sch) {
+    const rule = DATA.getSportLiveRule(sch.sportId);
+    const live = DATA.ensureLiveState(sch);
+    const cur = live.periods[live.currentPeriodIdx] || live.periods[0] || { label: 'Babak 1', a: 0, b: 0 };
+    if (rule.mode === 'best-of') return `${cur.label} (BO${live.periods.length})`;
+    if (rule.mode === 'legs' || rule.mode === 'dual-team-game') {
+      return live.subStage ? `${cur.label} • ${live.subStage}` : cur.label;
+    }
+    return cur.label;
   }
 
   function normalizeVenues(raw) {
@@ -83,10 +108,17 @@
   function renderSportVenuesLinksHTML(comp) {
     const list = getSportVenueList(comp);
     if (list.length === 0) return '—';
-    return `<ul class="venue-clean-list">${list.map((name) => {
-      const href = getVenueMapsUrl(name);
-      return `<li><a href="${escapeHtml(href)}" target="_blank" rel="noopener" class="inline-map-link" title="Buka di Google Maps">${ART.icon('pin', 13)} <span>${escapeHtml(name)}</span></a></li>`;
-    }).join('')}</ul>`;
+    const firstHref = getVenueMapsUrl(list[0]);
+    return `
+      <div class="venue-dropdown-bar">
+        <select class="venue-mini-select" data-venue-picker aria-label="Pilih lokasi pertandingan">
+          ${list.map((name) => `<option value="${escapeHtml(getVenueMapsUrl(name))}">${escapeHtml(name)}</option>`).join('')}
+        </select>
+        <a href="${escapeHtml(firstHref)}" target="_blank" rel="noopener" class="venue-map-pill-btn" data-venue-picker-link title="Buka di Google Maps">
+          ${ART.icon('pin', 13)} Maps
+        </a>
+      </div>
+    `;
   }
 
   function renderSportContactsListHTML(comp) {
@@ -194,6 +226,9 @@
             scoreB: raw.matches[k].scoreB ?? '',
             winner: raw.matches[k].winner || null,
             mvp: raw.matches[k].mvp || '',
+            scorers: Array.isArray(raw.matches[k].scorers) ? raw.matches[k].scorers : [],
+            penaltyText: raw.matches[k].penaltyText || '',
+            setsText: raw.matches[k].setsText || '',
           };
         }
       });
@@ -220,7 +255,9 @@
     }
     pubState.sponsors = Array.isArray(parsed.sponsors) ? parsed.sponsors : [];
     if (Array.isArray(parsed.prodis) && parsed.prodis.length > 0) {
-      pubState.prodis = parsed.prodis;
+      pubState.prodis = DATA.normalizeProdiList(parsed.prodis);
+    } else {
+      pubState.prodis = DATA.normalizeProdiList(DATA.INITIAL_PRODIS);
     }
     if (Array.isArray(parsed.competitions) && parsed.competitions.length > 0) {
       pubState.competitions = parsed.competitions.map((c) => {
@@ -280,10 +317,17 @@
         copy.teamA = m.teamA || copy.teamA || m.placeholderA || 'Menunggu Tim';
         copy.teamB = m.teamB || copy.teamB || m.placeholderB || 'Menunggu Tim';
         copy.round = m.label || copy.round;
-        if (m.winner) {
+        if (m.winner && copy.status !== 'Berlangsung') {
           copy.status = 'Selesai';
           copy.scoreA = m.scoreA !== '' ? m.scoreA : copy.scoreA;
           copy.scoreB = m.scoreB !== '' ? m.scoreB : copy.scoreB;
+          copy.winner = m.winner;
+          if (m.mvp && !copy.mvp) copy.mvp = m.mvp;
+          if (m.penaltyText && !copy.penaltyText) copy.penaltyText = m.penaltyText;
+          if (m.setsText && !copy.setsText) copy.setsText = m.setsText;
+          if (Array.isArray(m.scorers) && m.scorers.length > 0) {
+            copy.scorers = m.scorers;
+          }
         }
       }
     }
@@ -492,7 +536,7 @@
     const standings = DATA.computeProdiStandings(pubState.brackets, pubState.prodis, pubState.competitions);
     const hasMedals = standings.some((p) => p.total > 0);
     if (hasMedals && standings[0]) {
-      document.getElementById('hero-leader-code').textContent = standings[0].code;
+      document.getElementById('hero-leader-code').innerHTML = `<span class="hero-leader-inline">${ART.prodiLogoBadge(standings[0], 'xs')} ${escapeHtml(standings[0].code)}</span>`;
       document.getElementById('hero-leader-label').textContent = `${standings[0].name} • ${standings[0].points} Poin`;
     } else {
       document.getElementById('hero-leader-code').textContent = `${pubState.prodis.length} Prodi`;
@@ -507,13 +551,25 @@
 
     if (nextMatch) {
       const comp = getComp(nextMatch.sportId);
+      const rule = DATA.getSportLiveRule(nextMatch.sportId);
+      const liveSt = live ? DATA.ensureLiveState(live) : null;
+      const timerPill = live && rule.hasTimer && liveSt
+        ? `<span class="hero-live-timer" data-live-timer-id="${escapeHtml(live.id)}">${DATA.formatTimerClock(DATA.computeTimerRemaining(liveSt.timer))}</span>`
+        : '';
+      const scoreMid = live
+        ? `<span class="sch-score-inline">${escapeHtml(live.scoreA || 0)} – ${escapeHtml(live.scoreB || 0)}</span>`
+        : '<span class="sch-vs-pill">VS</span>';
       nextBox.innerHTML = `
         <div class="next-match-info">
-          <span class="next-match-tag">${live ? 'SEDANG BERLANGSUNG' : 'PERTANDINGAN TERDEKAT'} • ${escapeHtml(comp.name).toUpperCase()}</span>
-          <strong>${escapeHtml(nextMatch.teamA)} vs ${escapeHtml(nextMatch.teamB)}</strong>
+          <span class="next-match-tag ${live ? 'is-live-tag' : ''}">${live ? '<span class="live-pulse-dot small"></span> LIVE • ' + escapeHtml(getLivePeriodSummary(live)).toUpperCase() : 'PERTANDINGAN TERDEKAT'} • ${escapeHtml(comp.name).toUpperCase()} ${timerPill}</span>
+          <strong class="hero-match-teams">
+            <span class="team-with-logo">${renderTeamBadgeInline(nextMatch.teamA, nextMatch.sportId, 'xs')} ${escapeHtml(nextMatch.teamA)}</span>
+            ${scoreMid}
+            <span class="team-with-logo">${renderTeamBadgeInline(nextMatch.teamB, nextMatch.sportId, 'xs')} ${escapeHtml(nextMatch.teamB)}</span>
+          </strong>
           <small>${escapeHtml(nextMatch.dayLabel || formatDayShort(nextMatch.dateIso))} • ${escapeHtml(nextMatch.time)} • ${escapeHtml(nextMatch.venue)}</small>
         </div>
-        <button type="button" class="btn-emerald-sm" data-go-view="jadwal">Lihat Jadwal &rarr;</button>
+        <button type="button" class="btn-emerald-sm" data-go-view="jadwal">${live ? 'Pantau Live →' : 'Lihat Jadwal →'}</button>
       `;
     } else {
       nextBox.innerHTML = `
@@ -536,7 +592,7 @@
         ? `Pendaftaran dibuka sampai ${formatDateID(s.regCloseDate, true)}`
         : `Opening Ceremony: ${formatDateID(s.openingDate, true)}`,
       standingsTickerText,
-      live ? `Berlangsung: ${getComp(live.sportId).name} — ${live.teamA} (${live.scoreA || 0}) vs (${live.scoreB || 0}) ${live.teamB}` : '',
+      live ? `LIVE (${getLivePeriodSummary(live)}): ${getComp(live.sportId).name} — ${live.teamA} ${live.scoreA || 0} - ${live.scoreB || 0} ${live.teamB}` : '',
     ].filter(Boolean);
 
     const html = items.map((t) => `<span class="ticker-item">${escapeHtml(t)}</span><span class="ticker-sep">&bull;</span>`).join('');
@@ -597,7 +653,9 @@
       const suitSm = ART.suitIcon(c.suit, 10);
       const regBtnHtml = regOpen
         ? `<button type="button" class="btn-coral btn-card-register" data-open-register="${c.id}">Daftar</button>`
-        : `<span class="card-reg-closed-pill">${now < openMs ? 'Pendaftaran Belum Dibuka' : 'Pendaftaran Ditutup'}</span>`;
+        : now < openMs
+        ? `<span class="card-reg-closed-pill is-upcoming">${ART.icon('clock', 14)} Pendaftaran Belum Dibuka</span>`
+        : `<span class="card-reg-closed-pill is-closed">${ART.icon('lock', 14)} Pendaftaran Ditutup</span>`;
 
       return `
         <div class="playing-card-wrap card-stagger" style="animation-delay:${i * 55}ms">
@@ -643,14 +701,148 @@
       .join('');
   }
 
-  // ==================== PAGE 4: JADWAL & HASIL ====================
+  // ==================== PAGE 4: JADWAL, LIVE SCOREBOARD & HASIL ====================
+  function renderFutsalScorersHTML(scorers, teamA, teamB) {
+    if (!Array.isArray(scorers) || scorers.length === 0) return '';
+    return `
+      <div class="futsal-scorers-strip">
+        <span class="fs-label">${ART.icon('star', 12)} Pencetak Gol:</span>
+        <div class="fs-chips">
+          ${scorers.map((sc) => `
+            <span class="fs-chip side-${sc.team}">
+              <b>${escapeHtml(sc.team === 'A' ? teamA : teamB)}</b> — ${escapeHtml(sc.player)}${sc.minute ? ' (' + escapeHtml(sc.minute) + ')' : ''}
+            </span>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
   function renderScheduleCardHTML(s) {
     const comp = getComp(s.sportId);
-    const statusCls = s.status === 'Berlangsung' ? 'live' : s.status === 'Selesai' ? 'finished' : 'upcoming';
-    const scoreTag = s.scoreA !== '' && s.scoreB !== '' && s.scoreA !== null && s.scoreA !== undefined
+    const rule = DATA.getSportLiveRule(s.sportId);
+    const mapsHref = getVenueMapsUrl(s.venue, s.mapsUrl);
+
+    // ===== TAMPILAN KHUSUS SEDANG BERLANGSUNG (LIVE REAL-TIME) =====
+    if (s.status === 'Berlangsung') {
+      const live = DATA.ensureLiveState(s);
+      const cur = live.periods[live.currentPeriodIdx] || live.periods[0] || { label: 'Babak 1', a: 0, b: 0 };
+      const rem = DATA.computeTimerRemaining(live.timer);
+      const soundOn = !SOUND.isMuted();
+
+      const timerBlock = rule.hasTimer
+        ? `
+          <div class="pub-live-timer ${rem === 0 && live.timer.durationSec > 0 ? 'is-ended' : live.timer.running ? 'is-ticking' : ''}">
+            ${ART.icon('clock', 14)}
+            <span data-live-timer-id="${escapeHtml(s.id)}">${DATA.formatTimerClock(rem)}</span>
+          </div>
+        `
+        : '';
+
+      // Detail tambahan spesifik cabang lomba saat LIVE
+      let sportLiveExtra = '';
+      if (rule.mode === 'points-quarters') {
+        sportLiveExtra = `
+          <div class="pub-live-breakdown">
+            ${live.periods.map((p, idx) => `<span class="plb-chip ${idx === live.currentPeriodIdx ? 'active' : ''}">${escapeHtml(p.label)}: <b>${p.a}–${p.b}</b></span>`).join('')}
+          </div>
+        `;
+      } else if (rule.mode === 'futsal') {
+        const penHtml = live.penaltiesActive
+          ? `<div class="pub-live-sub-score"><span>Adu Penalti</span><strong>${live.penA} – ${live.penB}</strong></div>`
+          : '';
+        sportLiveExtra = penHtml + renderFutsalScorersHTML(live.scorers, s.teamA, s.teamB);
+      } else if (rule.mode === 'sets') {
+        const prevSets = live.periods.map((p, idx) => `<span class="plb-chip ${idx === live.currentPeriodIdx ? 'active' : ''}">${escapeHtml(p.label)}: <b>${p.a}–${p.b}</b></span>`).join('');
+        sportLiveExtra = `
+          <div class="pub-live-sub-score">
+            <span>Poin ${escapeHtml(cur.label)} Sedang Berjalan</span>
+            <strong>${cur.a} – ${cur.b}</strong>
+          </div>
+          <div class="pub-live-breakdown">${prevSets}</div>
+        `;
+      } else if (rule.mode === 'dual-team-game') {
+        sportLiveExtra = `
+          <div class="pub-live-sub-score">
+            <span>Poin Sedang Main (${escapeHtml(getLivePeriodSummary(s))})</span>
+            <strong>${live.gameScoreA} – ${live.gameScoreB}</strong>
+          </div>
+        `;
+      } else if (rule.mode === 'legs' && live.periods.length > 1) {
+        sportLiveExtra = `
+          <div class="pub-live-breakdown">
+            ${live.periods.map((p, idx) => `<span class="plb-chip ${idx === live.currentPeriodIdx ? 'active' : ''}">${escapeHtml(p.label)}: <b>${p.a}–${p.b}</b></span>`).join('')}
+          </div>
+        `;
+      }
+
+      const mainScoreLabel = rule.mode === 'sets' ? 'SKOR SET' : rule.mode === 'dual-team-game' ? 'POIN TIM' : rule.mode === 'best-of' ? `BEST OF ${live.periods.length}` : 'SKOR LIVE';
+
+      return `
+        <article class="schedule-card pub-live-card">
+          <div class="pub-live-top">
+            <div class="sch-badges">
+              <span class="pub-live-badge"><span class="live-pulse-dot small"></span> LIVE</span>
+              <span class="sport-chip">${escapeHtml(comp.name)}</span>
+              <span class="round-chip">${escapeHtml(s.round)}</span>
+              <span class="pub-period-chip">${escapeHtml(getLivePeriodSummary(s))}</span>
+            </div>
+            <div class="pub-live-right-meta">
+              ${timerBlock}
+              ${
+                rule.hasTimer
+                  ? `<button type="button" class="pub-sound-btn" data-toggle-whistle-sound title="Aktifkan/Matikan Suara Peluit">
+                       ${ART.icon(soundOn ? 'volume' : 'volumeOff', 14)}
+                       <span>${soundOn ? 'Peluit ON' : 'Peluit OFF'}</span>
+                     </button>`
+                  : ''
+              }
+            </div>
+          </div>
+
+          <div class="pub-live-board">
+            <div class="pub-live-team">
+              ${renderTeamBadgeInline(s.teamA, s.sportId, 'md')}
+              <strong>${escapeHtml(s.teamA)}</strong>
+            </div>
+            <div class="pub-live-center">
+              <small>${mainScoreLabel}</small>
+              <div class="pub-live-score">${escapeHtml(s.scoreA !== '' && s.scoreA !== undefined ? s.scoreA : 0)} – ${escapeHtml(s.scoreB !== '' && s.scoreB !== undefined ? s.scoreB : 0)}</div>
+            </div>
+            <div class="pub-live-team right">
+              <strong>${escapeHtml(s.teamB)}</strong>
+              ${renderTeamBadgeInline(s.teamB, s.sportId, 'md')}
+            </div>
+          </div>
+
+          ${sportLiveExtra}
+
+          <div class="pub-live-foot">
+            <small>${escapeHtml(s.dayLabel || formatDayShort(s.dateIso))} &bull; ${escapeHtml(s.time || '')}</small>
+            ${
+              s.venue
+                ? `<a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener" class="sch-maps-link">
+                     ${ART.icon('pin', 12)} ${escapeHtml(s.venue)}
+                   </a>`
+                : ''
+            }
+          </div>
+        </article>
+      `;
+    }
+
+    // ===== TAMPILAN NORMAL: AKAN DATANG / SELESAI =====
+    const statusCls = s.status === 'Selesai' ? 'finished' : 'upcoming';
+    const hasScore = s.scoreA !== '' && s.scoreB !== '' && s.scoreA !== null && s.scoreA !== undefined;
+    const scoreTag = hasScore
       ? `<span class="sch-score-inline">${escapeHtml(s.scoreA)} – ${escapeHtml(s.scoreB)}</span>`
       : `<span class="sch-vs-pill">VS</span>`;
-    const mapsHref = getVenueMapsUrl(s.venue, s.mapsUrl);
+    const isDone = s.status === 'Selesai';
+    const liveObj = s.live || {};
+    const penText = s.penaltyText || (rule.hasPenalties && liveObj.penaltiesActive ? `Pen ${liveObj.penA} – ${liveObj.penB}` : '');
+    const scorers = rule.hasScorers ? (Array.isArray(s.scorers) && s.scorers.length ? s.scorers : (liveObj.scorers || [])) : [];
+    const winName = isDone && s.winner ? (s.winner === 'A' ? s.teamA : s.teamB) : '';
+
     return `
       <article class="schedule-card">
         <div class="sch-time-col">
@@ -661,8 +853,15 @@
           <div class="sch-badges">
             <span class="sport-chip">${escapeHtml(comp.name)}</span>
             <span class="round-chip">${escapeHtml(s.round)}</span>
+            ${penText ? `<span class="round-chip media-chip">${escapeHtml(penText)}</span>` : ''}
           </div>
-          <div class="sch-versus"><span>${escapeHtml(s.teamA)}</span>${scoreTag}<span>${escapeHtml(s.teamB)}</span></div>
+          <div class="sch-versus">
+            <span class="team-with-logo ${isDone && s.winner === 'A' ? 'is-win-txt' : ''}">${renderTeamBadgeInline(s.teamA, s.sportId, 'xs')} ${escapeHtml(s.teamA)}</span>
+            ${scoreTag}
+            <span class="team-with-logo ${isDone && s.winner === 'B' ? 'is-win-txt' : ''}">${renderTeamBadgeInline(s.teamB, s.sportId, 'xs')} ${escapeHtml(s.teamB)}</span>
+          </div>
+          ${isDone && winName ? `<div class="sch-done-meta"><span>Pemenang: <b>${escapeHtml(winName)}</b></span>${rule.hasMvp && s.mvp ? ` &bull; <span class="result-mvp-inline">${ART.icon('star', 12)} MVP: ${escapeHtml(s.mvp)}</span>` : ''}</div>` : ''}
+          ${isDone ? renderFutsalScorersHTML(scorers, s.teamA, s.teamB) : ''}
           ${
             s.venue
               ? `<div class="sch-maps-row">
@@ -674,7 +873,7 @@
           }
         </div>
         <div class="sch-meta-col">
-          <span class="status-pill ${statusCls}">${s.status === 'Berlangsung' ? '<span class="live-pulse-dot small"></span> ' : ''}${escapeHtml(s.status)}</span>
+          <span class="status-pill ${statusCls}">${escapeHtml(s.status || 'Akan Datang')}</span>
           <span class="sch-venue">${ART.icon('pin', 13)} ${escapeHtml(s.venue)}</span>
         </div>
       </article>
@@ -760,16 +959,18 @@
     }
 
     const results = [];
+    const consumedSchIds = new Set();
     pubState.competitions.forEach((comp) => {
       const b = pubState.brackets[comp.id];
       if (!b) return;
+      const rule = DATA.getSportLiveRule(comp.id);
       const view = BRACKET.computeBracketView(b);
       ['final', 'thirdPlace', 'sf1', 'sf2', 'p1', 'p2'].forEach((mid) => {
         const m = view[mid];
         if (m && m.winner && m.teamA && m.teamB) {
           const winName = m.winner === 'A' ? m.teamA : m.teamB;
           const loseName = m.winner === 'A' ? m.teamB : m.teamA;
-          let note = `${winName} melaju ke babak berikutnya.`;
+          let note = `Pemenang: ${winName} (lolos ke babak berikutnya)`;
           if (mid === 'final') note = `Juara 1: ${winName} • Juara 2: ${loseName}`;
           else if (mid === 'thirdPlace') note = `Juara 3: ${winName}`;
           else if (mid === 'sf1' || mid === 'sf2') note = `${winName} ke Grand Final • ${loseName} ke Perebutan Juara 3`;
@@ -779,29 +980,46 @@
               (s.teamA.trim().toLowerCase() === m.teamA.trim().toLowerCase() && s.teamB.trim().toLowerCase() === m.teamB.trim().toLowerCase()) ||
               (s.teamA.trim().toLowerCase() === m.teamB.trim().toLowerCase() && s.teamB.trim().toLowerCase() === m.teamA.trim().toLowerCase())
             ));
+          if (linkedSch) consumedSchIds.add(linkedSch.id);
           const singleVenue = (linkedSch && linkedSch.venue) || getSportVenueList(comp)[0] || '';
           const matchMapsUrl = getVenueMapsUrl(singleVenue, linkedSch ? linkedSch.mapsUrl : '');
           const matchTimeText = linkedSch ? [linkedSch.dayLabel || formatDateID(linkedSch.dateIso), linkedSch.time].filter(Boolean).join(' • ') : '';
+          const schLive = (linkedSch && linkedSch.live) || {};
+          const scorers = rule.hasScorers
+            ? (Array.isArray(m.scorers) && m.scorers.length ? m.scorers : (Array.isArray(schLive.scorers) ? schLive.scorers : []))
+            : [];
+          const penaltyText = m.penaltyText || (linkedSch && linkedSch.penaltyText) || (rule.hasPenalties && schLive.penaltiesActive ? `Pen ${schLive.penA} – ${schLive.penB}` : '');
+          const setsText = m.setsText || (linkedSch && linkedSch.setsText) || '';
+          const mvpName = rule.hasMvp ? (m.mvp || (linkedSch && linkedSch.mvp) || '') : '';
           results.push({
             sportId: comp.id, round: m.label, venue: singleVenue, mapsUrl: matchMapsUrl, timeText: matchTimeText,
             teamA: m.teamA, teamB: m.teamB, scoreA: m.scoreA || '0', scoreB: m.scoreB || '0',
-            winner: m.winner, mvp: m.mvp || '', note, mid,
+            winner: m.winner, mvp: mvpName, scorers, penaltyText, setsText, note, mid,
           });
         }
       });
     });
 
     allSch.forEach((s) => {
-      if (!s.linkedMatchId && s.status === 'Selesai' && s.scoreA !== '' && s.scoreB !== '') {
+      if (!consumedSchIds.has(s.id) && s.status === 'Selesai' && s.scoreA !== '' && s.scoreB !== '') {
+        const rule = DATA.getSportLiveRule(s.sportId);
+        const schLive = s.live || {};
         const nA = Number(s.scoreA);
         const nB = Number(s.scoreB);
-        const winner = !Number.isNaN(nA) && !Number.isNaN(nB) && nB > nA ? 'B' : 'A';
+        const winner = s.winner || (!Number.isNaN(nA) && !Number.isNaN(nB) && nB > nA ? 'B' : 'A');
+        const winName = winner === 'A' ? s.teamA : s.teamB;
+        const scorers = rule.hasScorers ? (Array.isArray(s.scorers) && s.scorers.length ? s.scorers : (schLive.scorers || [])) : [];
+        const penaltyText = s.penaltyText || (rule.hasPenalties && schLive.penaltiesActive ? `Pen ${schLive.penA} – ${schLive.penB}` : '');
+        const setsText = s.setsText || (rule.mode === 'sets' && Array.isArray(schLive.periods)
+          ? schLive.periods.filter((p) => p.a > 0 || p.b > 0).map((p) => `${p.label}: ${p.a}-${p.b}`).join(' • ')
+          : '');
         results.push({
           sportId: s.sportId, round: s.round || 'Pertandingan', venue: s.venue || '',
           mapsUrl: getVenueMapsUrl(s.venue, s.mapsUrl),
           timeText: [s.dayLabel || formatDateID(s.dateIso), s.time].filter(Boolean).join(' • '),
           teamA: s.teamA, teamB: s.teamB, scoreA: s.scoreA, scoreB: s.scoreB,
-          winner, mvp: '', note: '', mid: 'manual',
+          winner, mvp: rule.hasMvp ? (s.mvp || '') : '', scorers, penaltyText, setsText,
+          note: `Pemenang: ${winName}`, mid: 'manual',
         });
       }
     });
@@ -820,22 +1038,34 @@
       resGrid.innerHTML = resFiltered.map((r) => {
         const comp = getComp(r.sportId);
         const aWin = r.winner === 'A';
-        const winBadge = r.mid === 'final' ? 'EMAS' : r.mid === 'thirdPlace' ? 'PERUNGGU' : 'LOLOS';
-        const loseBadge = r.mid === 'final' ? 'PERAK' : (r.mid === 'sf1' || r.mid === 'sf2') ? 'JUARA 3' : 'GUGUR';
+        const winBadge = r.mid === 'final' ? 'EMAS' : r.mid === 'thirdPlace' ? 'PERUNGGU' : r.mid === 'manual' ? 'MENANG' : 'LOLOS';
+        const loseBadge = r.mid === 'final' ? 'PERAK' : (r.mid === 'sf1' || r.mid === 'sf2') ? 'JUARA 3' : 'KALAH';
         return `
           <article class="result-card">
             <div class="result-head">
-              <div class="sch-badges"><span class="sport-chip">${escapeHtml(comp.name)}</span><span class="round-chip">${escapeHtml(r.round)}</span></div>
+              <div class="sch-badges">
+                <span class="sport-chip">${escapeHtml(comp.name)}</span>
+                <span class="round-chip">${escapeHtml(r.round)}</span>
+                ${r.penaltyText ? `<span class="round-chip media-chip">${escapeHtml(r.penaltyText)}</span>` : ''}
+              </div>
               ${r.timeText ? `<small class="result-date-tag">${escapeHtml(r.timeText)}</small>` : ''}
             </div>
             <div class="result-scoreboard">
-              <div class="res-team ${aWin ? 'is-winner' : (r.mid === 'final' ? '' : 'is-loser')}"><strong>${escapeHtml(r.teamA)}</strong><span class="res-tag ${aWin ? 'win' : 'lose'}">${aWin ? winBadge : loseBadge}</span></div>
+              <div class="res-team ${aWin ? 'is-winner' : (r.mid === 'final' ? '' : 'is-loser')}">
+                <div class="res-team-line">${renderTeamBadgeInline(r.teamA, r.sportId, 'sm')}<strong>${escapeHtml(r.teamA)}</strong></div>
+                <span class="res-tag ${aWin ? 'win' : 'lose'}">${aWin ? winBadge : loseBadge}</span>
+              </div>
               <div class="res-score-center">${escapeHtml(r.scoreA)} – ${escapeHtml(r.scoreB)}</div>
-              <div class="res-team right ${!aWin ? 'is-winner' : (r.mid === 'final' ? '' : 'is-loser')}"><strong>${escapeHtml(r.teamB)}</strong><span class="res-tag ${!aWin ? 'win' : 'lose'}">${!aWin ? winBadge : loseBadge}</span></div>
+              <div class="res-team right ${!aWin ? 'is-winner' : (r.mid === 'final' ? '' : 'is-loser')}">
+                <div class="res-team-line right"><strong>${escapeHtml(r.teamB)}</strong>${renderTeamBadgeInline(r.teamB, r.sportId, 'sm')}</div>
+                <span class="res-tag ${!aWin ? 'win' : 'lose'}">${!aWin ? winBadge : loseBadge}</span>
+              </div>
             </div>
             <div class="result-footer">
               ${r.mvp ? `<div class="result-mvp">${ART.icon('star', 13)} MVP: ${escapeHtml(r.mvp)}</div>` : ''}
               ${r.note ? `<div>${escapeHtml(r.note)}</div>` : ''}
+              ${r.setsText ? `<small style="color:var(--ink-500);font-weight:700">${escapeHtml(r.setsText)}</small>` : ''}
+              ${renderFutsalScorersHTML(r.scorers, r.teamA, r.teamB)}
               ${
                 r.venue
                   ? `<div class="result-venue-row">
@@ -852,7 +1082,7 @@
     }
   }
 
-  // ==================== BAGAN 6 TIM (MENAMPILKAN WAKTU & LOKASI LAGA) ====================
+  // ==================== BAGAN 6 TIM (MENAMPILKAN WAKTU, LIVE & LOGO PRODI) ====================
   function renderPublicBracket() {
     document.getElementById('public-bracket-tabs').innerHTML = pubState.competitions
       .map((c) => `<button type="button" class="sport-tab ${c.id === pubState.activePublicBracketSport ? 'active' : ''}" data-public-bracket-sport="${c.id}">${escapeHtml(c.name)}</button>`)
@@ -860,7 +1090,7 @@
     const sid = pubState.activePublicBracketSport;
     const sportSchedules = pubState.schedules.filter((s) => s.sportId === sid).map(resolveScheduleItem);
     document.getElementById('public-bracket-container').innerHTML = BRACKET.renderBracketHTML(
-      sid, pubState.brackets[sid], { readOnly: true, schedules: sportSchedules }
+      sid, pubState.brackets[sid], { readOnly: true, schedules: sportSchedules, prodis: pubState.prodis }
     );
   }
 
@@ -884,19 +1114,23 @@
         const rank = sorted.indexOf(prodi) + 1;
         const crownIco = rank === 1 ? ART.icon('crown', 28) : ART.icon('medal', 24);
         const rankLabel = rank === 1 ? 'PERINGKAT 1 • EMAS' : rank === 2 ? 'PERINGKAT 2 • PERAK' : 'PERINGKAT 3 • PERUNGGU';
+        const bgLogo = DATA.getProdiLogo(prodi);
         return `
-          <div class="podium-card podium-rank-${rank}">
-            <div class="podium-crown">${crownIco}</div>
-            <div class="faculty-shield" style="background:${prodi.color}">${escapeHtml(prodi.code)}</div>
-            <span class="podium-rank-label">${rankLabel}</span>
-            <h4>${escapeHtml(prodi.name)}</h4>
-            <p class="podium-motto">"${escapeHtml(prodi.motto || 'FMIPA')}"</p>
-            <div class="podium-medals-row">
-              <span class="pm-pill gold">${ART.medalBadge('gold', 14)} ${prodi.gold}</span>
-              <span class="pm-pill silver">${ART.medalBadge('silver', 14)} ${prodi.silver}</span>
-              <span class="pm-pill bronze">${ART.medalBadge('bronze', 14)} ${prodi.bronze}</span>
+          <div class="podium-card podium-rank-${rank} has-logo-watermark" style="--prodi-accent:${escapeHtml(prodi.color || '#184A38')}">
+            ${bgLogo ? `<img src="${escapeHtml(bgLogo)}" alt="" class="podium-bg-logo" aria-hidden="true" loading="lazy" />` : ''}
+            <div class="podium-inner">
+              <div class="podium-crown">${crownIco}</div>
+              ${ART.prodiLogoBadge(prodi, 'lg')}
+              <span class="podium-rank-label">${rankLabel}</span>
+              <h4>${escapeHtml(prodi.name)}</h4>
+              <p class="podium-motto">"${escapeHtml(prodi.motto || 'FMIPA')}"</p>
+              <div class="podium-medals-row">
+                <span class="pm-pill gold">${ART.medalBadge('gold', 14)} ${prodi.gold}</span>
+                <span class="pm-pill silver">${ART.medalBadge('silver', 14)} ${prodi.silver}</span>
+                <span class="pm-pill bronze">${ART.medalBadge('bronze', 14)} ${prodi.bronze}</span>
+              </div>
+              <div class="podium-points">${prodi.points} Poin &bull; ${prodi.total} Medali</div>
             </div>
-            <div class="podium-points">${prodi.points} Poin &bull; ${prodi.total} Medali</div>
           </div>
         `;
       }).join('');
@@ -927,7 +1161,7 @@
           <td><span class="rank-badge ${badgeClass}">${hasMedals ? '#' + rank : '–'}</span></td>
           <td>
             <div class="fac-cell">
-              <span class="fac-mini-shield" style="background:${prodi.color}">${escapeHtml(prodi.code)}</span>
+              ${ART.prodiLogoBadge(prodi, 'sm')}
               <div>
                 <strong>${escapeHtml(prodi.name)}</strong>
                 <div class="fac-bar-track"><span class="fac-bar-fill" style="width:${pct}%;background:${prodi.color}"></span></div>
@@ -1251,10 +1485,30 @@
       const newsCard = e.target.closest('[data-read-news]');
       if (newsCard) { SOUND.playClick(); openNewsModal(newsCard.getAttribute('data-read-news')); return; }
 
+      const toggleWhistle = e.target.closest('[data-toggle-whistle-sound]');
+      if (toggleWhistle) {
+        const enabled = SOUND.toggle();
+        if (enabled && SOUND.unlock) SOUND.unlock();
+        renderScheduleAndResults();
+        showToast(enabled ? 'Suara peluit aktif.' : 'Suara peluit dimatikan.');
+        return;
+      }
+
       const closeBtn = e.target.closest('[data-close-modal]');
       if (closeBtn) { closeModal(closeBtn.getAttribute('data-close-modal')); return; }
       if (e.target.classList.contains('modal-backdrop')) closeModal(e.target.id);
     });
+
+    // Dropdown Lokasi Minimalis -> Perbarui link Google Maps di sampingnya
+    document.addEventListener('change', (e) => {
+      if (e.target && e.target.matches('[data-venue-picker]')) {
+        const wrap = e.target.closest('.venue-dropdown-bar');
+        const link = wrap && wrap.querySelector('[data-venue-picker-link]');
+        if (link && e.target.value) link.href = e.target.value;
+      }
+    });
+
+    document.addEventListener('pointerdown', () => { if (SOUND.unlock) SOUND.unlock(); }, { once: true });
 
     document.getElementById('btn-rules-open-guidebook').addEventListener('click', () => openGuidebookModal(pubState.activeRulesSport));
     document.getElementById('btn-gb-go-register').addEventListener('click', () => { closeModal('modal-guidebook'); openRegisterModal(pubState.currentGuidebookSport); });
@@ -1270,12 +1524,72 @@
 
     window.addEventListener('storage', (e) => {
       if (e.key === DATA.SHARED_STORAGE_KEY && e.newValue) {
-        try { applyIncomingState(JSON.parse(e.newValue), true); } catch {}
+        try { applyIncomingState(JSON.parse(e.newValue), false); } catch {}
       }
     });
   }
 
+  // Mesin Timer Live Publik (250ms) + Alarm Peluit Berulang Saat Waktu Habis
+  function startPublicLiveTimerLoop() {
+    if (publicTimerLoop) return;
+    publicTimerLoop = setInterval(() => {
+      if (document.hidden) return;
+      pubState.schedules.forEach((s) => {
+        if (!s.live || !s.live.timer) return;
+        const t = s.live.timer;
+
+        // Tangkap sinyal peluit dari Cloud bahkan jika laga baru saja berganti status menjadi Selesai
+        if (s.status === 'Selesai' && t.endedSignalAt && (Date.now() - t.endedSignalAt) < 10000) {
+          const endKey = `${s.id}_end_${t.endedSignalAt}`;
+          if (!publicFiredBuzzers.has(endKey)) {
+            publicFiredBuzzers.add(endKey);
+            if (SOUND && SOUND.playWhistleAlarm) SOUND.playWhistleAlarm();
+          }
+          return;
+        }
+
+        if (s.status !== 'Berlangsung') return;
+        const rem = DATA.computeTimerRemaining(t);
+
+        document.querySelectorAll(`[data-live-timer-id="${s.id}"]`).forEach((el) => {
+          el.textContent = DATA.formatTimerClock(rem);
+          const parentBox = el.closest('.pub-live-timer');
+          if (parentBox) {
+            parentBox.classList.toggle('is-ended', rem === 0 && t.durationSec > 0);
+            parentBox.classList.toggle('is-ticking', Boolean(t.running && rem > 0));
+          }
+        });
+
+        const prevRem = publicLastRem[s.id];
+        publicLastRem[s.id] = rem;
+
+        // Picu peluit wasit berulang kali jika timer baru saja menyentuh 00:00
+        const crossedZero = typeof prevRem === 'number' && prevRem > 0 && rem === 0 && t.durationSec > 0;
+        const freshSignal = t.endedSignalAt && (Date.now() - t.endedSignalAt) < 12000 && rem === 0;
+        const buzzKey = `${s.id}_${s.live.currentPeriodIdx || 0}_${t.endedSignalAt || t.startedAt || 'z'}`;
+        if ((crossedZero || freshSignal) && !publicFiredBuzzers.has(buzzKey)) {
+          publicFiredBuzzers.add(buzzKey);
+          if (SOUND && SOUND.playWhistleAlarm) SOUND.playWhistleAlarm();
+          showToast(`PRIIIT! Waktu babak ${getComp(s.sportId).name} (${s.teamA} vs ${s.teamB}) habis!`);
+        }
+      });
+    }, 250);
+  }
+
+  function scheduleAdaptiveCloudPoll() {
+    clearTimeout(publicCloudPollTimer);
+    const hasLive = pubState.schedules.some((s) => s.status === 'Berlangsung');
+    const delay = hasLive ? 2000 : 4500;
+    publicCloudPollTimer = setTimeout(async () => {
+      if (!document.hidden && getCloudUrl()) {
+        await syncFromCloud(false);
+      }
+      scheduleAdaptiveCloudPoll();
+    }, delay);
+  }
+
   function init() {
+    pubState.prodis = DATA.normalizeProdiList(pubState.prodis);
     document.getElementById('nav-logo-slot').innerHTML = ART.getLogoSVG();
     document.getElementById('hf-logo-slot').innerHTML = ART.getLogoSVG();
     document.getElementById('footer-stadium-slot').innerHTML = ART.getFooterStadiumSVG();
@@ -1286,15 +1600,14 @@
     syncFromLocal(false);
     renderAll();
     bindEvents();
+    startPublicLiveTimerLoop();
 
     setInterval(() => {
       if (!document.hidden && pubState.currentView === 'beranda') renderHeroPhaseCard(false);
     }, 1000);
 
     syncFromCloud(false);
-    setInterval(() => {
-      if (!document.hidden && getCloudUrl()) syncFromCloud(true);
-    }, 4500);
+    scheduleAdaptiveCloudPoll();
 
     const initHash = (window.location.hash || '#beranda').replace('#', '');
     switchView(VALID_VIEWS.includes(initHash) ? initHash : 'beranda', false);

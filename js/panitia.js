@@ -33,7 +33,7 @@
     isAutoDrawing: false,
     activeSchSportFilter: 'all',
     activeSchDayFilter: 'all',
-    scoreModalCtx: null,
+    activeLiveSchId: null,
 
     // Staging media untuk form berita (foto / pdf / video upload)
     draftNewsMedia: {
@@ -48,10 +48,22 @@
 
   let drawingWheel = null;
   let cloudPushTimer = null;
+  let panitiaTimerInterval = null;
+  const firedPanitiaBuzzers = new Set();
 
   // ==================== HELPERS ====================
   function escapeHtml(s) {
     return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function getTeamProdi(teamName, sportId) {
+    const bState = sportId ? pState.brackets[sportId] : null;
+    return DATA.findProdiByTeamName(teamName, bState, pState.prodis);
+  }
+
+  function renderTeamBadgeInline(teamName, sportId, size = 'xs') {
+    const prodi = getTeamProdi(teamName, sportId);
+    return prodi ? ART.prodiLogoBadge(prodi, size) : '';
   }
 
   function getComp(id) {
@@ -241,6 +253,9 @@
             scoreB: raw.matches[k].scoreB ?? '',
             winner: raw.matches[k].winner || null,
             mvp: raw.matches[k].mvp || '',
+            scorers: Array.isArray(raw.matches[k].scorers) ? raw.matches[k].scorers : [],
+            penaltyText: raw.matches[k].penaltyText || '',
+            setsText: raw.matches[k].setsText || '',
           };
         }
       });
@@ -280,7 +295,9 @@
     }
     pState.sponsors = Array.isArray(parsed.sponsors) ? parsed.sponsors : [];
     if (Array.isArray(parsed.prodis) && parsed.prodis.length > 0) {
-      pState.prodis = parsed.prodis;
+      pState.prodis = DATA.normalizeProdiList(parsed.prodis);
+    } else {
+      pState.prodis = DATA.normalizeProdiList(DATA.INITIAL_PRODIS);
     }
     if (Array.isArray(parsed.competitions) && parsed.competitions.length > 0) {
       pState.competitions = parsed.competitions.map((c) => {
@@ -322,7 +339,7 @@
     } catch {}
   }
 
-  function syncToPublic(pushCloud = true) {
+  function syncToPublic(pushCloud = true, fast = false) {
     const payload = buildSharedPayload();
     try {
       localStorage.setItem(DATA.SHARED_STORAGE_KEY, JSON.stringify(payload));
@@ -330,16 +347,16 @@
     renderPublishStats();
     renderEventPhasePreview();
     if (pushCloud && getCloudUrl()) {
-      scheduleCloudPush(payload);
+      scheduleCloudPush(payload, fast ? 140 : 380);
     } else {
       setSyncBadge('LOKAL TERSIMPAN');
     }
   }
 
-  function scheduleCloudPush(payload) {
+  function scheduleCloudPush(payload, delayMs = 380) {
     setSyncBadge('MENYIMPAN...');
     clearTimeout(cloudPushTimer);
-    cloudPushTimer = setTimeout(() => pushToCloud(payload, false), 380);
+    cloudPushTimer = setTimeout(() => pushToCloud(payload, false), delayMs);
   }
 
   async function pushToCloud(payload, verbose = true) {
@@ -777,12 +794,12 @@
     const prodiOptions = pState.prodis.map((p) => ({ id: p.id, code: p.code, name: p.name }));
 
     document.getElementById('tm-team-inputs').innerHTML = bState.poolTeams.map((team, idx) => {
-      const col = WHEEL.SEGMENT_COLORS[idx % WHEEL.SEGMENT_COLORS.length].bg;
       const isDrawn = team.trim() && placedSet.has(team.trim().toLowerCase());
       const selProdi = bState.poolFaculties[idx] || DATA.resolveTeamProdiId(team, bState, pState.prodis) || '';
+      const prodiObj = pState.prodis.find((p) => p.id === selProdi) || DATA.findProdiByTeamName(team, bState, pState.prodis);
       return `
         <div class="tm-team-field ${isDrawn ? 'is-drawn' : ''}">
-          <span class="tm-color-dot" style="background:${col}"></span>
+          ${prodiObj ? ART.prodiLogoBadge(prodiObj, 'xs') : `<span class="tm-color-dot" style="background:#267A68"></span>`}
           <input type="text" data-pool-idx="${idx}" value="${escapeHtml(team)}" placeholder="Tim ${idx + 1}" maxlength="28" />
           <select class="tm-fac-select" data-pool-fac="${idx}" title="Asal Prodi">
             <option value="">Prodi</option>
@@ -815,6 +832,7 @@
       lastPlacedSlot: pState.lastPlacedSlot,
       compact: true,
       schedules: sportSchedules,
+      prodis: pState.prodis,
     });
   }
 
@@ -868,7 +886,7 @@
     }, dur);
   }
 
-  // ==================== TAB 3: BAGAN & SKOR ====================
+  // ==================== TAB 3: BAGAN (OTOMATIS MENGIKUTI JADWAL & SKOR) ====================
   function syncLinkedSchedulesForSport(sportId) {
     const b = pState.brackets[sportId];
     if (!b) return;
@@ -880,16 +898,55 @@
       s.teamA = m.teamA || m.placeholderA || s.teamA;
       s.teamB = m.teamB || m.placeholderB || s.teamB;
       s.round = m.label || s.round;
+      // Jangan pernah menimpa skor live yang sedang berlangsung!
+      if (s.status === 'Berlangsung') return;
       if (m.winner) {
         s.scoreA = m.scoreA !== '' ? String(m.scoreA) : '0';
         s.scoreB = m.scoreB !== '' ? String(m.scoreB) : '0';
+        s.winner = m.winner;
         s.status = 'Selesai';
-      } else {
-        if (s.status === 'Selesai') s.status = 'Akan Datang';
+      } else if (s.status === 'Selesai') {
+        s.status = 'Akan Datang';
         s.scoreA = '';
         s.scoreB = '';
+        s.winner = null;
       }
     });
+  }
+
+  function applyScheduleResultToBracket(sch) {
+    if (!sch || !sch.linkedMatchId || !pState.brackets[sch.sportId]) return;
+    const b = pState.brackets[sch.sportId];
+    const rule = DATA.getSportLiveRule(sch.sportId);
+    const live = DATA.ensureLiveState(sch);
+
+    if (sch.status === 'Selesai' && sch.winner) {
+      const penaltyText = rule.hasPenalties && live.penaltiesActive ? `Pen ${live.penA} – ${live.penB}` : '';
+      const setsText = rule.mode === 'sets'
+        ? live.periods.filter((p) => p.a > 0 || p.b > 0).map((p) => `${p.label}: ${p.a}-${p.b}`).join(' • ')
+        : '';
+      b.matches[sch.linkedMatchId] = {
+        scoreA: String(sch.scoreA ?? '0'),
+        scoreB: String(sch.scoreB ?? '0'),
+        winner: sch.winner,
+        mvp: rule.hasMvp ? String(sch.mvp || '').trim() : '',
+        scorers: rule.hasScorers ? (live.scorers || []) : [],
+        penaltyText,
+        setsText,
+      };
+    } else {
+      b.matches[sch.linkedMatchId] = {
+        scoreA: '',
+        scoreB: '',
+        winner: null,
+        mvp: '',
+        scorers: [],
+        penaltyText: '',
+        setsText: '',
+      };
+    }
+    BRACKET.sanitizeDownstream(b);
+    syncLinkedSchedulesForSport(sch.sportId);
   }
 
   function renderAdminBracketView() {
@@ -901,7 +958,7 @@
       .filter((s) => s.sportId === sid)
       .map((s) => ({ ...s, mapsUrl: getVenueMapsUrl(s.venue, s.mapsUrl) }));
     document.getElementById('admin-bracket-container').innerHTML = BRACKET.renderBracketHTML(
-      sid, pState.brackets[sid], { readOnly: false, manualMode: false, schedules: sportSchedules }
+      sid, pState.brackets[sid], { readOnly: true, manualMode: false, schedules: sportSchedules, prodis: pState.prodis }
     );
   }
 
@@ -911,35 +968,556 @@
   }
   function closeModal(id) {
     const el = document.getElementById(id);
-    if (el) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; }
+    if (el) {
+      el.classList.remove('open');
+      el.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      if (id === 'modal-live-score') {
+        pState.activeLiveSchId = null;
+      }
+    }
   }
 
-  function openScoreModal(sportId, matchId) {
-    const comp = getComp(sportId);
-    const bState = pState.brackets[sportId];
-    const view = BRACKET.computeBracketView(bState);
-    const match = view[matchId];
-    if (!match || !match.teamA || !match.teamB) {
-      showToast('Kedua tim belum terisi.');
-      return;
+  // ==================== CONSOLE LIVE SKOR REAL-TIME (7 CABANG LOMBA) ====================
+  function getActiveScheduleById(id) {
+    return pState.schedules.find((s) => s.id === id) || null;
+  }
+
+  function detectAutoWinner(sch) {
+    const rule = DATA.getSportLiveRule(sch.sportId);
+    const live = DATA.ensureLiveState(sch);
+    const a = Number(sch.scoreA || 0);
+    const b = Number(sch.scoreB || 0);
+    if (a !== b) return a > b ? 'A' : 'B';
+    if (rule.hasPenalties && live.penaltiesActive && live.penA !== live.penB) {
+      return live.penA > live.penB ? 'A' : 'B';
+    }
+    return null;
+  }
+
+  function getActivePeriodSummary(sch) {
+    const rule = DATA.getSportLiveRule(sch.sportId);
+    const live = DATA.ensureLiveState(sch);
+    const cur = live.periods[live.currentPeriodIdx] || live.periods[0] || { label: 'Babak 1', a: 0, b: 0 };
+    if (rule.mode === 'best-of') return `${cur.label} (BO${live.periods.length})`;
+    if (rule.mode === 'legs' || rule.mode === 'dual-team-game') {
+      return live.subStage ? `${cur.label} • ${live.subStage}` : cur.label;
+    }
+    return cur.label;
+  }
+
+  function openLiveScoreConsole(schId) {
+    const sch = getActiveScheduleById(schId);
+    if (!sch) return;
+
+    if (sch.linkedMatchId && pState.brackets[sch.sportId]) {
+      const view = BRACKET.computeBracketView(pState.brackets[sch.sportId]);
+      const m = view[sch.linkedMatchId];
+      if (!m || !m.teamA || !m.teamB) {
+        showToast('Kedua tim pada slot bagan ini belum terisi.');
+        return;
+      }
+      sch.teamA = m.teamA;
+      sch.teamB = m.teamB;
+      sch.round = m.label || sch.round;
     }
 
-    pState.scoreModalCtx = { sportId, matchId };
-    document.getElementById('score-modal-kicker').textContent = `${comp.name.toUpperCase()} • ${match.label.toUpperCase()}`;
-    document.getElementById('score-modal-title').textContent = `${match.teamA} vs ${match.teamB}`;
-    document.getElementById('score-team-a-name').textContent = match.teamA;
-    document.getElementById('score-team-b-name').textContent = match.teamB;
-    document.getElementById('winner-label-a').textContent = match.teamA;
-    document.getElementById('winner-label-b').textContent = match.teamB;
-    document.getElementById('score-input-a').value = match.scoreA !== '' ? match.scoreA : '';
-    document.getElementById('score-input-b').value = match.scoreB !== '' ? match.scoreB : '';
-    document.getElementById('score-mvp').value = match.mvp || '';
+    sch.live = DATA.ensureLiveState(sch);
+    if (sch.status === 'Akan Datang') {
+      sch.status = 'Berlangsung';
+      if (sch.scoreA === '' || sch.scoreA === undefined) sch.scoreA = '0';
+      if (sch.scoreB === '' || sch.scoreB === undefined) sch.scoreB = '0';
+      syncToPublic(true, true);
+      renderDaysAndSchedules();
+      renderAdminBracketView();
+      renderTMStudio();
+      showToast('Pertandingan kini SEDANG BERLANGSUNG (LIVE di Web Publik).');
+    }
 
-    document.querySelectorAll('input[name="match-winner"]').forEach((r) => { r.checked = r.value === match.winner; });
-    openModal('modal-score');
+    pState.activeLiveSchId = sch.id;
+    renderLiveConsole();
+    openModal('modal-live-score');
   }
 
-  // ==================== TAB 4: HARI & JADWAL (DENGAN OPSI EDIT) ====================
+  function finishScheduleMatch(sch, explicitWinner = null, opts = {}) {
+    if (!sch) return false;
+    const rule = DATA.getSportLiveRule(sch.sportId);
+    sch.live = DATA.ensureLiveState(sch);
+
+    // Jika voli selesai tetapi skor set masih 0-0 padahal ada poin di set berjalan, hitung otomatis dari poin set
+    if (rule.mode === 'sets' && Number(sch.scoreA || 0) === 0 && Number(sch.scoreB || 0) === 0) {
+      let sA = 0; let sB = 0;
+      sch.live.periods.forEach((p) => {
+        if (p.a > p.b) sA++;
+        else if (p.b > p.a) sB++;
+      });
+      if (sA > 0 || sB > 0) {
+        sch.scoreA = String(sA);
+        sch.scoreB = String(sB);
+      }
+    }
+
+    const winner = explicitWinner || detectAutoWinner(sch);
+    if (!winner) {
+      showToast('Skor masih seri! Tambahkan Overtime/Adu Penalti atau pilih pemenang manual.');
+      return false;
+    }
+
+    // Hentikan timer
+    sch.live.timer.running = false;
+    sch.live.timer.startedAt = 0;
+    if (opts.fromTimer) sch.live.timer.remainingSec = 0;
+
+    sch.status = 'Selesai';
+    sch.winner = winner;
+    sch.scoreA = String(sch.scoreA !== '' && sch.scoreA !== undefined ? sch.scoreA : '0');
+    sch.scoreB = String(sch.scoreB !== '' && sch.scoreB !== undefined ? sch.scoreB : '0');
+
+    applyScheduleResultToBracket(sch);
+    syncToPublic(true, true);
+    renderDaysAndSchedules();
+    renderAdminBracketView();
+    renderTMStudio();
+    renderAdminMedals();
+    if (!opts.fromTimer) {
+      closeModal('modal-live-score');
+    } else if (pState.activeLiveSchId === sch.id) {
+      renderLiveConsole();
+    }
+
+    if (sch.linkedMatchId === 'final' || sch.linkedMatchId === 'thirdPlace') {
+      if (!opts.fromTimer) SOUND.playFanfare(sch.linkedMatchId === 'final');
+      WHEEL.launchConfetti(sch.linkedMatchId === 'final');
+    } else if (!opts.fromTimer) {
+      SOUND.playPop();
+    }
+    showToast(opts.fromTimer
+      ? `Waktu habis! ${sch.teamA} vs ${sch.teamB} otomatis Selesai.`
+      : 'Pertandingan selesai. Bagan & Medali otomatis diperbarui.');
+    return true;
+  }
+
+  function renderLiveConsole() {
+    const body = document.getElementById('live-console-body');
+    if (!body || !pState.activeLiveSchId) return;
+    const sch = getActiveScheduleById(pState.activeLiveSchId);
+    if (!sch) return;
+
+    const comp = getComp(sch.sportId);
+    const rule = DATA.getSportLiveRule(sch.sportId);
+    sch.live = DATA.ensureLiveState(sch);
+    const live = sch.live;
+    const cur = live.periods[live.currentPeriodIdx] || live.periods[0];
+    const isLive = sch.status === 'Berlangsung';
+    const isDone = sch.status === 'Selesai';
+
+    document.getElementById('live-modal-kicker').textContent =
+      `${comp.name.toUpperCase()} • ${sch.round.toUpperCase()} • ${isLive ? 'SEDANG BERLANGSUNG' : isDone ? 'SELESAI' : 'AKAN DATANG'}`;
+    document.getElementById('live-modal-title').textContent = `${sch.teamA} vs ${sch.teamB}`;
+
+    const remSec = DATA.computeTimerRemaining(live.timer);
+    const curMin = Math.floor((live.timer.durationSec || 0) / 60);
+    const curSec = (live.timer.durationSec || 0) % 60;
+    const autoWin = detectAutoWinner(sch);
+    const selectedWinner = sch.winner || autoWin || '';
+
+    const periodPillsHtml = live.periods.map((p, idx) => `
+      <button type="button" class="lc-period-pill ${idx === live.currentPeriodIdx ? 'active' : ''} ${p.isOt ? 'is-ot' : ''}" data-live-select-period="${idx}">
+        ${escapeHtml(p.label)}
+      </button>
+    `).join('');
+
+    const periodControlsHtml = `
+      <div class="lc-section">
+        <div class="lc-section-head">
+          <strong>${rule.mode === 'best-of' ? `Babak Best Of (BO${live.periods.length})` : `Babak / ${rule.periodWord}`}</strong>
+          <div class="lc-inline-btns">
+            <button type="button" class="btn-tiny-light" data-live-add-period="reg">+ Tambah ${escapeHtml(rule.periodWord)}</button>
+            ${rule.allowOvertime ? `<button type="button" class="btn-tiny-light is-amber" data-live-add-period="ot">+ ${escapeHtml(rule.otLabel || 'Overtime')}</button>` : ''}
+            ${rule.hasPenalties ? `<button type="button" class="btn-tiny-light ${live.penaltiesActive ? 'is-coral' : ''}" data-live-toggle-pen>${live.penaltiesActive ? 'Tutup Adu Penalti' : '+ Adu Penalti'}</button>` : ''}
+            <button type="button" class="btn-tiny danger" data-live-del-period ${live.periods.length <= rule.minPeriods ? 'disabled' : ''}>&minus; Kurang</button>
+          </div>
+        </div>
+        <div class="lc-period-row">${periodPillsHtml}</div>
+        ${
+          Array.isArray(rule.subStages)
+            ? `<div class="lc-substage-row">${rule.subStages.map((st) => `
+                <button type="button" class="lc-sub-pill ${live.subStage === st ? 'active' : ''}" data-live-substage="${escapeHtml(st)}">${escapeHtml(st)}</button>
+              `).join('')}</div>`
+            : rule.mode === 'dual-team-game'
+            ? `<div class="lc-substage-row">${['Set 1', 'Set 2', 'Rubber Set'].map((st) => `
+                <button type="button" class="lc-sub-pill ${live.subStage === st ? 'active' : ''}" data-live-substage="${escapeHtml(st)}">${escapeHtml(st)}</button>
+              `).join('')}</div>`
+            : ''
+        }
+      </div>
+    `;
+
+    // Timer Countdown Panel (Basket Putra/Putri, Futsal, PES)
+    const timerPanelHtml = rule.hasTimer
+      ? `
+        <div class="lc-timer-box ${remSec === 0 && live.timer.durationSec > 0 ? 'is-zero' : live.timer.running ? 'is-running' : ''}">
+          <div class="lc-timer-left">
+            <span class="lc-timer-label">${ART.icon('clock', 14)} TIMER HITUNG MUNDUR (${escapeHtml(cur.label)})</span>
+            <div class="lc-timer-clock" data-live-timer-id="${escapeHtml(sch.id)}">${DATA.formatTimerClock(remSec)}</div>
+            ${remSec === 0 && live.timer.durationSec > 0 ? `<small class="lc-timer-ended-msg">${ART.icon('bell', 12)} Waktu babak habis!</small>` : ''}
+          </div>
+          <div class="lc-timer-controls">
+            <div class="lc-timer-main-btns">
+              <button type="button" class="btn-coral btn-sm" data-live-timer-toggle>
+                ${live.timer.running ? `${ART.icon('pause', 13)} Jeda` : `${ART.icon('play', 13)} Mulai`}
+              </button>
+              <button type="button" class="btn-emerald-sm" data-live-timer-reset>${ART.icon('refresh', 13)} Reset</button>
+              <button type="button" class="btn-tiny-light" data-live-test-whistle title="Uji Suara Peluit">${ART.icon('bell', 13)} Peluit</button>
+            </div>
+            <div class="lc-timer-set-row">
+              <input type="number" id="lc-set-min" min="0" max="90" value="${curMin}" aria-label="Menit" />
+              <span>mnt</span>
+              <input type="number" id="lc-set-sec" min="0" max="59" value="${curSec}" aria-label="Detik" />
+              <span>dtk</span>
+              <button type="button" class="btn-emerald-sm" data-live-timer-apply>Atur Waktu</button>
+            </div>
+          </div>
+        </div>
+      `
+      : '';
+
+    // Main Scoreboard Controls per Sport Mode
+    let scoreboardHtml = '';
+    const logoA = renderTeamBadgeInline(sch.teamA, sch.sportId, 'md');
+    const logoB = renderTeamBadgeInline(sch.teamB, sch.sportId, 'md');
+
+    if (rule.mode === 'points-quarters' || rule.mode === 'futsal' || rule.mode === 'legs') {
+      const btnsA = rule.pointButtons.map((pt) => `<button type="button" class="lc-pt-btn plus" data-live-pt-side="A" data-live-pt-val="${pt}">+${pt}</button>`).join('');
+      const btnsB = rule.pointButtons.map((pt) => `<button type="button" class="lc-pt-btn plus" data-live-pt-side="B" data-live-pt-val="${pt}">+${pt}</button>`).join('');
+      const breakdownHtml = live.periods.length > 1 || rule.mode === 'points-quarters'
+        ? `<div class="lc-breakdown-strip">${live.periods.map((p, i) => `
+            <span class="lc-bd-chip ${i === live.currentPeriodIdx ? 'active' : ''}">${escapeHtml(p.label)}: <b>${p.a}–${p.b}</b></span>
+          `).join('')}</div>`
+        : '';
+
+      scoreboardHtml = `
+        <div class="lc-scoreboard">
+          <div class="lc-team-col">
+            <div class="lc-team-id">${logoA}<strong>${escapeHtml(sch.teamA)}</strong></div>
+            <div class="lc-big-score">${escapeHtml(sch.scoreA || 0)}</div>
+            <div class="lc-btn-grid">
+              ${btnsA}
+              <button type="button" class="lc-pt-btn minus" data-live-pt-side="A" data-live-pt-val="-1">&minus;1</button>
+            </div>
+          </div>
+          <div class="lc-vs-col">
+            <span class="lc-period-tag">${escapeHtml(getActivePeriodSummary(sch))}</span>
+            <span class="lc-vs-text">VS</span>
+          </div>
+          <div class="lc-team-col">
+            <div class="lc-team-id">${logoB}<strong>${escapeHtml(sch.teamB)}</strong></div>
+            <div class="lc-big-score">${escapeHtml(sch.scoreB || 0)}</div>
+            <div class="lc-btn-grid">
+              ${btnsB}
+              <button type="button" class="lc-pt-btn minus" data-live-pt-side="B" data-live-pt-val="-1">&minus;1</button>
+            </div>
+          </div>
+        </div>
+        ${breakdownHtml}
+      `;
+    } else if (rule.mode === 'sets') {
+      // VOLI: Skor Set (Tim) + Poin Set Berjalan (+1 / -1)
+      const breakdownHtml = `<div class="lc-breakdown-strip">${live.periods.map((p, i) => `
+        <span class="lc-bd-chip ${i === live.currentPeriodIdx ? 'active' : ''}">${escapeHtml(p.label)}: <b>${p.a}–${p.b}</b></span>
+      `).join('')}</div>`;
+      scoreboardHtml = `
+        <div class="lc-dual-board">
+          <div class="lc-sub-board is-team-score">
+            <span class="lc-sub-kicker">SKOR SET (POIN TIM)</span>
+            <div class="lc-scoreboard compact">
+              <div class="lc-team-col">
+                <div class="lc-team-id">${logoA}<strong>${escapeHtml(sch.teamA)}</strong></div>
+                <div class="lc-big-score">${escapeHtml(sch.scoreA || 0)}</div>
+                <div class="lc-btn-grid">
+                  <button type="button" class="lc-pt-btn plus" data-live-team-side="A" data-live-team-val="1">+1 Set</button>
+                  <button type="button" class="lc-pt-btn minus" data-live-team-side="A" data-live-team-val="-1">&minus;1</button>
+                </div>
+              </div>
+              <div class="lc-vs-col"><span class="lc-vs-text">SET</span></div>
+              <div class="lc-team-col">
+                <div class="lc-team-id">${logoB}<strong>${escapeHtml(sch.teamB)}</strong></div>
+                <div class="lc-big-score">${escapeHtml(sch.scoreB || 0)}</div>
+                <div class="lc-btn-grid">
+                  <button type="button" class="lc-pt-btn plus" data-live-team-side="B" data-live-team-val="1">+1 Set</button>
+                  <button type="button" class="lc-pt-btn minus" data-live-team-side="B" data-live-team-val="-1">&minus;1</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lc-sub-board is-game-score">
+            <div class="lc-sub-head">
+              <span class="lc-sub-kicker">POIN ${escapeHtml(cur.label).toUpperCase()} BERJALAN</span>
+              <button type="button" class="btn-coral btn-sm" data-live-finish-set>Selesaikan ${escapeHtml(cur.label)} (+1 Set Pemenang)</button>
+            </div>
+            <div class="lc-scoreboard compact">
+              <div class="lc-team-col">
+                <small class="lc-mini-team">${escapeHtml(sch.teamA)}</small>
+                <div class="lc-big-score is-gold">${cur.a}</div>
+                <div class="lc-btn-grid">
+                  <button type="button" class="lc-pt-btn plus" data-live-setpt-side="A" data-live-setpt-val="1">+1</button>
+                  <button type="button" class="lc-pt-btn minus" data-live-setpt-side="A" data-live-setpt-val="-1">&minus;1</button>
+                </div>
+              </div>
+              <div class="lc-vs-col"><span class="lc-period-tag">${escapeHtml(cur.label)}</span></div>
+              <div class="lc-team-col">
+                <small class="lc-mini-team">${escapeHtml(sch.teamB)}</small>
+                <div class="lc-big-score is-gold">${cur.b}</div>
+                <div class="lc-btn-grid">
+                  <button type="button" class="lc-pt-btn plus" data-live-setpt-side="B" data-live-setpt-val="1">+1</button>
+                  <button type="button" class="lc-pt-btn minus" data-live-setpt-side="B" data-live-setpt-val="-1">&minus;1</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        ${breakdownHtml}
+      `;
+    } else if (rule.mode === 'dual-team-game') {
+      // BADMINTON: 2 Sistem Poin (Poin Tim + Poin Sedang Main)
+      scoreboardHtml = `
+        <div class="lc-dual-board">
+          <div class="lc-sub-board is-team-score">
+            <span class="lc-sub-kicker">1. POIN TIM (SKOR PARTAI KESELURUHAN)</span>
+            <div class="lc-scoreboard compact">
+              <div class="lc-team-col">
+                <div class="lc-team-id">${logoA}<strong>${escapeHtml(sch.teamA)}</strong></div>
+                <div class="lc-big-score">${escapeHtml(sch.scoreA || 0)}</div>
+                <div class="lc-btn-grid">
+                  <button type="button" class="lc-pt-btn plus" data-live-team-side="A" data-live-team-val="1">+1 Tim</button>
+                  <button type="button" class="lc-pt-btn minus" data-live-team-side="A" data-live-team-val="-1">&minus;1</button>
+                </div>
+              </div>
+              <div class="lc-vs-col"><span class="lc-vs-text">TIM</span></div>
+              <div class="lc-team-col">
+                <div class="lc-team-id">${logoB}<strong>${escapeHtml(sch.teamB)}</strong></div>
+                <div class="lc-big-score">${escapeHtml(sch.scoreB || 0)}</div>
+                <div class="lc-btn-grid">
+                  <button type="button" class="lc-pt-btn plus" data-live-team-side="B" data-live-team-val="1">+1 Tim</button>
+                  <button type="button" class="lc-pt-btn minus" data-live-team-side="B" data-live-team-val="-1">&minus;1</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lc-sub-board is-game-score">
+            <div class="lc-sub-head">
+              <span class="lc-sub-kicker">2. POIN SEDANG MAIN (${escapeHtml(getActivePeriodSummary(sch)).toUpperCase()})</span>
+              <button type="button" class="btn-tiny-light" data-live-reset-game>${ART.icon('refresh', 12)} Reset Poin Game</button>
+            </div>
+            <div class="lc-scoreboard compact">
+              <div class="lc-team-col">
+                <small class="lc-mini-team">${escapeHtml(sch.teamA)}</small>
+                <div class="lc-big-score is-gold">${live.gameScoreA}</div>
+                <div class="lc-btn-grid">
+                  <button type="button" class="lc-pt-btn plus" data-live-game-side="A" data-live-game-val="1">+1</button>
+                  <button type="button" class="lc-pt-btn minus" data-live-game-side="A" data-live-game-val="-1">&minus;1</button>
+                </div>
+              </div>
+              <div class="lc-vs-col"><span class="lc-period-tag">${escapeHtml(cur.label)}</span></div>
+              <div class="lc-team-col">
+                <small class="lc-mini-team">${escapeHtml(sch.teamB)}</small>
+                <div class="lc-big-score is-gold">${live.gameScoreB}</div>
+                <div class="lc-btn-grid">
+                  <button type="button" class="lc-pt-btn plus" data-live-game-side="B" data-live-game-val="1">+1</button>
+                  <button type="button" class="lc-pt-btn minus" data-live-game-side="B" data-live-game-val="-1">&minus;1</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      // MOBILE LEGENDS (Best Of: Babak Game + Skor Tim)
+      scoreboardHtml = `
+        <div class="lc-scoreboard">
+          <div class="lc-team-col">
+            <div class="lc-team-id">${logoA}<strong>${escapeHtml(sch.teamA)}</strong></div>
+            <div class="lc-big-score">${escapeHtml(sch.scoreA || 0)}</div>
+            <div class="lc-btn-grid">
+              <button type="button" class="lc-pt-btn plus" data-live-team-side="A" data-live-team-val="1">+1</button>
+              <button type="button" class="lc-pt-btn minus" data-live-team-side="A" data-live-team-val="-1">&minus;1</button>
+            </div>
+          </div>
+          <div class="lc-vs-col">
+            <span class="lc-period-tag">${escapeHtml(getActivePeriodSummary(sch))}</span>
+            <span class="lc-vs-text">VS</span>
+          </div>
+          <div class="lc-team-col">
+            <div class="lc-team-id">${logoB}<strong>${escapeHtml(sch.teamB)}</strong></div>
+            <div class="lc-big-score">${escapeHtml(sch.scoreB || 0)}</div>
+            <div class="lc-btn-grid">
+              <button type="button" class="lc-pt-btn plus" data-live-team-side="B" data-live-team-val="1">+1</button>
+              <button type="button" class="lc-pt-btn minus" data-live-team-side="B" data-live-team-val="-1">&minus;1</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Khusus Futsal: Panel Adu Penalti (Opsional) + Pencetak Gol
+    const penaltyPanelHtml = rule.hasPenalties && live.penaltiesActive
+      ? `
+        <div class="lc-section lc-penalty-box">
+          <div class="lc-section-head"><strong>Adu Penalti</strong></div>
+          <div class="lc-scoreboard compact">
+            <div class="lc-team-col">
+              <small class="lc-mini-team">${escapeHtml(sch.teamA)}</small>
+              <div class="lc-big-score is-gold">${live.penA}</div>
+              <div class="lc-btn-grid">
+                <button type="button" class="lc-pt-btn plus" data-live-pen-side="A" data-live-pen-val="1">+1</button>
+                <button type="button" class="lc-pt-btn minus" data-live-pen-side="A" data-live-pen-val="-1">&minus;1</button>
+              </div>
+            </div>
+            <div class="lc-vs-col"><span class="lc-period-tag">PENALTI</span></div>
+            <div class="lc-team-col">
+              <small class="lc-mini-team">${escapeHtml(sch.teamB)}</small>
+              <div class="lc-big-score is-gold">${live.penB}</div>
+              <div class="lc-btn-grid">
+                <button type="button" class="lc-pt-btn plus" data-live-pen-side="B" data-live-pen-val="1">+1</button>
+                <button type="button" class="lc-pt-btn minus" data-live-pen-side="B" data-live-pen-val="-1">&minus;1</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `
+      : '';
+
+    const elapsedMin = rule.hasTimer && live.timer.durationSec > 0
+      ? Math.max(1, Math.ceil((live.timer.durationSec - remSec) / 60))
+      : '';
+    const scorersPanelHtml = rule.hasScorers
+      ? `
+        <div class="lc-section">
+          <div class="lc-section-head"><strong>Pencetak Gol (Tampil Live &amp; Hasil Akhir)</strong></div>
+          <form id="lc-add-scorer-form" class="lc-scorer-form">
+            <select id="lc-scorer-team" aria-label="Pilih Tim">
+              <option value="A">${escapeHtml(sch.teamA)}</option>
+              <option value="B">${escapeHtml(sch.teamB)}</option>
+            </select>
+            <input type="text" id="lc-scorer-name" placeholder="Nama pencetak gol..." required />
+            <input type="text" id="lc-scorer-min" placeholder="Menit" value="${elapsedMin ? elapsedMin + "'" : ''}" style="max-width:74px" />
+            <button type="submit" class="btn-emerald-sm">+ Gol</button>
+          </form>
+          <label class="lc-auto-inc-check">
+            <input type="checkbox" id="lc-scorer-auto-inc" checked />
+            Otomatis tambah +1 skor tim saat catat gol
+          </label>
+          <div class="lc-scorers-list">
+            ${
+              (live.scorers || []).length === 0
+                ? `<small style="color:var(--ink-500)">Belum ada pencetak gol tercatat.</small>`
+                : live.scorers.map((sc, idx) => `
+                    <span class="lc-scorer-chip side-${sc.team}">
+                      <b>${escapeHtml(sc.team === 'A' ? sch.teamA : sch.teamB)}</b>: ${escapeHtml(sc.player)}${sc.minute ? ' (' + escapeHtml(sc.minute) + ')' : ''}
+                      <button type="button" class="venue-chip-x" data-live-del-scorer="${idx}" title="Hapus">&times;</button>
+                    </span>
+                  `).join('')
+            }
+          </div>
+        </div>
+      `
+      : '';
+
+    const mvpPanelHtml = rule.hasMvp
+      ? `
+        <div class="lc-section">
+          <div class="form-group">
+            <label for="lc-mvp-input">MVP Pertandingan (Tampil Setelah Selesai)</label>
+            <input type="text" id="lc-mvp-input" value="${escapeHtml(sch.mvp || '')}" placeholder="Nama pemain terbaik (MVP)..." />
+          </div>
+        </div>
+      `
+      : '';
+
+    const winnerPickerHtml = !autoWin || isDone
+      ? `
+        <div class="lc-section">
+          <label class="lc-winner-lbl">Penentuan Pemenang ${!autoWin ? '(Skor Seri — Pilih Pemenang / Tambah Overtime)' : ''}</label>
+          <div class="winner-radio-group">
+            <label class="winner-choice"><input type="radio" name="lc-winner" value="A" ${selectedWinner === 'A' ? 'checked' : ''} /><span>${escapeHtml(sch.teamA)}</span></label>
+            <label class="winner-choice"><input type="radio" name="lc-winner" value="B" ${selectedWinner === 'B' ? 'checked' : ''} /><span>${escapeHtml(sch.teamB)}</span></label>
+          </div>
+        </div>
+      `
+      : `<div class="lc-auto-win-note">Pemenang sementara: <strong>${escapeHtml(autoWin === 'A' ? sch.teamA : sch.teamB)}</strong></div>`;
+
+    body.innerHTML = `
+      ${periodControlsHtml}
+      ${timerPanelHtml}
+      ${scoreboardHtml}
+      ${penaltyPanelHtml}
+      ${scorersPanelHtml}
+      ${mvpPanelHtml}
+      ${winnerPickerHtml}
+      <div class="lc-footer-actions">
+        ${
+          isDone
+            ? `
+              <button type="button" class="btn-emerald-sm" data-live-reopen>Kembalikan ke Live</button>
+              <button type="button" class="btn-coral" data-live-finish>Simpan Koreksi Hasil</button>
+            `
+            : `
+              <button type="button" class="btn-tiny danger" data-live-cancel-to-upcoming>Reset ke Akan Datang</button>
+              <button type="button" class="btn-coral" data-live-finish>${ART.icon('check', 14)} Akhiri Pertandingan (Selesai)</button>
+            `
+        }
+      </div>
+    `;
+  }
+
+  function startPanitiaTimerLoop() {
+    if (panitiaTimerInterval) return;
+    panitiaTimerInterval = setInterval(() => {
+      let anyChanged = false;
+      pState.schedules.forEach((sch) => {
+        if (sch.status !== 'Berlangsung' || !sch.live || !sch.live.timer) return;
+        const timer = sch.live.timer;
+        const rem = DATA.computeTimerRemaining(timer);
+
+        // Update tampilan jam tanpa merender ulang seluruh DOM
+        document.querySelectorAll(`[data-live-timer-id="${sch.id}"]`).forEach((el) => {
+          el.textContent = DATA.formatTimerClock(rem);
+        });
+
+        if (timer.running && rem <= 0) {
+          const buzzKey = `${sch.id}_${sch.live.currentPeriodIdx}_${timer.startedAt}`;
+          timer.running = false;
+          timer.remainingSec = 0;
+          timer.startedAt = 0;
+          timer.endedSignalAt = Date.now();
+          anyChanged = true;
+
+          if (!firedPanitiaBuzzers.has(buzzKey)) {
+            firedPanitiaBuzzers.add(buzzKey);
+            SOUND.playWhistleAlarm();
+          }
+
+          const isLastPeriod = sch.live.currentPeriodIdx >= sch.live.periods.length - 1;
+          const autoWin = detectAutoWinner(sch);
+          if (isLastPeriod && autoWin) {
+            finishScheduleMatch(sch, autoWin, { fromTimer: true });
+          } else {
+            syncToPublic(true, true);
+            renderDaysAndSchedules();
+            if (pState.activeLiveSchId === sch.id) renderLiveConsole();
+            showToast(isLastPeriod
+              ? `Waktu habis & skor seri (${sch.teamA} vs ${sch.teamB})! Tambahkan Overtime/Penalti.`
+              : `Waktu ${(sch.live.periods[sch.live.currentPeriodIdx] || {}).label || 'babak'} habis!`);
+          }
+        }
+      });
+      if (anyChanged) renderPublishStats();
+    }, 250);
+  }
+
+  // ==================== TAB 4: JADWAL & SKOR (REAL-TIME) ====================
   function renderDaysAndSchedules() {
     const sortedDays = [...pState.days].sort((a, b) => String(a.dateIso || '').localeCompare(String(b.dateIso || '')));
     pState.days = sortedDays;
@@ -990,12 +1568,13 @@
 
     schListEl.innerHTML = list.map((s) => {
       const comp = getComp(s.sportId);
+      const rule = DATA.getSportLiveRule(s.sportId);
       const isLinked = Boolean(s.linkedMatchId && pState.brackets[s.sportId]);
       let displayA = s.teamA;
       let displayB = s.teamB;
       let displayScoreA = s.scoreA ?? '';
       let displayScoreB = s.scoreB ?? '';
-      let canOpenBracketScore = false;
+      let teamsReady = true;
 
       if (isLinked) {
         const view = BRACKET.computeBracketView(pState.brackets[s.sportId]);
@@ -1003,13 +1582,37 @@
         if (m) {
           displayA = m.teamA || m.placeholderA || s.teamA;
           displayB = m.teamB || m.placeholderB || s.teamB;
-          canOpenBracketScore = Boolean(m.teamA && m.teamB);
-          if (m.winner) {
+          teamsReady = Boolean(m.teamA && m.teamB);
+          if (m.winner && s.status !== 'Berlangsung') {
             displayScoreA = m.scoreA !== '' ? m.scoreA : '0';
             displayScoreB = m.scoreB !== '' ? m.scoreB : '0';
           }
         }
       }
+
+      const isLive = s.status === 'Berlangsung';
+      const isDone = s.status === 'Selesai';
+      const statusCls = isLive ? 'live' : isDone ? 'finished' : 'upcoming';
+      const liveInfo = s.live ? DATA.ensureLiveState(s) : null;
+      const liveTimerHtml = isLive && rule.hasTimer && liveInfo
+        ? `<span class="admin-live-clock" data-live-timer-id="${escapeHtml(s.id)}">${DATA.formatTimerClock(DATA.computeTimerRemaining(liveInfo.timer))}</span>`
+        : '';
+      const liveMetaLine = isLive && liveInfo
+        ? `<div class="admin-live-strip">
+             <span class="round-chip">${escapeHtml(getActivePeriodSummary(s))}</span>
+             ${liveTimerHtml}
+             ${rule.mode === 'dual-team-game' ? `<span class="round-chip">Game: ${liveInfo.gameScoreA}–${liveInfo.gameScoreB}</span>` : ''}
+             ${rule.mode === 'sets' && liveInfo.periods[liveInfo.currentPeriodIdx] ? `<span class="round-chip">Poin Set: ${liveInfo.periods[liveInfo.currentPeriodIdx].a}–${liveInfo.periods[liveInfo.currentPeriodIdx].b}</span>` : ''}
+           </div>`
+        : '';
+
+      const liveBtn = !teamsReady
+        ? `<span class="sch-wait-chip">Menunggu Tim Bagan</span>`
+        : isLive
+        ? `<button type="button" class="btn-live-open is-pulsing" data-open-live="${escapeHtml(s.id)}"><span class="live-pulse-dot small"></span> Panel Live Skor</button>`
+        : isDone
+        ? `<button type="button" class="btn-emerald-sm" data-open-live="${escapeHtml(s.id)}" style="justify-content:center">Lihat / Koreksi Skor</button>`
+        : `<button type="button" class="btn-coral btn-sm" data-open-live="${escapeHtml(s.id)}" style="justify-content:center">${ART.icon('radio', 14)} Live Skor</button>`;
 
       const actionBtnRow = `
         <div class="sch-btn-pair">
@@ -1018,53 +1621,31 @@
         </div>
       `;
 
-      const rightControls = isLinked
-        ? `
-          <select class="p-sch-status-select" data-sch-status="${s.id}">
-            <option value="Akan Datang" ${s.status === 'Akan Datang' ? 'selected' : ''}>Akan Datang</option>
-            <option value="Berlangsung" ${s.status === 'Berlangsung' ? 'selected' : ''}>Berlangsung</option>
-            <option value="Selesai" ${s.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
-          </select>
-          ${
-            canOpenBracketScore
-              ? `<button type="button" class="btn-coral btn-sm" data-open-score="${s.linkedMatchId}" data-sport="${s.sportId}">Input Skor</button>`
-              : `<span class="sch-wait-chip">Menunggu Tim</span>`
-          }
-          ${actionBtnRow}
-        `
-        : `
-          <select class="p-sch-status-select" data-sch-status="${s.id}">
-            <option value="Akan Datang" ${s.status === 'Akan Datang' ? 'selected' : ''}>Akan Datang</option>
-            <option value="Berlangsung" ${s.status === 'Berlangsung' ? 'selected' : ''}>Berlangsung</option>
-            <option value="Selesai" ${s.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
-          </select>
-          <div class="admin-sch-score-pair">
-            <input type="text" data-sch-score-a="${s.id}" value="${escapeHtml(displayScoreA)}" placeholder="Skor A" />
-            <span>-</span>
-            <input type="text" data-sch-score-b="${s.id}" value="${escapeHtml(displayScoreB)}" placeholder="Skor B" />
-          </div>
-          ${actionBtnRow}
-        `;
-
       return `
-        <article class="schedule-card admin-sch-card">
+        <article class="schedule-card admin-sch-card ${isLive ? 'is-live-card-admin' : ''}">
           <div class="sch-time-col">
             <strong>${escapeHtml(s.time)}</strong>
             <small>${escapeHtml(s.dayLabel || s.dateIso)}</small>
+            <span class="status-pill ${statusCls}" style="margin-top:6px">${isLive ? '<span class="live-pulse-dot small"></span> ' : ''}${escapeHtml(s.status || 'Akan Datang')}</span>
           </div>
           <div class="sch-match-col">
             <div class="sch-badges">
               <span class="sport-chip">${escapeHtml(comp.name)}</span>
               <span class="round-chip">${escapeHtml(s.round)}</span>
+              ${isLinked ? `<span class="round-chip media-chip">${ART.icon('bracket', 11)} Terhubung Bagan</span>` : ''}
             </div>
             <div class="sch-versus">
-              <span>${escapeHtml(displayA)}</span>
+              <span class="team-with-logo">${renderTeamBadgeInline(displayA, s.sportId, 'xs')} ${escapeHtml(displayA)}</span>
               ${displayScoreA !== '' && displayScoreB !== '' ? `<span class="sch-score-inline">${escapeHtml(displayScoreA)} – ${escapeHtml(displayScoreB)}</span>` : '<span class="sch-vs-pill">VS</span>'}
-              <span>${escapeHtml(displayB)}</span>
+              <span class="team-with-logo">${renderTeamBadgeInline(displayB, s.sportId, 'xs')} ${escapeHtml(displayB)}</span>
             </div>
+            ${liveMetaLine}
             <div class="sch-venue" style="margin-top:4px">${ART.icon('pin', 13)} ${escapeHtml(s.venue)} &bull; <a href="${escapeHtml(getVenueMapsUrl(s.venue, s.mapsUrl))}" target="_blank" rel="noopener" class="inline-map-link">Google Maps</a></div>
           </div>
-          <div class="admin-sch-actions">${rightControls}</div>
+          <div class="admin-sch-actions">
+            ${liveBtn}
+            ${actionBtnRow}
+          </div>
         </article>
       `;
     }).join('');
@@ -1159,7 +1740,6 @@
     document.getElementById('sch-date-iso').value = s.dateIso || todayDateIso();
     document.getElementById('sch-time').value = s.time || '09:00 WIB';
     document.getElementById('sch-round').value = s.round || '';
-    document.getElementById('sch-status').value = s.status || 'Akan Datang';
     document.getElementById('sch-team-a').value = s.teamA || '';
     document.getElementById('sch-team-b').value = s.teamB || '';
     populateScheduleVenueDropdown(s.sportId, s.venue || '');
@@ -1209,7 +1789,7 @@
       <div class="admin-faculty-card" data-prodi-id="${escapeHtml(p.id)}">
         <div class="af-head">
           <div class="af-title-row">
-            <span class="fac-mini-shield" style="background:${p.color}">${escapeHtml(p.code)}</span>
+            ${ART.prodiLogoBadge(p, 'md')}
             <div>
               <span class="af-rank-tag">${hasMedals ? `Peringkat #${idx + 1}` : 'Urut Abjad'} &bull; ${p.points} Poin (${p.total} Medali)</span>
               <input type="text" class="af-name-input" data-prodi-field="name" data-prodi-id="${p.id}" value="${escapeHtml(p.name)}" />
@@ -1230,7 +1810,11 @@
 
         <div class="af-meta-inputs">
           <label>Kode: <input type="text" data-prodi-field="code" data-prodi-id="${p.id}" value="${escapeHtml(p.code)}" maxlength="8" /></label>
-          <label>Warna: <input type="color" data-prodi-field="color" data-prodi-id="${p.id}" value="${p.color || '#1D7A4C'}" /></label>
+          <label>Aksen: <input type="color" data-prodi-field="color" data-prodi-id="${p.id}" value="${p.color || '#1D7A4C'}" /></label>
+          <label class="btn-tiny-light" style="cursor:pointer">
+            Ganti Logo
+            <input type="file" data-prodi-logo-file="${p.id}" accept="image/*" hidden />
+          </label>
         </div>
 
         <div class="af-highlights-field">
@@ -1404,6 +1988,9 @@ window.OLIMPIADE_DATA = (function () {
   const ADMIN_CONFIG = ${JSON.stringify(adminCfg, null, 2)};
   const MEDAL_POINTS = ${JSON.stringify(DATA.MEDAL_POINTS, null, 2)};
   const SHARED_STORAGE_KEY = ${JSON.stringify(DATA.SHARED_STORAGE_KEY)};
+  const DEFAULT_PRODI_LOGOS = ${JSON.stringify(DATA.DEFAULT_PRODI_LOGOS, null, 2)};
+  const DEFAULT_PRODI_ACCENTS = ${JSON.stringify(DATA.DEFAULT_PRODI_ACCENTS, null, 2)};
+  const SPORT_LIVE_RULES = ${JSON.stringify(DATA.SPORT_LIVE_RULES, null, 2)};
   const INITIAL_SETTINGS = ${JSON.stringify(pState.settings, null, 2)};
   const INITIAL_SPONSORS = ${JSON.stringify(pState.sponsors, null, 2)};
   const EVENT_STATIC = ${JSON.stringify(DATA.EVENT_STATIC, null, 2)};
@@ -1415,6 +2002,13 @@ window.OLIMPIADE_DATA = (function () {
   const INITIAL_NEWS = ${JSON.stringify(pState.news, null, 2)};
   const SAVED_BRACKETS = ${JSON.stringify(pState.brackets, null, 2)};
 
+  ${DATA.getSportLiveRule.toString()}
+  ${DATA.createDefaultLiveState.toString()}
+  ${DATA.ensureLiveState.toString()}
+  ${DATA.computeTimerRemaining.toString()}
+  ${DATA.formatTimerClock.toString()}
+  ${DATA.getProdiLogo.toString()}
+  ${DATA.normalizeProdiList.toString()}
   ${DATA.createEmptyBracket.toString()}
 
   function createInitialBrackets(comps, prodis) {
@@ -1426,15 +2020,18 @@ window.OLIMPIADE_DATA = (function () {
   }
 
   ${DATA.resolveTeamProdiId.toString()}
-
+  ${DATA.findProdiByTeamName.toString()}
   ${DATA.computeProdiStandings.toString()}
 
   return {
     ADMIN_CONFIG, MEDAL_POINTS, SHARED_STORAGE_KEY,
+    DEFAULT_PRODI_LOGOS, DEFAULT_PRODI_ACCENTS, SPORT_LIVE_RULES,
     INITIAL_SETTINGS, INITIAL_SPONSORS, EVENT_STATIC, INITIAL_PRODIS,
     INITIAL_COMPETITIONS, INITIAL_GENERAL_RULES,
     INITIAL_DAYS, INITIAL_SCHEDULES, INITIAL_NEWS,
-    createEmptyBracket, createInitialBrackets, resolveTeamProdiId, computeProdiStandings,
+    getSportLiveRule, createDefaultLiveState, ensureLiveState,
+    computeTimerRemaining, formatTimerClock, getProdiLogo, normalizeProdiList,
+    createEmptyBracket, createInitialBrackets, resolveTeamProdiId, findProdiByTeamName, computeProdiStandings,
   };
 })();
 `;
@@ -1483,8 +2080,11 @@ window.OLIMPIADE_DATA = (function () {
     );
 
     renderAllPanels();
+    startPanitiaTimerLoop();
     if (panelBound) return;
     panelBound = true;
+
+    document.addEventListener('pointerdown', () => { if (SOUND.unlock) SOUND.unlock(); }, { once: true });
 
     document.getElementById('p-nav-toggle').addEventListener('click', () => {
       document.getElementById('p-nav-links').classList.toggle('open');
@@ -1709,7 +2309,7 @@ window.OLIMPIADE_DATA = (function () {
       if (!confirm('Kosongkan seluruh slot bagan dan hapus jadwal terhubung cabang ini?')) return;
       const b = pState.brackets[pState.activeTmSport];
       b.slots = ['', '', '', '', '', ''];
-      Object.keys(b.matches).forEach((k) => { b.matches[k] = { scoreA: '', scoreB: '', winner: null, mvp: '' }; });
+      Object.keys(b.matches).forEach((k) => { b.matches[k] = { scoreA: '', scoreB: '', winner: null, mvp: '', scorers: [], penaltyText: '', setsText: '' }; });
       pState.tmTargetSlot = 0;
       const removed = removeLinkedSchedulesForSport(pState.activeTmSport);
       syncToPublic(true);
@@ -1724,65 +2324,7 @@ window.OLIMPIADE_DATA = (function () {
       handleSpinOnce(true);
     });
 
-    // TAB 3: SCORE MODAL
-    const autoSuggestWinner = () => {
-      const a = Number(document.getElementById('score-input-a').value);
-      const b = Number(document.getElementById('score-input-b').value);
-      if (document.getElementById('score-input-a').value === '' || document.getElementById('score-input-b').value === '') return;
-      if (!Number.isNaN(a) && !Number.isNaN(b) && a !== b) {
-        const pick = a > b ? 'A' : 'B';
-        const radio = document.querySelector(`input[name="match-winner"][value="${pick}"]`);
-        if (radio) radio.checked = true;
-      }
-    };
-    document.getElementById('score-input-a').addEventListener('input', autoSuggestWinner);
-    document.getElementById('score-input-b').addEventListener('input', autoSuggestWinner);
-
-    document.getElementById('score-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (!pState.scoreModalCtx) return;
-      const { sportId, matchId } = pState.scoreModalCtx;
-      const scoreA = document.getElementById('score-input-a').value.trim();
-      const scoreB = document.getElementById('score-input-b').value.trim();
-      const winnerRadio = document.querySelector('input[name="match-winner"]:checked');
-      if (!winnerRadio) { showToast('Pilih tim pemenang.'); return; }
-
-      const b = pState.brackets[sportId];
-      b.matches[matchId] = {
-        scoreA,
-        scoreB,
-        winner: winnerRadio.value,
-        mvp: document.getElementById('score-mvp').value.trim(),
-      };
-      BRACKET.sanitizeDownstream(b);
-      syncLinkedSchedulesForSport(sportId);
-      syncToPublic(true);
-      closeModal('modal-score');
-
-      if (matchId === 'final' || matchId === 'thirdPlace') {
-        SOUND.playFanfare(matchId === 'final');
-        WHEEL.launchConfetti(matchId === 'final');
-      } else {
-        SOUND.playPop();
-      }
-      showToast('Skor tersimpan.');
-      renderAllPanels();
-    });
-
-    document.getElementById('btn-clear-match-score').addEventListener('click', () => {
-      if (!pState.scoreModalCtx) return;
-      const { sportId, matchId } = pState.scoreModalCtx;
-      const b = pState.brackets[sportId];
-      b.matches[matchId] = { scoreA: '', scoreB: '', winner: null, mvp: '' };
-      BRACKET.sanitizeDownstream(b);
-      syncLinkedSchedulesForSport(sportId);
-      syncToPublic(true);
-      closeModal('modal-score');
-      renderAllPanels();
-      showToast('Skor dihapus.');
-    });
-
-    // TAB 4: HARI & JADWAL (TAMBAH + EDIT)
+    // TAB 4: JADWAL & SKOR (TAMBAH + EDIT + LIVE SKOR REAL-TIME)
     document.getElementById('day-date-input').addEventListener('change', (e) => {
       if (e.target.value) {
         document.getElementById('day-label-input').value = formatDayAutoLabel(e.target.value, pState.days.length + 1);
@@ -1816,7 +2358,6 @@ window.OLIMPIADE_DATA = (function () {
       }
       document.getElementById('sch-linked-match').value = 'p1';
       document.getElementById('sch-time').value = '09:00 WIB';
-      document.getElementById('sch-status').value = 'Akan Datang';
       autofillScheduleModalFromBracket(false);
       openModal('modal-add-schedule');
     });
@@ -1887,18 +2428,31 @@ window.OLIMPIADE_DATA = (function () {
         teamB: document.getElementById('sch-team-b').value.trim(),
         venue: venueVal || 'Arena FMIPA',
         mapsUrl: mapsVal,
-        status: document.getElementById('sch-status').value,
       };
 
       if (editId) {
         const idx = pState.schedules.findIndex((s) => s.id === editId);
         if (idx !== -1) {
-          pState.schedules[idx] = { ...pState.schedules[idx], ...payloadObj };
+          const prev = pState.schedules[idx];
+          const sportChanged = prev.sportId !== sportId;
+          pState.schedules[idx] = {
+            ...prev,
+            ...payloadObj,
+            live: sportChanged ? DATA.createDefaultLiveState(sportId) : (prev.live || DATA.createDefaultLiveState(sportId)),
+          };
         }
         showToast('Jadwal diperbarui.');
       } else {
-        pState.schedules.push({ ...payloadObj, scoreA: '', scoreB: '' });
-        showToast('Jadwal ditambahkan.');
+        pState.schedules.push({
+          ...payloadObj,
+          status: 'Akan Datang',
+          scoreA: '',
+          scoreB: '',
+          winner: null,
+          mvp: '',
+          live: DATA.createDefaultLiveState(sportId),
+        });
+        showToast('Jadwal ditambahkan (Status: Akan Datang).');
       }
 
       if (linkedMatchId) syncLinkedSchedulesForSport(sportId);
@@ -2233,10 +2787,328 @@ window.OLIMPIADE_DATA = (function () {
         return;
       }
 
-      const scoreBtn = e.target.closest('[data-open-score]');
-      if (scoreBtn) {
-        openScoreModal(scoreBtn.getAttribute('data-sport'), scoreBtn.getAttribute('data-open-score'));
+      const openLiveBtn = e.target.closest('[data-open-live]');
+      if (openLiveBtn) {
+        SOUND.playClick();
+        openLiveScoreConsole(openLiveBtn.getAttribute('data-open-live'));
         return;
+      }
+
+      // ===== KONTROL LIVE SCORE CONSOLE (DELEGATED CLICK) =====
+      if (pState.activeLiveSchId) {
+        const sch = getActiveScheduleById(pState.activeLiveSchId);
+        if (sch) {
+          sch.live = DATA.ensureLiveState(sch);
+          const live = sch.live;
+          const rule = DATA.getSportLiveRule(sch.sportId);
+
+          const selPeriod = e.target.closest('[data-live-select-period]');
+          if (selPeriod) {
+            const idx = Number(selPeriod.getAttribute('data-live-select-period'));
+            if (idx >= 0 && idx < live.periods.length) {
+              if (live.timer.running) {
+                live.timer.remainingSec = DATA.computeTimerRemaining(live.timer);
+                live.timer.running = false;
+                live.timer.startedAt = 0;
+              }
+              live.currentPeriodIdx = idx;
+              if (rule.hasTimer && live.timer.remainingSec === 0) {
+                live.timer.remainingSec = live.timer.durationSec || rule.defaultDurationSec || 600;
+              }
+              syncToPublic(true, true);
+              renderLiveConsole();
+              renderDaysAndSchedules();
+            }
+            return;
+          }
+
+          const addPeriod = e.target.closest('[data-live-add-period]');
+          if (addPeriod) {
+            const kind = addPeriod.getAttribute('data-live-add-period');
+            if (kind === 'ot') {
+              const otCount = live.periods.filter((p) => p.isOt).length + 1;
+              live.periods.push({ label: `${rule.otShort || 'OT'}${otCount}`, isOt: true, a: 0, b: 0 });
+              live.currentPeriodIdx = live.periods.length - 1;
+              if (rule.hasTimer) {
+                live.timer.running = false;
+                live.timer.startedAt = 0;
+                live.timer.durationSec = 300;
+                live.timer.remainingSec = 300;
+              }
+            } else {
+              const regCount = live.periods.filter((p) => !p.isOt).length + 1;
+              const newItem = { label: `${rule.periodShort}${regCount}`, isOt: false, a: 0, b: 0 };
+              const firstOtIdx = live.periods.findIndex((p) => p.isOt);
+              if (firstOtIdx === -1) live.periods.push(newItem);
+              else live.periods.splice(firstOtIdx, 0, newItem);
+            }
+            syncToPublic(true, true);
+            renderLiveConsole();
+            renderDaysAndSchedules();
+            SOUND.playClick();
+            return;
+          }
+
+          if (e.target.closest('[data-live-del-period]')) {
+            if (live.periods.length > rule.minPeriods) {
+              live.periods.pop();
+              if (live.currentPeriodIdx >= live.periods.length) live.currentPeriodIdx = live.periods.length - 1;
+              if (rule.mode === 'points-quarters' || rule.mode === 'futsal' || rule.mode === 'legs') {
+                sch.scoreA = String(live.periods.reduce((acc, p) => acc + Number(p.a || 0), 0));
+                sch.scoreB = String(live.periods.reduce((acc, p) => acc + Number(p.b || 0), 0));
+              }
+              syncToPublic(true, true);
+              renderLiveConsole();
+              renderDaysAndSchedules();
+            }
+            return;
+          }
+
+          const subBtn = e.target.closest('[data-live-substage]');
+          if (subBtn) {
+            live.subStage = subBtn.getAttribute('data-live-substage');
+            syncToPublic(true, true);
+            renderLiveConsole();
+            renderDaysAndSchedules();
+            return;
+          }
+
+          if (e.target.closest('[data-live-toggle-pen]')) {
+            live.penaltiesActive = !live.penaltiesActive;
+            syncToPublic(true, true);
+            renderLiveConsole();
+            renderDaysAndSchedules();
+            return;
+          }
+
+          if (e.target.closest('[data-live-timer-toggle]')) {
+            if (live.timer.running) {
+              live.timer.remainingSec = DATA.computeTimerRemaining(live.timer);
+              live.timer.running = false;
+              live.timer.startedAt = 0;
+            } else {
+              if (live.timer.remainingSec <= 0) {
+                live.timer.remainingSec = live.timer.durationSec || rule.defaultDurationSec || 60;
+              }
+              live.timer.running = true;
+              live.timer.startedAt = Date.now();
+              if (SOUND.unlock) SOUND.unlock();
+            }
+            syncToPublic(true, true);
+            renderLiveConsole();
+            renderDaysAndSchedules();
+            return;
+          }
+
+          if (e.target.closest('[data-live-timer-reset]')) {
+            live.timer.running = false;
+            live.timer.startedAt = 0;
+            live.timer.remainingSec = live.timer.durationSec || rule.defaultDurationSec || 600;
+            syncToPublic(true, true);
+            renderLiveConsole();
+            renderDaysAndSchedules();
+            return;
+          }
+
+          if (e.target.closest('[data-live-timer-apply]')) {
+            const m = Math.max(0, Number((document.getElementById('lc-set-min') || {}).value || 0));
+            const s = Math.max(0, Math.min(59, Number((document.getElementById('lc-set-sec') || {}).value || 0)));
+            const total = m * 60 + s;
+            live.timer.running = false;
+            live.timer.startedAt = 0;
+            live.timer.durationSec = total;
+            live.timer.remainingSec = total;
+            syncToPublic(true, true);
+            renderLiveConsole();
+            renderDaysAndSchedules();
+            showToast(`Durasi timer diatur ke ${DATA.formatTimerClock(total)}.`);
+            return;
+          }
+
+          if (e.target.closest('[data-live-test-whistle]')) {
+            SOUND.playWhistleAlarm();
+            return;
+          }
+
+          const ptBtn = e.target.closest('[data-live-pt-side]');
+          if (ptBtn) {
+            const side = ptBtn.getAttribute('data-live-pt-side');
+            const val = Number(ptBtn.getAttribute('data-live-pt-val'));
+            const curP = live.periods[live.currentPeriodIdx] || live.periods[0];
+            const key = side === 'A' ? 'a' : 'b';
+            if (val < 0 && curP[key] <= 0) {
+              // Kurangi dari periode terakhir yang > 0 jika periode sekarang 0
+              for (let i = live.periods.length - 1; i >= 0; i--) {
+                if (live.periods[i][key] > 0) {
+                  live.periods[i][key] = Math.max(0, live.periods[i][key] + val);
+                  break;
+                }
+              }
+            } else {
+              curP[key] = Math.max(0, Number(curP[key] || 0) + val);
+            }
+            sch.scoreA = String(live.periods.reduce((acc, p) => acc + Number(p.a || 0), 0));
+            sch.scoreB = String(live.periods.reduce((acc, p) => acc + Number(p.b || 0), 0));
+            if (sch.status === 'Selesai') {
+              const autoW = detectAutoWinner(sch);
+              if (autoW) sch.winner = autoW;
+              applyScheduleResultToBracket(sch);
+            }
+            syncToPublic(true, true);
+            renderLiveConsole();
+            renderDaysAndSchedules();
+            renderAdminBracketView();
+            SOUND.playClick();
+            return;
+          }
+
+          const teamPtBtn = e.target.closest('[data-live-team-side]');
+          if (teamPtBtn) {
+            const side = teamPtBtn.getAttribute('data-live-team-side');
+            const val = Number(teamPtBtn.getAttribute('data-live-team-val'));
+            const k = side === 'A' ? 'scoreA' : 'scoreB';
+            sch[k] = String(Math.max(0, Number(sch[k] || 0) + val));
+            if (sch.status === 'Selesai') {
+              const autoW = detectAutoWinner(sch);
+              if (autoW) sch.winner = autoW;
+              applyScheduleResultToBracket(sch);
+            }
+            syncToPublic(true, true);
+            renderLiveConsole();
+            renderDaysAndSchedules();
+            renderAdminBracketView();
+            SOUND.playClick();
+            return;
+          }
+
+          const setPtBtn = e.target.closest('[data-live-setpt-side]');
+          if (setPtBtn) {
+            const side = setPtBtn.getAttribute('data-live-setpt-side');
+            const val = Number(setPtBtn.getAttribute('data-live-setpt-val'));
+            const curP = live.periods[live.currentPeriodIdx] || live.periods[0];
+            const key = side === 'A' ? 'a' : 'b';
+            curP[key] = Math.max(0, Number(curP[key] || 0) + val);
+            syncToPublic(true, true);
+            renderLiveConsole();
+            renderDaysAndSchedules();
+            SOUND.playClick();
+            return;
+          }
+
+          if (e.target.closest('[data-live-finish-set]')) {
+            const curP = live.periods[live.currentPeriodIdx] || live.periods[0];
+            if (curP.a === curP.b) {
+              showToast('Poin set masih seri.');
+              return;
+            }
+            if (curP.a > curP.b) sch.scoreA = String(Number(sch.scoreA || 0) + 1);
+            else sch.scoreB = String(Number(sch.scoreB || 0) + 1);
+
+            if (live.currentPeriodIdx < live.periods.length - 1) {
+              live.currentPeriodIdx += 1;
+            } else {
+              live.periods.push({ label: `${rule.periodShort}${live.periods.length + 1}`, isOt: false, a: 0, b: 0 });
+              live.currentPeriodIdx = live.periods.length - 1;
+            }
+            syncToPublic(true, true);
+            renderLiveConsole();
+            renderDaysAndSchedules();
+            renderAdminBracketView();
+            SOUND.playPop();
+            showToast('Skor set diperbarui.');
+            return;
+          }
+
+          const gamePtBtn = e.target.closest('[data-live-game-side]');
+          if (gamePtBtn) {
+            const side = gamePtBtn.getAttribute('data-live-game-side');
+            const val = Number(gamePtBtn.getAttribute('data-live-game-val'));
+            const gk = side === 'A' ? 'gameScoreA' : 'gameScoreB';
+            live[gk] = Math.max(0, Number(live[gk] || 0) + val);
+            const curP = live.periods[live.currentPeriodIdx] || live.periods[0];
+            if (curP) { curP.a = live.gameScoreA; curP.b = live.gameScoreB; }
+            syncToPublic(true, true);
+            renderLiveConsole();
+            renderDaysAndSchedules();
+            SOUND.playClick();
+            return;
+          }
+
+          if (e.target.closest('[data-live-reset-game]')) {
+            live.gameScoreA = 0;
+            live.gameScoreB = 0;
+            syncToPublic(true, true);
+            renderLiveConsole();
+            renderDaysAndSchedules();
+            return;
+          }
+
+          const penPtBtn = e.target.closest('[data-live-pen-side]');
+          if (penPtBtn) {
+            const side = penPtBtn.getAttribute('data-live-pen-side');
+            const val = Number(penPtBtn.getAttribute('data-live-pen-val'));
+            const pk = side === 'A' ? 'penA' : 'penB';
+            live[pk] = Math.max(0, Number(live[pk] || 0) + val);
+            syncToPublic(true, true);
+            renderLiveConsole();
+            renderDaysAndSchedules();
+            SOUND.playClick();
+            return;
+          }
+
+          const delScorerBtn = e.target.closest('[data-live-del-scorer]');
+          if (delScorerBtn) {
+            const idx = Number(delScorerBtn.getAttribute('data-live-del-scorer'));
+            if (Array.isArray(live.scorers) && idx >= 0 && idx < live.scorers.length) {
+              live.scorers.splice(idx, 1);
+              if (sch.status === 'Selesai') applyScheduleResultToBracket(sch);
+              syncToPublic(true, true);
+              renderLiveConsole();
+              renderDaysAndSchedules();
+            }
+            return;
+          }
+
+          if (e.target.closest('[data-live-finish]')) {
+            const mvpInp = document.getElementById('lc-mvp-input');
+            if (mvpInp) sch.mvp = mvpInp.value.trim();
+            const pickedRadio = document.querySelector('input[name="lc-winner"]:checked');
+            const explicitWin = pickedRadio ? pickedRadio.value : null;
+            finishScheduleMatch(sch, explicitWin, { fromTimer: false });
+            return;
+          }
+
+          if (e.target.closest('[data-live-reopen]')) {
+            sch.status = 'Berlangsung';
+            sch.winner = null;
+            applyScheduleResultToBracket(sch);
+            syncToPublic(true, true);
+            renderLiveConsole();
+            renderDaysAndSchedules();
+            renderAdminBracketView();
+            renderAdminMedals();
+            showToast('Pertandingan dibuka kembali ke status Live.');
+            return;
+          }
+
+          if (e.target.closest('[data-live-cancel-to-upcoming]')) {
+            if (!confirm('Reset skor dan kembalikan status jadwal ke Akan Datang?')) return;
+            sch.status = 'Akan Datang';
+            sch.scoreA = '';
+            sch.scoreB = '';
+            sch.winner = null;
+            sch.mvp = '';
+            sch.live = DATA.createDefaultLiveState(sch.sportId);
+            applyScheduleResultToBracket(sch);
+            syncToPublic(true, true);
+            closeModal('modal-live-score');
+            renderDaysAndSchedules();
+            renderAdminBracketView();
+            renderAdminMedals();
+            showToast('Jadwal dikembalikan ke Akan Datang.');
+            return;
+          }
+        }
       }
 
       const editSch = e.target.closest('[data-edit-sch]');
@@ -2258,11 +3130,18 @@ window.OLIMPIADE_DATA = (function () {
       const delSch = e.target.closest('[data-sch-del]');
       if (delSch) {
         const id = delSch.getAttribute('data-sch-del');
+        const target = pState.schedules.find((s) => s.id === id);
+        if (target && target.linkedMatchId && target.status === 'Selesai') {
+          target.status = 'Akan Datang';
+          target.winner = null;
+          applyScheduleResultToBracket(target);
+        }
         pState.schedules = pState.schedules.filter((s) => s.id !== id);
         syncToPublic(true);
         renderDaysAndSchedules();
         renderTMStudio();
         renderAdminBracketView();
+        renderAdminMedals();
         showToast('Jadwal dihapus.');
         return;
       }
@@ -2378,7 +3257,53 @@ window.OLIMPIADE_DATA = (function () {
       if (e.target.classList.contains('modal-backdrop')) closeModal(e.target.id);
     });
 
+    document.addEventListener('submit', (e) => {
+      if (e.target && e.target.id === 'lc-add-scorer-form' && pState.activeLiveSchId) {
+        e.preventDefault();
+        const sch = getActiveScheduleById(pState.activeLiveSchId);
+        if (!sch) return;
+        sch.live = DATA.ensureLiveState(sch);
+        const team = (document.getElementById('lc-scorer-team') || {}).value || 'A';
+        const player = ((document.getElementById('lc-scorer-name') || {}).value || '').trim();
+        const minute = ((document.getElementById('lc-scorer-min') || {}).value || '').trim();
+        const autoInc = Boolean((document.getElementById('lc-scorer-auto-inc') || {}).checked);
+        if (!player) return;
+
+        const curP = sch.live.periods[sch.live.currentPeriodIdx] || sch.live.periods[0];
+        sch.live.scorers.push({
+          id: 'sc-' + Date.now(),
+          team,
+          player,
+          minute,
+          periodLabel: curP ? curP.label : 'Babak 1',
+        });
+
+        if (autoInc) {
+          const key = team === 'A' ? 'a' : 'b';
+          if (curP) curP[key] = Number(curP[key] || 0) + 1;
+          sch.scoreA = String(sch.live.periods.reduce((acc, p) => acc + Number(p.a || 0), 0));
+          sch.scoreB = String(sch.live.periods.reduce((acc, p) => acc + Number(p.b || 0), 0));
+        }
+        if (sch.status === 'Selesai') applyScheduleResultToBracket(sch);
+        syncToPublic(true, true);
+        renderLiveConsole();
+        renderDaysAndSchedules();
+        renderAdminBracketView();
+        SOUND.playPop();
+        showToast(`Gol ${player} tercatat.`);
+      }
+    });
+
     document.addEventListener('input', (e) => {
+      if (e.target && e.target.id === 'lc-mvp-input' && pState.activeLiveSchId) {
+        const sch = getActiveScheduleById(pState.activeLiveSchId);
+        if (sch) {
+          sch.mvp = e.target.value;
+          if (sch.status === 'Selesai') applyScheduleResultToBracket(sch);
+          syncToPublic(true);
+        }
+        return;
+      }
       if (e.target.matches('[data-pool-idx]')) {
         const idx = Number(e.target.getAttribute('data-pool-idx'));
         const b = pState.brackets[pState.activeTmSport];
@@ -2404,14 +3329,12 @@ window.OLIMPIADE_DATA = (function () {
         const pid = e.target.getAttribute('data-prodi-id');
         const field = e.target.getAttribute('data-prodi-field');
         const prodi = pState.prodis.find((p) => p.id === pid);
-        if (prodi) { prodi[field] = e.target.value; syncToPublic(true); }
+        if (prodi) {
+          prodi[field] = e.target.value;
+          if (field === 'color') prodi.customColor = true;
+          syncToPublic(true);
+        }
         return;
-      }
-      if (e.target.matches('[data-sch-score-a], [data-sch-score-b]')) {
-        const isA = e.target.hasAttribute('data-sch-score-a');
-        const id = e.target.getAttribute(isA ? 'data-sch-score-a' : 'data-sch-score-b');
-        const sch = pState.schedules.find((s) => s.id === id);
-        if (sch) { sch[isA ? 'scoreA' : 'scoreB'] = e.target.value; syncToPublic(true); }
       }
     });
 
@@ -2501,15 +3424,22 @@ window.OLIMPIADE_DATA = (function () {
         renderDaysAndSchedules();
         return;
       }
-      if (e.target.matches('[data-sch-status]')) {
-        const id = e.target.getAttribute('data-sch-status');
-        const sch = pState.schedules.find((s) => s.id === id);
-        if (sch) {
-          sch.status = e.target.value;
-          syncToPublic(true);
-          renderDaysAndSchedules();
-          showToast(`Status diubah ke ${sch.status}.`);
-        }
+      if (e.target.matches('[data-prodi-logo-file]')) {
+        const pid = e.target.getAttribute('data-prodi-logo-file');
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, 300, true).then((dataUrl) => {
+          const prodi = pState.prodis.find((p) => p.id === pid);
+          if (prodi) {
+            prodi.logo = dataUrl;
+            syncToPublic(true);
+            renderAdminMedals();
+            renderTMStudio();
+            renderAdminBracketView();
+            showToast(`Logo ${prodi.name} diperbarui.`);
+          }
+        }).catch(() => showToast('Gagal memproses file logo.'));
+        e.target.value = '';
         return;
       }
       if (e.target.matches('[data-edit-spec-rule]')) {

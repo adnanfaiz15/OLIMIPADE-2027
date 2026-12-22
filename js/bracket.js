@@ -18,6 +18,13 @@ window.OLIMPIADE_BRACKET = (function () {
   function medal(tier, size) {
     return window.OLIMPIADE_ART && window.OLIMPIADE_ART.medalBadge ? window.OLIMPIADE_ART.medalBadge(tier, size) : '';
   }
+  function teamLogo(teamName, bracketState, prodis, size = 'xs') {
+    if (!teamName || !window.OLIMPIADE_DATA || !window.OLIMPIADE_DATA.findProdiByTeamName || !window.OLIMPIADE_ART || !window.OLIMPIADE_ART.prodiLogoBadge) {
+      return '';
+    }
+    const prodi = window.OLIMPIADE_DATA.findProdiByTeamName(teamName, bracketState, prodis);
+    return prodi ? window.OLIMPIADE_ART.prodiLogoBadge(prodi, size) : '';
+  }
 
   function escapeHtml(str) {
     return String(str || '')
@@ -169,6 +176,7 @@ window.OLIMPIADE_BRACKET = (function () {
     return `
       <div class="${rowClass}" ${clickAttr}>
         ${tagText ? `<span class="bk-slot-pill ${isBye ? 'bye' : ''}">${tagText}</span>` : ''}
+        ${teamName ? teamLogo(teamName, opts.bracketState, opts.prodis, 'xs') : ''}
         <span class="bk-team-name ${!teamName ? 'is-empty' : ''}">
           ${teamName ? escapeHtml(teamName) : escapeHtml(placeholder || 'Menunggu Undian')}
         </span>
@@ -183,22 +191,26 @@ window.OLIMPIADE_BRACKET = (function () {
     const isWinA = match.winner === 'A';
     const isWinB = match.winner === 'B';
 
-    let rightControl = '';
-    if (options.readOnly) {
-      rightControl = match.winner
-        ? '<span class="bk-done-pill">Selesai</span>'
-        : canScore
-        ? '<span class="bk-ready-pill">Siap Tanding</span>'
-        : '<span class="bk-waiting-tag">Menunggu</span>';
-    } else {
-      rightControl = canScore
-        ? `<button type="button" class="bk-score-btn" data-open-score="${match.id}" data-sport="${options.sportId}">${match.winner ? 'Edit Skor' : 'Input Skor'}</button>`
-        : '<span class="bk-waiting-tag">Menunggu</span>';
-    }
-
-    const extraCls = match.id === 'final' ? 'is-final' : match.id === 'thirdPlace' ? 'is-third' : '';
     const schList = Array.isArray(options.schedules) ? options.schedules : [];
     const linkedSch = schList.find((s) => s.linkedMatchId === match.id);
+    const isLive = Boolean(linkedSch && linkedSch.status === 'Berlangsung');
+
+    const dispScoreA = isLive && linkedSch.scoreA !== '' && linkedSch.scoreA !== undefined ? linkedSch.scoreA : match.scoreA;
+    const dispScoreB = isLive && linkedSch.scoreB !== '' && linkedSch.scoreB !== undefined ? linkedSch.scoreB : match.scoreB;
+
+    // Skor dikelola sepenuhnya lewat menu Jadwal & Skor (bagan hanya mengikuti otomatis!)
+    let rightControl = '';
+    if (isLive) {
+      rightControl = '<span class="bk-live-pill"><span class="live-pulse-dot small"></span> LIVE</span>';
+    } else if (match.winner) {
+      rightControl = '<span class="bk-done-pill">Selesai</span>';
+    } else if (canScore) {
+      rightControl = '<span class="bk-ready-pill">Siap Tanding</span>';
+    } else {
+      rightControl = '<span class="bk-waiting-tag">Menunggu</span>';
+    }
+
+    const extraCls = (match.id === 'final' ? 'is-final' : match.id === 'thirdPlace' ? 'is-third' : '') + (isLive ? ' is-live-bk' : '');
     let schStripHtml = '';
     if (linkedSch) {
       const mapsHref = (linkedSch.mapsUrl || '').trim()
@@ -224,11 +236,11 @@ window.OLIMPIADE_BRACKET = (function () {
         <div class="bk-match-body">
           ${renderTeamRow({
             teamName: match.teamA, placeholder: match.placeholderA || 'Slot Kosong',
-            score: match.scoreA, isWinner: isWinA, isLoser: isWinB, matchId: match.id, slotIndex: match.slotA, isBye: false, ...options,
+            score: dispScoreA, isWinner: isWinA, isLoser: isWinB, matchId: match.id, slotIndex: match.slotA, isBye: false, ...options,
           })}
           ${renderTeamRow({
             teamName: match.teamB, placeholder: match.placeholderB || (match.isByeB ? 'BYE Semifinal' : 'Slot Kosong'),
-            score: match.scoreB, isWinner: isWinB, isLoser: isWinA, matchId: match.id, slotIndex: match.slotB, isBye: Boolean(match.isByeB), ...options,
+            score: dispScoreB, isWinner: isWinB, isLoser: isWinA, matchId: match.id, slotIndex: match.slotB, isBye: Boolean(match.isByeB), ...options,
           })}
         </div>
         ${schStripHtml}
@@ -246,6 +258,8 @@ window.OLIMPIADE_BRACKET = (function () {
       lastPlacedSlot: typeof opts.lastPlacedSlot === 'number' ? opts.lastPlacedSlot : -1,
       poolTeams: (state && state.poolTeams) || [],
       schedules: Array.isArray(opts.schedules) ? opts.schedules : [],
+      prodis: Array.isArray(opts.prodis) ? opts.prodis : (window.OLIMPIADE_DATA ? window.OLIMPIADE_DATA.INITIAL_PRODIS : []),
+      bracketState: state,
     };
     const filledCount = ((state && state.slots) || []).filter((s) => s && s.trim()).length;
     const isUnseededPublic = readOnly && filledCount === 0;
@@ -311,17 +325,17 @@ window.OLIMPIADE_BRACKET = (function () {
               <div class="bk-col-title"><span>Podium</span><small>Hasil Akhir</small></div>
               <div class="bk-col-matches is-centered">
                 <div class="bk-champion-card ${view.champion ? 'has-champion' : ''}">
-                  <div class="champ-trophy" aria-hidden="true">${ico('trophy', 34)}</div>
+                  <div class="champ-trophy" aria-hidden="true">${view.champion ? teamLogo(view.champion, state, options.prodis, 'md') || ico('trophy', 34) : ico('trophy', 34)}</div>
                   <span class="champ-label">JUARA 1 (5 PT)</span>
                   <strong class="champ-name">${view.champion ? escapeHtml(view.champion) : 'Menunggu Final'}</strong>
                   <div class="champ-medal-stack">
                     <div class="champ-medal-row silver">
                       <span>${medal('silver', 14)} Perak (3 pt)</span>
-                      <b>${view.runnerUp ? escapeHtml(view.runnerUp) : '—'}</b>
+                      <b class="champ-medal-team">${view.runnerUp ? teamLogo(view.runnerUp, state, options.prodis, 'xs') + ' ' + escapeHtml(view.runnerUp) : '—'}</b>
                     </div>
                     <div class="champ-medal-row bronze">
                       <span>${medal('bronze', 14)} Perunggu (2 pt)</span>
-                      <b>${view.thirdWinner ? escapeHtml(view.thirdWinner) : '—'}</b>
+                      <b class="champ-medal-team">${view.thirdWinner ? teamLogo(view.thirdWinner, state, options.prodis, 'xs') + ' ' + escapeHtml(view.thirdWinner) : '—'}</b>
                     </div>
                   </div>
                 </div>

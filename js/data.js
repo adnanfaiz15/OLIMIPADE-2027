@@ -142,15 +142,280 @@ window.OLIMPIADE_DATA = (function () {
     },
   };
 
+  // Logo resmi & nuansa warna tipis khas masing-masing 6 Prodi FMIPA UNS
+  const DEFAULT_PRODI_LOGOS = {
+    bio: 'assets/logos/biologi.png',
+    fis: 'assets/logos/fisika.png',
+    iling: 'assets/logos/ilmu-lingkungan.png',
+    kim: 'assets/logos/kimia.png',
+    math: 'assets/logos/matematika.png',
+    stat: 'assets/logos/statistika.png',
+  };
+
+  const DEFAULT_PRODI_ACCENTS = {
+    bio: '#9E2A2B',
+    fis: '#372990',
+    iling: '#4EA816',
+    kim: '#17804A',
+    math: '#0E6BA8',
+    stat: '#1248A0',
+  };
+
   // 6 Program Studi FMIPA (terurut abjad A-Z sebagai default)
   const INITIAL_PRODIS = [
-    { id: 'bio', code: 'BIO', name: 'Biologi', motto: 'Adaptif, Tangguh, Berjaya', color: '#1D7A4C', manualGold: 0, manualSilver: 0, manualBronze: 0 },
-    { id: 'fis', code: 'FIS', name: 'Fisika', motto: 'Energi Tanpa Batas', color: '#1E5B88', manualGold: 0, manualSilver: 0, manualBronze: 0 },
-    { id: 'iling', code: 'ILING', name: 'Ilmu Lingkungan', motto: 'Harmoni & Daya Juang', color: '#2E7D6F', manualGold: 0, manualSilver: 0, manualBronze: 0 },
-    { id: 'kim', code: 'KIM', name: 'Kimia', motto: 'Reaksi Cepat Menuju Puncak', color: '#B85D19', manualGold: 0, manualSilver: 0, manualBronze: 0 },
-    { id: 'math', code: 'MATH', name: 'Matematika', motto: 'Presisi, Logis, Juara', color: '#7B3FA0', manualGold: 0, manualSilver: 0, manualBronze: 0 },
-    { id: 'stat', code: 'STAT', name: 'Statistika', motto: 'Peluang Menang Maksimal', color: '#C03B3B', manualGold: 0, manualSilver: 0, manualBronze: 0 },
+    { id: 'bio', code: 'BIO', name: 'Biologi', motto: 'Adaptif, Tangguh, Berjaya', color: '#9E2A2B', logo: 'assets/logos/biologi.png', manualGold: 0, manualSilver: 0, manualBronze: 0 },
+    { id: 'fis', code: 'FIS', name: 'Fisika', motto: 'Energi Tanpa Batas', color: '#372990', logo: 'assets/logos/fisika.png', manualGold: 0, manualSilver: 0, manualBronze: 0 },
+    { id: 'iling', code: 'ILING', name: 'Ilmu Lingkungan', motto: 'Harmoni & Daya Juang', color: '#4EA816', logo: 'assets/logos/ilmu-lingkungan.png', manualGold: 0, manualSilver: 0, manualBronze: 0 },
+    { id: 'kim', code: 'KIM', name: 'Kimia', motto: 'Reaksi Cepat Menuju Puncak', color: '#17804A', logo: 'assets/logos/kimia.png', manualGold: 0, manualSilver: 0, manualBronze: 0 },
+    { id: 'math', code: 'MATH', name: 'Matematika', motto: 'Presisi, Logis, Juara', color: '#0E6BA8', logo: 'assets/logos/matematika.png', manualGold: 0, manualSilver: 0, manualBronze: 0 },
+    { id: 'stat', code: 'STAT', name: 'Statistika', motto: 'Peluang Menang Maksimal', color: '#1248A0', logo: 'assets/logos/statistika.png', manualGold: 0, manualSilver: 0, manualBronze: 0 },
   ];
+
+  // Konfigurasi Aturan Live Skor per Cabang Lomba (7 Cabor)
+  const SPORT_LIVE_RULES = {
+    'basket-putra': {
+      mode: 'points-quarters',
+      periodWord: 'Quarter',
+      periodShort: 'Q',
+      defaultPeriods: 4,
+      minPeriods: 1,
+      allowOvertime: true,
+      otLabel: 'Overtime',
+      otShort: 'OT',
+      pointButtons: [3, 2, 1],
+      hasTimer: true,
+      defaultDurationSec: 600,
+      hasScorers: false,
+      hasPenalties: false,
+      hasMvp: true,
+    },
+    'basket-putri': {
+      mode: 'points-quarters',
+      periodWord: 'Quarter',
+      periodShort: 'Q',
+      defaultPeriods: 4,
+      minPeriods: 1,
+      allowOvertime: true,
+      otLabel: 'Overtime',
+      otShort: 'OT',
+      pointButtons: [2, 1],
+      hasTimer: true,
+      defaultDurationSec: 600,
+      hasScorers: false,
+      hasPenalties: false,
+      hasMvp: true,
+    },
+    futsal: {
+      mode: 'futsal',
+      periodWord: 'Babak',
+      periodShort: 'Babak ',
+      defaultPeriods: 2,
+      minPeriods: 1,
+      allowOvertime: true,
+      otLabel: 'Perpanjangan',
+      otShort: 'ET ',
+      pointButtons: [1],
+      hasTimer: true,
+      defaultDurationSec: 900,
+      hasScorers: true,
+      hasPenalties: true,
+      hasMvp: true,
+    },
+    voli: {
+      mode: 'sets',
+      periodWord: 'Set',
+      periodShort: 'Set ',
+      defaultPeriods: 3,
+      minPeriods: 1,
+      allowOvertime: false,
+      pointButtons: [1],
+      hasTimer: false,
+      defaultDurationSec: 0,
+      hasScorers: false,
+      hasPenalties: false,
+      hasMvp: true,
+    },
+    badminton: {
+      mode: 'dual-team-game',
+      periodWord: 'Partai',
+      periodShort: 'Partai ',
+      defaultPeriods: 3,
+      minPeriods: 1,
+      allowOvertime: false,
+      pointButtons: [1],
+      hasTimer: false,
+      defaultDurationSec: 0,
+      hasScorers: false,
+      hasPenalties: false,
+      hasMvp: false,
+    },
+    pes: {
+      mode: 'legs',
+      periodWord: 'Leg',
+      periodShort: 'Leg ',
+      defaultPeriods: 1,
+      minPeriods: 1,
+      allowOvertime: false,
+      subStages: ['Babak 1', 'Babak 2', 'Extra Time', 'Adu Penalti'],
+      pointButtons: [1],
+      hasTimer: true,
+      defaultDurationSec: 600,
+      hasScorers: false,
+      hasPenalties: false,
+      hasMvp: false,
+    },
+    'mobile-legends': {
+      mode: 'best-of',
+      periodWord: 'Game',
+      periodShort: 'Game ',
+      defaultPeriods: 3,
+      minPeriods: 1,
+      allowOvertime: false,
+      pointButtons: [1],
+      hasTimer: false,
+      defaultDurationSec: 0,
+      hasScorers: false,
+      hasPenalties: false,
+      hasMvp: false,
+    },
+  };
+
+  function getSportLiveRule(sportId) {
+    return SPORT_LIVE_RULES[sportId] || {
+      mode: 'basic',
+      periodWord: 'Babak',
+      periodShort: 'Babak ',
+      defaultPeriods: 2,
+      minPeriods: 1,
+      allowOvertime: false,
+      pointButtons: [1],
+      hasTimer: false,
+      defaultDurationSec: 0,
+      hasScorers: false,
+      hasPenalties: false,
+      hasMvp: false,
+    };
+  }
+
+  function createDefaultLiveState(sportId) {
+    const rule = getSportLiveRule(sportId);
+    const periods = [];
+    for (let i = 1; i <= rule.defaultPeriods; i++) {
+      periods.push({
+        label: `${rule.periodShort}${i}`,
+        isOt: false,
+        a: 0,
+        b: 0,
+      });
+    }
+    return {
+      mode: rule.mode,
+      periods,
+      currentPeriodIdx: 0,
+      subStage: Array.isArray(rule.subStages) ? rule.subStages[0] : (rule.mode === 'dual-team-game' ? 'Set 1' : ''),
+      // Khusus Badminton (poin game yang sedang main)
+      gameScoreA: 0,
+      gameScoreB: 0,
+      // Khusus Futsal (adu penalti & pencetak gol)
+      penaltiesActive: false,
+      penA: 0,
+      penB: 0,
+      scorers: [],
+      // Timer sinkron berbasis timestamp (detik)
+      timer: {
+        durationSec: rule.defaultDurationSec || 0,
+        remainingSec: rule.defaultDurationSec || 0,
+        running: false,
+        startedAt: 0,
+        endedSignalAt: 0,
+      },
+    };
+  }
+
+  function ensureLiveState(sch) {
+    const base = createDefaultLiveState(sch && sch.sportId);
+    const raw = sch && sch.live && typeof sch.live === 'object' ? sch.live : {};
+    const periods = Array.isArray(raw.periods) && raw.periods.length > 0
+      ? raw.periods.map((p, idx) => ({
+          label: String((p && p.label) || `Babak ${idx + 1}`),
+          isOt: Boolean(p && p.isOt),
+          a: Math.max(0, Number((p && p.a) || 0)),
+          b: Math.max(0, Number((p && p.b) || 0)),
+        }))
+      : base.periods;
+    const maxIdx = Math.max(0, periods.length - 1);
+    const curIdx = Math.min(maxIdx, Math.max(0, Number(raw.currentPeriodIdx || 0)));
+    const rawTimer = raw.timer && typeof raw.timer === 'object' ? raw.timer : {};
+    return {
+      mode: base.mode,
+      periods,
+      currentPeriodIdx: curIdx,
+      subStage: raw.subStage !== undefined && raw.subStage !== '' ? String(raw.subStage) : base.subStage,
+      gameScoreA: Math.max(0, Number(raw.gameScoreA || 0)),
+      gameScoreB: Math.max(0, Number(raw.gameScoreB || 0)),
+      penaltiesActive: Boolean(raw.penaltiesActive),
+      penA: Math.max(0, Number(raw.penA || 0)),
+      penB: Math.max(0, Number(raw.penB || 0)),
+      scorers: Array.isArray(raw.scorers) ? raw.scorers : [],
+      timer: {
+        durationSec: rawTimer.durationSec !== undefined ? Math.max(0, Number(rawTimer.durationSec)) : base.timer.durationSec,
+        remainingSec: rawTimer.remainingSec !== undefined ? Math.max(0, Number(rawTimer.remainingSec)) : base.timer.remainingSec,
+        running: Boolean(rawTimer.running),
+        startedAt: Number(rawTimer.startedAt || 0),
+        endedSignalAt: Number(rawTimer.endedSignalAt || 0),
+      },
+    };
+  }
+
+  function computeTimerRemaining(timer) {
+    if (!timer) return 0;
+    const rem = Math.max(0, Number(timer.remainingSec || 0));
+    if (!timer.running || !timer.startedAt) return Math.round(rem);
+    const elapsed = (Date.now() - Number(timer.startedAt)) / 1000;
+    return Math.max(0, Math.ceil(rem - elapsed));
+  }
+
+  function formatTimerClock(totalSec) {
+    const s = Math.max(0, Math.floor(Number(totalSec || 0)));
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  function getProdiLogo(prodi) {
+    if (!prodi) return '';
+    if (prodi.logo && String(prodi.logo).trim()) return String(prodi.logo).trim();
+    if (prodi.id && DEFAULT_PRODI_LOGOS[prodi.id]) return DEFAULT_PRODI_LOGOS[prodi.id];
+    const low = String(prodi.name || '').toLowerCase();
+    if (low.includes('biologi')) return DEFAULT_PRODI_LOGOS.bio;
+    if (low.includes('fisika')) return DEFAULT_PRODI_LOGOS.fis;
+    if (low.includes('lingkungan')) return DEFAULT_PRODI_LOGOS.iling;
+    if (low.includes('kimia')) return DEFAULT_PRODI_LOGOS.kim;
+    if (low.includes('matematika')) return DEFAULT_PRODI_LOGOS.math;
+    if (low.includes('statistika')) return DEFAULT_PRODI_LOGOS.stat;
+    return '';
+  }
+
+  function normalizeProdiList(list) {
+    const src = Array.isArray(list) && list.length > 0 ? list : INITIAL_PRODIS;
+    return src.map((p) => {
+      const def = INITIAL_PRODIS.find((d) => d.id === p.id);
+      const logo = getProdiLogo(p);
+      const accent = (def && DEFAULT_PRODI_ACCENTS[def.id]) || p.color || '#184A38';
+      return {
+        ...p,
+        logo,
+        color: p.customColor ? p.color : accent,
+      };
+    });
+  }
+
+  function findProdiByTeamName(teamName, bracketState, prodis) {
+    const pid = resolveTeamProdiId(teamName, bracketState, prodis);
+    if (!pid) return null;
+    const list = prodis || INITIAL_PRODIS;
+    return list.find((p) => p.id === pid) || null;
+  }
 
   const INITIAL_COMPETITIONS = [
     {
@@ -481,12 +746,12 @@ window.OLIMPIADE_DATA = (function () {
       poolFaculties: list.map((p) => p.id),
       slots: ['', '', '', '', '', ''],
       matches: {
-        p1: { scoreA: '', scoreB: '', winner: null, mvp: '' },
-        p2: { scoreA: '', scoreB: '', winner: null, mvp: '' },
-        sf1: { scoreA: '', scoreB: '', winner: null, mvp: '' },
-        sf2: { scoreA: '', scoreB: '', winner: null, mvp: '' },
-        final: { scoreA: '', scoreB: '', winner: null, mvp: '' },
-        thirdPlace: { scoreA: '', scoreB: '', winner: null, mvp: '' },
+        p1: { scoreA: '', scoreB: '', winner: null, mvp: '', scorers: [], penaltyText: '', setsText: '' },
+        p2: { scoreA: '', scoreB: '', winner: null, mvp: '', scorers: [], penaltyText: '', setsText: '' },
+        sf1: { scoreA: '', scoreB: '', winner: null, mvp: '', scorers: [], penaltyText: '', setsText: '' },
+        sf2: { scoreA: '', scoreB: '', winner: null, mvp: '', scorers: [], penaltyText: '', setsText: '' },
+        final: { scoreA: '', scoreB: '', winner: null, mvp: '', scorers: [], penaltyText: '', setsText: '' },
+        thirdPlace: { scoreA: '', scoreB: '', winner: null, mvp: '', scorers: [], penaltyText: '', setsText: '' },
       },
     };
   }
@@ -591,6 +856,9 @@ window.OLIMPIADE_DATA = (function () {
     ADMIN_CONFIG,
     MEDAL_POINTS,
     SHARED_STORAGE_KEY,
+    DEFAULT_PRODI_LOGOS,
+    DEFAULT_PRODI_ACCENTS,
+    SPORT_LIVE_RULES,
     INITIAL_SETTINGS,
     INITIAL_SPONSORS,
     EVENT_STATIC,
@@ -600,6 +868,14 @@ window.OLIMPIADE_DATA = (function () {
     INITIAL_DAYS,
     INITIAL_SCHEDULES,
     INITIAL_NEWS,
+    getSportLiveRule,
+    createDefaultLiveState,
+    ensureLiveState,
+    computeTimerRemaining,
+    formatTimerClock,
+    getProdiLogo,
+    normalizeProdiList,
+    findProdiByTeamName,
     createEmptyBracket,
     createInitialBrackets,
     resolveTeamProdiId,

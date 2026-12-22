@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=12" />
+  <link rel="stylesheet" href="css/style.css?v=13" />
 </head>
 <body class="app-shell-mode panitia-body">
   <!-- ================= LOGIN PIN PANITIA ================= -->
@@ -56,11 +56,11 @@
           </button>
           <button type="button" class="nav-link" data-pview="skor">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ui-ico" aria-hidden="true"><path d="M3 6h6v12H3M9 12h6M15 8h6v8h-6"/></svg>
-            Bagan &amp; Skor
+            Bagan
           </button>
           <button type="button" class="nav-link" data-pview="jadwal">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ui-ico" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
-            Hari &amp; Jadwal
+            Jadwal &amp; Skor
           </button>
           <button type="button" class="nav-link" data-pview="rules">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ui-ico" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>
@@ -432,29 +432,32 @@
         </div>
       </section>
 
-      <!-- ========== TAB 3: BAGAN & SKOR ========== -->
+      <!-- ========== TAB 3: BAGAN (OTOMATIS DARI JADWAL & SKOR) ========== -->
       <section id="pview-skor" class="app-view section bracket-section" data-pview-id="skor">
         <div class="container">
           <div class="section-banner">
-            <span class="section-kicker">HASIL PERTANDINGAN</span>
-            <h2 class="section-title">Bagan &amp; Input Skor</h2>
+            <span class="section-kicker">BAGAN OTOMATIS</span>
+            <h2 class="section-title">Bagan Pertandingan 6 Tim</h2>
           </div>
 
           <div class="bracket-toolbar">
             <div class="sport-tabs" id="admin-bracket-tabs"></div>
-            <a href="index.html#medali" target="_blank" class="btn-coral btn-sm">Lihat Klasemen &rarr;</a>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn-emerald-sm" data-pview="jadwal">Kelola Jadwal &amp; Skor &rarr;</button>
+              <a href="index.html#medali" target="_blank" class="btn-coral btn-sm">Lihat Klasemen &rarr;</a>
+            </div>
           </div>
 
           <div class="bracket-stage-card" id="admin-bracket-container"></div>
         </div>
       </section>
 
-      <!-- ========== TAB 4: HARI & JADWAL ========== -->
+      <!-- ========== TAB 4: JADWAL & SKOR (LIVE SCOREBOARD) ========== -->
       <section id="pview-jadwal" class="app-view section schedule-section" data-pview-id="jadwal">
         <div class="container">
           <div class="section-banner">
-            <span class="section-kicker">PENJADWALAN</span>
-            <h2 class="section-title">Hari Turnamen &amp; Jadwal Pertandingan</h2>
+            <span class="section-kicker">PENJADWALAN &amp; LIVE SKOR</span>
+            <h2 class="section-title">Jadwal &amp; Skor Pertandingan</h2>
           </div>
 
           <div class="parchment-card" style="margin-bottom:24px">
@@ -683,49 +686,17 @@
     </main>
   </div>
 
-  <!-- ================= MODAL INPUT SKOR ================= -->
-  <div class="modal-backdrop" id="modal-score" aria-hidden="true">
-    <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="score-modal-title">
-      <div class="modal-head">
+  <!-- ================= MODAL LIVE SKOR REAL-TIME ================= -->
+  <div class="modal-backdrop" id="modal-live-score" aria-hidden="true">
+    <div class="modal-card modal-lg live-console-modal" role="dialog" aria-modal="true" aria-labelledby="live-modal-title">
+      <div class="modal-head live-console-head">
         <div>
-          <span class="modal-kicker" id="score-modal-kicker">INPUT SKOR</span>
-          <h3 id="score-modal-title">Skor Pertandingan</h3>
+          <span class="modal-kicker" id="live-modal-kicker">LIVE SKOR REAL-TIME</span>
+          <h3 id="live-modal-title">Panel Skor Pertandingan</h3>
         </div>
-        <button type="button" class="modal-close" data-close-modal="modal-score" aria-label="Tutup">&times;</button>
+        <button type="button" class="modal-close" data-close-modal="modal-live-score" aria-label="Tutup">&times;</button>
       </div>
-      <div class="modal-body">
-        <form id="score-form" class="styled-form">
-          <div class="score-versus-grid">
-            <div class="score-side">
-              <span class="score-team-label" id="score-team-a-name">Tim A</span>
-              <input type="number" id="score-input-a" min="0" placeholder="0" required />
-            </div>
-            <div class="score-vs-badge">VS</div>
-            <div class="score-side">
-              <span class="score-team-label" id="score-team-b-name">Tim B</span>
-              <input type="number" id="score-input-b" min="0" placeholder="0" required />
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label>Pemenang</label>
-            <div class="winner-radio-group">
-              <label class="winner-choice"><input type="radio" name="match-winner" value="A" required /><span id="winner-label-a">Tim A</span></label>
-              <label class="winner-choice"><input type="radio" name="match-winner" value="B" required /><span id="winner-label-b">Tim B</span></label>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="score-mvp">MVP (Opsional)</label>
-            <input type="text" id="score-mvp" placeholder="Nama pemain..." />
-          </div>
-
-          <div class="form-submit-row between">
-            <button type="button" class="btn-tiny danger" id="btn-clear-match-score">Hapus Skor</button>
-            <button type="submit" class="btn-coral">Simpan Skor</button>
-          </div>
-        </form>
-      </div>
+      <div class="modal-body" id="live-console-body"></div>
     </div>
   </div>
 
@@ -777,19 +748,9 @@
             </div>
           </div>
 
-          <div class="form-row-2">
-            <div class="form-group">
-              <label for="sch-round">Babak</label>
-              <input type="text" id="sch-round" value="Penyisihan 1" required />
-            </div>
-            <div class="form-group">
-              <label for="sch-status">Status</label>
-              <select id="sch-status">
-                <option value="Akan Datang">Akan Datang</option>
-                <option value="Berlangsung">Berlangsung</option>
-                <option value="Selesai">Selesai</option>
-              </select>
-            </div>
+          <div class="form-group">
+            <label for="sch-round">Babak</label>
+            <input type="text" id="sch-round" value="Penyisihan 1" required />
           </div>
 
           <div class="form-row-2">
@@ -822,11 +783,11 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/data.js?v=12"></script>
-  <script src="js/illustrations.js?v=12"></script>
-  <script src="js/sound.js?v=12"></script>
-  <script src="js/wheel.js?v=12"></script>
-  <script src="js/bracket.js?v=12"></script>
-  <script src="js/panitia.js?v=12"></script>
+  <script src="js/data.js?v=13"></script>
+  <script src="js/illustrations.js?v=13"></script>
+  <script src="js/sound.js?v=13"></script>
+  <script src="js/wheel.js?v=13"></script>
+  <script src="js/bracket.js?v=13"></script>
+  <script src="js/panitia.js?v=13"></script>
 </body>
 </html>

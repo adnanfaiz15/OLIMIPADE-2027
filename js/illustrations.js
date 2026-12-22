@@ -298,6 +298,13 @@ window.OLIMPIADE_ART = (function () {
       copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
       users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
       play: '<polygon points="6 4 20 12 6 20 6 4"/>',
+      pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+      stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
+      minus: '<path d="M5 12h14"/>',
+      bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+      radio: '<circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M16.24 7.76a6 6 0 0 1 0 8.48"/><path d="M7.76 16.24a6 6 0 0 1 0-8.48"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 19.07a10 10 0 0 1 0-14.14"/>',
+      chevronDown: '<path d="m6 9 6 6 6-6"/>',
+      award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
       save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/>',
       arrowRight: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
       arrowLeft: '<path d="M19 12H5"/><path d="m11 18-6-6 6-6"/>',
@@ -322,6 +329,21 @@ window.OLIMPIADE_ART = (function () {
     const t = tier === 'gold' ? 'gold' : tier === 'silver' ? 'silver' : 'bronze';
     const label = t === 'gold' ? '1' : t === 'silver' ? '2' : '3';
     return `<span class="medal-dot medal-dot-${t}" style="width:${size}px;height:${size}px;font-size:${Math.max(9, Math.round(size * 0.62))}px" aria-hidden="true">${label}</span>`;
+  }
+
+  // Lencana Logo Tim / Prodi Seragam dengan Nuansa Warna Unik per Prodi
+  function prodiLogoBadge(prodi, sizeClass = 'sm') {
+    const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const accent = (prodi && prodi.color) || '#184A38';
+    const logoUrl = prodi && window.OLIMPIADE_DATA && window.OLIMPIADE_DATA.getProdiLogo
+      ? window.OLIMPIADE_DATA.getProdiLogo(prodi)
+      : (prodi && prodi.logo) || '';
+    const code = (prodi && prodi.code) || '?';
+    const name = (prodi && prodi.name) || 'Tim';
+    if (logoUrl) {
+      return `<span class="prodi-logo-badge size-${sizeClass}" style="--prodi-accent:${esc(accent)}" title="${esc(name)}"><img src="${esc(logoUrl)}" alt="Logo ${esc(name)}" loading="lazy" /></span>`;
+    }
+    return `<span class="prodi-logo-badge prodi-logo-fallback size-${sizeClass}" style="--prodi-accent:${esc(accent)}" title="${esc(name)}">${esc(code.slice(0, 4))}</span>`;
   }
 
   // Ilustrasi Siluet Stadion 2D untuk Bagian Atas Footer (Selaras Tema Zamrud-Emas-Krem)
@@ -396,5 +418,5 @@ window.OLIMPIADE_ART = (function () {
     `;
   }
 
-  return { getLogoSVG, getScenicBackdropSVG, getMascotArunaSVG, getSportIconSVG, getFooterStadiumSVG, icon, suitIcon, medalBadge };
+  return { getLogoSVG, getScenicBackdropSVG, getMascotArunaSVG, getSportIconSVG, getFooterStadiumSVG, icon, suitIcon, medalBadge, prodiLogoBadge };
 })();

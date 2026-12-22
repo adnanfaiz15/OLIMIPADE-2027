@@ -112,6 +112,71 @@ window.OLIMPIADE_SOUND = (function () {
     osc.stop(now + 0.095);
   }
 
+  function unlock() {
+    ensureContext();
+  }
+
+  // Alarm peluit wasit realistis berulang kali (3 tiupan: PRIIIT! PRIIIT! PRIIIIIT!) saat timer habis
+  function playWhistleAlarm() {
+    const audio = ensureContext();
+    if (!audio) return;
+
+    const now = audio.currentTime + 0.02;
+    // 3 tiupan berulang (pendek, pendek, panjang)
+    const blasts = [
+      { offset: 0.0, dur: 0.34, freq: 2860 },
+      { offset: 0.48, dur: 0.34, freq: 2900 },
+      { offset: 0.96, dur: 0.78, freq: 2840 },
+    ];
+
+    blasts.forEach((b) => {
+      const t0 = now + b.offset;
+      const t1 = t0 + b.dur;
+
+      // Osilator utama peluit
+      const osc = audio.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(b.freq, t0);
+
+      // Osilator harmonik halus untuk karakter logam peluit wasit
+      const oscHarm = audio.createOscillator();
+      oscHarm.type = 'triangle';
+      oscHarm.frequency.setValueAtTime(b.freq * 1.5, t0);
+
+      // LFO getaran bola peluit (pea trill ~34 Hz)
+      const lfo = audio.createOscillator();
+      const lfoGain = audio.createGain();
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(34, t0);
+      lfoGain.gain.setValueAtTime(145, t0);
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+
+      // Amplop volume cepat & tegas
+      const masterGain = audio.createGain();
+      masterGain.gain.setValueAtTime(0.0001, t0);
+      masterGain.gain.linearRampToValueAtTime(0.24, t0 + 0.025);
+      masterGain.gain.setValueAtTime(0.22, t1 - 0.05);
+      masterGain.gain.exponentialRampToValueAtTime(0.0001, t1);
+
+      const harmGain = audio.createGain();
+      harmGain.gain.setValueAtTime(0.05, t0);
+
+      osc.connect(masterGain);
+      oscHarm.connect(harmGain);
+      harmGain.connect(masterGain);
+      masterGain.connect(audio.destination);
+
+      osc.start(t0);
+      oscHarm.start(t0);
+      lfo.start(t0);
+
+      osc.stop(t1 + 0.03);
+      oscHarm.stop(t1 + 0.03);
+      lfo.stop(t1 + 0.03);
+    });
+  }
+
   function playFanfare(isBye = false) {
     playWinFanfare(isBye);
   }
@@ -130,11 +195,13 @@ window.OLIMPIADE_SOUND = (function () {
   }
 
   return {
+    unlock,
     playTick,
     playWinFanfare,
     playFanfare,
     playClick,
     playPop,
+    playWhistleAlarm,
     toggle,
     setMuted,
     isMuted,
