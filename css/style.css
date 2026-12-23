@@ -1,37 +1,44 @@
 /* ============================================================================
- * OLIMPIADE 2027 — DESIGN SYSTEM & STYLESHEET (V2: SINGLE-VIEW + MEDALI + PANITIA)
- * Estetika: Storybook Emerald + Vintage Playing Cards + Wonderland Clocks
- * dipadukan dengan Portal Turnamen Olahraga Interaktif ala Porsenigama.
+ * OLIMIPADE 2027 — DESIGN SYSTEM & STYLESHEET
+ * Estetika: Pastel Sky, Lavender-Indigo, Coral-Pink, Sunset Peach & Mint
+ * dipadukan dengan Portal Turnamen Olahraga Interaktif FMIPA.
  * ============================================================================ */
 
 :root {
-  --emerald-950: #0c261d;
-  --emerald-900: #12372a;
-  --emerald-800: #184a38;
-  --emerald-700: #22664d;
-  --emerald-600: #2e8462;
-  --emerald-100: #e6f4ec;
+  --emerald-950: #211847;
+  --emerald-900: #2e2262;
+  --emerald-800: #46348c;
+  --emerald-700: #634eb3;
+  --emerald-600: #7f6ad1;
+  --emerald-100: #edeaff;
 
-  --cream-50: #fffdf7;
-  --cream-100: #faf4e6;
-  --cream-200: #f2e8d2;
-  --cream-300: #e2d3b3;
+  --cream-50: #ffffff;
+  --cream-100: #f4f7ff;
+  --cream-200: #e7eeff;
+  --cream-300: #cfd6f4;
 
-  --coral-400: #ff8ea2;
-  --coral-500: #ff738d;
-  --coral-600: #eb5573;
+  --sky-300: #b0e6fd;
+  --sky-400: #76cef8;
+  --lavender-200: #e7e1ff;
+  --lavender-300: #cabef9;
+  --mint-300: #a5ebe0;
+  --mint-400: #78d8cb;
 
-  --crimson-600: #b83b3b;
-  --crimson-700: #952b2b;
+  --coral-400: #ffa5b7;
+  --coral-500: #f07b92;
+  --coral-600: #d95b76;
 
-  --gold-300: #ffe082;
-  --gold-400: #f2bd4e;
-  --gold-500: #e09d24;
-  --gold-600: #b87a10;
+  --crimson-600: #d95b76;
+  --crimson-700: #b2415b;
 
-  --ink-900: #152b23;
-  --ink-700: #355046;
-  --ink-500: #5c756b;
+  --gold-300: #ffe4a8;
+  --gold-400: #ffb870;
+  --gold-500: #eb9342;
+  --gold-600: #c46e26;
+
+  --ink-900: #1f1742;
+  --ink-700: #42386e;
+  --ink-500: #6c6396;
 
   --font-display: 'Playfair Display', Georgia, serif;
   --font-script: 'Cinzel Decorative', 'Playfair Display', serif;
@@ -42,9 +49,9 @@
   --radius-lg: 24px;
   --radius-pill: 999px;
 
-  --shadow-soft: 0 12px 32px rgba(12, 38, 29, 0.12);
-  --shadow-card: 0 18px 36px rgba(12, 38, 29, 0.22);
-  --shadow-glow: 0 10px 28px rgba(255, 115, 141, 0.38);
+  --shadow-soft: 0 12px 32px rgba(35, 25, 74, 0.1);
+  --shadow-card: 0 18px 36px rgba(35, 25, 74, 0.18);
+  --shadow-glow: 0 10px 28px rgba(240, 123, 146, 0.36);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -214,9 +221,9 @@ body.app-shell-mode .app-view.hero-section.active {
   position: sticky;
   top: 0;
   z-index: 900;
-  background: #12372a;
-  border-bottom: 1px solid rgba(242, 189, 78, 0.24);
-  box-shadow: 0 6px 20px rgba(10, 30, 22, 0.2);
+  background: linear-gradient(90deg, #23194a 0%, #332569 52%, #291e57 100%);
+  border-bottom: 1.5px solid rgba(176, 230, 253, 0.28);
+  box-shadow: 0 6px 22px rgba(27, 19, 60, 0.22);
 }
 .nav-container {
   width: min(1280px, 94%);
@@ -283,8 +290,8 @@ body.app-shell-mode .app-view.hero-section.active {
   box-shadow: var(--shadow-soft);
 }
 .view-pager-bar.pager-light {
-  background: rgba(16, 56, 42, 0.9);
-  border-color: rgba(250, 244, 230, 0.25);
+  background: rgba(35, 25, 74, 0.9);
+  border-color: rgba(231, 225, 255, 0.32);
   color: var(--cream-100);
   width: min(980px, 100%);
 }
@@ -329,7 +336,7 @@ body.app-shell-mode .app-view.hero-section.active {
   align-items: center;
   padding: 40px 0 48px;
   overflow: hidden;
-  background: #5ba7db;
+  background: linear-gradient(180deg, #76cef8 0%, #b0e6fd 52%, #e6e3ff 100%);
 }
 .scenic-backdrop { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
 .scenic-svg { width: 100%; height: 100%; object-fit: cover; }
@@ -337,21 +344,31 @@ body.app-shell-mode .app-view.hero-section.active {
 @keyframes flameFlicker { 0%, 100% { transform: scaleY(1) scaleX(1); } 50% { transform: scaleY(1.08) scaleX(0.95); } }
 .clock-float-1 { animation: gentleFloat 6s ease-in-out infinite; will-change: transform; }
 .clock-float-2 { animation: gentleFloat 7.5s ease-in-out infinite reverse; will-change: transform; }
+.balloon-float-1 { animation: balloonBob1 7.6s ease-in-out infinite; will-change: transform; }
+.balloon-float-2 { animation: balloonBob2 9.2s ease-in-out infinite; will-change: transform; }
 @keyframes gentleFloat {
   0%, 100% { transform: translate3d(0, 0, 0); }
   50% { transform: translate3d(0, -6px, 0); }
+}
+@keyframes balloonBob1 {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1.2deg); }
+  50% { transform: translate3d(8px, -16px, 0) rotate(1.6deg); }
+}
+@keyframes balloonBob2 {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(1.2deg); }
+  50% { transform: translate3d(-10px, -12px, 0) rotate(-1.6deg); }
 }
 
 .hero-content { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 22px; }
 .hero-glass-card {
   width: min(880px, 100%);
-  background: rgba(14, 50, 37, 0.93);
-  border: 1.5px solid rgba(250, 244, 230, 0.25);
+  background: linear-gradient(155deg, rgba(35, 25, 74, 0.92) 0%, rgba(56, 40, 114, 0.9) 55%, rgba(42, 30, 88, 0.93) 100%);
+  border: 1.5px solid rgba(255, 224, 168, 0.42);
   border-radius: 28px;
   padding: 34px 36px 32px;
   text-align: center;
   color: var(--cream-100);
-  box-shadow: 0 20px 48px rgba(10, 32, 23, 0.34);
+  box-shadow: 0 22px 52px rgba(31, 22, 68, 0.34);
 }
 .hero-eyebrow { margin-bottom: 12px; }
 .eyebrow-pill {
@@ -370,8 +387,8 @@ body.app-shell-mode .app-view.hero-section.active {
 .hero-subtitle { margin: 0 auto 24px; max-width: 680px; font-size: 1rem; color: rgba(250, 244, 230, 0.9); }
 
 .countdown-panel {
-  background: rgba(10, 34, 25, 0.62);
-  border: 1px solid rgba(242, 189, 78, 0.32);
+  background: rgba(24, 17, 54, 0.62);
+  border: 1px solid rgba(176, 230, 253, 0.34);
   border-radius: 20px;
   padding: 16px 22px 18px;
   margin: 0 auto 24px;
@@ -427,16 +444,16 @@ body.app-shell-mode .app-view.hero-section.active {
 .section-title { font-family: var(--font-display); font-size: clamp(1.7rem, 3.1vw, 2.55rem); line-height: 1.18; margin: 0 0 10px; color: var(--emerald-950); }
 .section-desc { margin: 0; color: var(--ink-700); font-size: 0.98rem; }
 .banner-dark-glass {
-  background: rgba(15, 49, 37, 0.94);
-  padding: 24px 30px; border-radius: 22px; border: 1.5px solid rgba(250, 244, 230, 0.24);
+  background: linear-gradient(145deg, rgba(35, 25, 74, 0.92), rgba(59, 43, 120, 0.9));
+  padding: 24px 30px; border-radius: 22px; border: 1.5px solid rgba(231, 225, 255, 0.34);
   color: var(--cream-100); box-shadow: var(--shadow-card);
 }
-.banner-dark-glass .section-kicker { background: rgba(242, 189, 78, 0.2); color: var(--gold-300); }
+.banner-dark-glass .section-kicker { background: rgba(255, 184, 112, 0.22); color: var(--gold-300); }
 .banner-dark-glass .section-title { color: #ffffff; }
-.banner-dark-glass .section-desc { color: rgba(250, 244, 230, 0.88); }
+.banner-dark-glass .section-desc { color: rgba(244, 247, 255, 0.9); }
 
 /* ==================== TENTANG & MASKOT ==================== */
-.about-section { background: linear-gradient(180deg, var(--cream-100) 0%, #f4ebd8 100%); }
+.about-section { background: linear-gradient(180deg, #eef8ff 0%, #f1edff 54%, #fceff6 100%); }
 .about-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 26px; margin-bottom: 32px; }
 .parchment-card {
   position: relative; background: var(--cream-50); border: 2px solid var(--cream-300);
@@ -493,15 +510,15 @@ body.app-shell-mode .app-view.hero-section.active {
 .mascot-trait p { margin: 6px 0 0; font-size: 0.81rem; color: rgba(250, 244, 230, 0.82); line-height: 1.45; }
 
 /* ==================== 7 CABANG LOMBA (PLAYING CARDS ALA REFERENSI) ==================== */
-.competitions-section { background: #4e9bd1; overflow: hidden; }
+.competitions-section { background: linear-gradient(180deg, #76cef8 0%, #b3e7fe 55%, #e6e3ff 100%); overflow: hidden; }
 .scenic-subtle { opacity: 0.95; }
 .comp-container { position: relative; z-index: 2; }
 .category-pills { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-bottom: 32px; }
 .cat-pill {
-  background: rgba(18, 55, 42, 0.9); color: var(--cream-100); border: 2px solid rgba(250, 244, 230, 0.28);
+  background: rgba(35, 25, 74, 0.9); color: var(--cream-100); border: 2px solid rgba(231, 225, 255, 0.34);
   border-radius: var(--radius-pill); padding: 10px 26px; font-family: var(--font-display); font-style: italic;
   font-size: 1.04rem; font-weight: 700; cursor: pointer; transition: transform 0.2s ease, background 0.2s ease;
-  box-shadow: 0 8px 20px rgba(10, 32, 23, 0.25);
+  box-shadow: 0 8px 20px rgba(31, 22, 68, 0.22);
 }
 .cat-pill:hover { transform: translateY(-2px); border-color: var(--gold-300); }
 .cat-pill.active { background: var(--coral-500); color: var(--emerald-950); border-color: #ffffff; }
@@ -510,19 +527,19 @@ body.app-shell-mode .app-view.hero-section.active {
 .playing-card-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .playing-card-stack { position: relative; width: 100%; max-width: 258px; perspective: 900px; }
 .playing-card-stack::before {
-  content: ''; position: absolute; inset: 0; background: var(--cream-200); border-radius: 18px;
-  border: 2px solid rgba(18, 55, 42, 0.16); transform: rotate(4.2deg) translate(5px, 2px);
-  transition: transform 0.3s ease; box-shadow: 0 10px 22px rgba(10, 32, 23, 0.22);
+  content: ''; position: absolute; inset: 0; background: var(--lavender-200); border-radius: 18px;
+  border: 2px solid rgba(73, 54, 142, 0.18); transform: rotate(4.2deg) translate(5px, 2px);
+  transition: transform 0.3s ease; box-shadow: 0 10px 22px rgba(35, 25, 74, 0.18);
 }
 .playing-card-stack:hover::before { transform: rotate(7deg) translate(9px, 4px); }
 .playing-card {
   position: relative; background: var(--cream-50); border-radius: 18px; padding: 14px; min-height: 328px;
   display: flex; flex-direction: column; justify-content: space-between;
-  box-shadow: 0 18px 34px rgba(10, 32, 23, 0.28); transition: transform 0.3s ease, box-shadow 0.3s ease; cursor: pointer;
+  box-shadow: 0 18px 34px rgba(35, 25, 74, 0.22); transition: transform 0.3s ease, box-shadow 0.3s ease; cursor: pointer;
 }
-.playing-card-stack:hover .playing-card { transform: translateY(-8px) rotate(-1.2deg); box-shadow: 0 26px 46px rgba(10, 32, 23, 0.36); }
+.playing-card-stack:hover .playing-card { transform: translateY(-8px) rotate(-1.2deg); box-shadow: 0 26px 46px rgba(35, 25, 74, 0.3); }
 .playing-card.theme-crimson { --card-accent: var(--crimson-600); }
-.playing-card.theme-emerald { --card-accent: #1d5b3a; }
+.playing-card.theme-emerald { --card-accent: #49368e; }
 .card-inner-frame {
   border: 2.5px solid var(--card-accent); border-radius: 12px; padding: 14px 12px; min-height: 300px;
   display: flex; flex-direction: column; justify-content: space-between; position: relative;
@@ -544,9 +561,9 @@ body.app-shell-mode .app-view.hero-section.active {
 
 .card-action-stack { width: 100%; max-width: 220px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .btn-card-guidebook {
-  width: 100%; background: var(--emerald-950); color: var(--cream-100); border: 1.5px solid rgba(250, 244, 230, 0.25);
+  width: 100%; background: var(--emerald-950); color: var(--cream-100); border: 1.5px solid rgba(231, 225, 255, 0.3);
   border-radius: var(--radius-pill); padding: 9px 16px; font-size: 0.85rem; font-weight: 700; cursor: pointer;
-  box-shadow: 0 8px 18px rgba(10, 32, 23, 0.26); transition: transform 0.2s ease, background 0.2s ease;
+  box-shadow: 0 8px 18px rgba(35, 25, 74, 0.24); transition: transform 0.2s ease, background 0.2s ease;
 }
 .btn-card-guidebook:hover { background: var(--emerald-800); transform: translateY(-2px); }
 .btn-card-register { width: 82%; padding: 9px 18px; font-size: 0.86rem; }
@@ -554,7 +571,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .btn-card-bracket-link:hover { background: #ffffff; }
 
 /* ==================== KLASEMEN PEROLEHAN MEDALI FAKULTAS ==================== */
-.medals-section { background: linear-gradient(180deg, #f3ead6 0%, var(--cream-100) 100%); }
+.medals-section { background: linear-gradient(180deg, #eff8ff 0%, #f1edff 55%, #fdf1f6 100%); }
 .medal-podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: end; margin-bottom: 26px; }
 .podium-card {
   background: var(--cream-50); border: 2px solid var(--cream-300); border-radius: 24px;
@@ -607,7 +624,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .medal-table .num-col { text-align: center; }
 
 .rank-badge { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-weight: 800; font-size: 0.88rem; background: var(--cream-200); color: var(--emerald-950); }
-.rank-badge.rank-1 { background: #f2bd4e; color: #12372a; }
+.rank-badge.rank-1 { background: #f2bd4e; color: #211847; }
 .rank-badge.rank-2 { background: #cfd8df; color: #1f2e3a; }
 .rank-badge.rank-3 { background: #e3a77d; color: #401e06; }
 .fac-cell { display: flex; align-items: center; gap: 12px; }
@@ -653,7 +670,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .rules-ol li { color: var(--ink-700); font-size: 0.94rem; }
 
 /* ==================== JADWAL & HASIL ==================== */
-.schedule-section { background: linear-gradient(180deg, #f3ead6 0%, var(--cream-100) 100%); }
+.schedule-section { background: linear-gradient(180deg, #eff8ff 0%, #f1edff 54%, #fceff6 100%); }
 .schedule-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 22px; }
 .view-switch { display: inline-flex; background: var(--emerald-900); padding: 5px; border-radius: var(--radius-pill); gap: 4px; }
 .view-tab { background: transparent; color: rgba(250, 244, 230, 0.82); border: none; border-radius: var(--radius-pill); padding: 9px 20px; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
@@ -683,7 +700,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; font-weight: 800; padding: 4px 12px; border-radius: var(--radius-pill); }
 .status-pill.live { background: #ffe1e7; color: #b51f3e; }
 .status-pill.upcoming { background: var(--emerald-100); color: var(--emerald-800); }
-.status-pill.finished { background: #e9e4d7; color: var(--ink-700); }
+.status-pill.finished { background: #e8e7f6; color: var(--ink-700); }
 .sch-venue { font-size: 0.8rem; color: var(--ink-500); font-weight: 600; }
 
 .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
@@ -702,7 +719,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .result-mvp { font-weight: 700; color: var(--emerald-800); margin-bottom: 3px; }
 
 /* ==================== BAGAN PERTANDINGAN 6 TIM ==================== */
-.bracket-section { background: var(--cream-100); }
+.bracket-section { background: linear-gradient(180deg, #eef8ff 0%, #f2eeff 56%, #fbf0f7 100%); }
 .bracket-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
 .bracket-toolbar .sport-tabs { margin-bottom: 0; }
 .bracket-stage-card { background: var(--cream-50); border: 2px solid var(--emerald-900); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-soft); }
@@ -721,7 +738,7 @@ body.app-shell-mode .app-view.hero-section.active {
   align-items: stretch; min-width: 920px;
 }
 .bk-col { display: flex; flex-direction: column; }
-.bk-col-title { text-align: center; margin-bottom: 14px; padding: 8px 10px; background: rgba(18, 55, 42, 0.08); border-radius: 10px; }
+.bk-col-title { text-align: center; margin-bottom: 14px; padding: 8px 10px; background: rgba(73, 54, 142, 0.09); border-radius: 10px; }
 .bk-col-title span { display: block; font-family: var(--font-display); font-weight: 800; font-size: 0.96rem; color: var(--emerald-950); }
 .bk-col-title small { font-size: 0.71rem; font-weight: 700; color: var(--ink-500); }
 .bk-col-matches { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 24px; min-height: 320px; }
@@ -729,7 +746,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .bk-connectors { display: flex; align-items: stretch; padding-top: 56px; color: var(--emerald-700); }
 .bk-connectors svg { width: 100%; height: 100%; }
 
-.bk-match { background: #ffffff; border: 2px solid var(--cream-300); border-radius: 14px; overflow: hidden; box-shadow: 0 6px 16px rgba(12, 38, 29, 0.08); }
+.bk-match { background: #ffffff; border: 2px solid var(--cream-300); border-radius: 14px; overflow: hidden; box-shadow: 0 6px 16px rgba(35, 25, 74, 0.08); }
 .bk-match.is-final { border-color: var(--gold-500); box-shadow: 0 10px 24px rgba(224, 157, 36, 0.22); }
 .bk-match-head { background: var(--emerald-900); color: var(--cream-100); padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .bk-match.is-final .bk-match-head { background: linear-gradient(135deg, #a66c0a, #d9951f); color: #fffef7; }
@@ -743,7 +760,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .bk-team { display: flex; align-items: center; gap: 7px; padding: 10px; border-bottom: 1px solid var(--cream-200); font-size: 0.84rem; }
 .bk-team:last-child { border-bottom: none; }
 .bk-team[data-pick-slot] { cursor: pointer; }
-.bk-team[data-pick-slot]:hover { background: #f5f9f6; }
+.bk-team[data-pick-slot]:hover { background: #f3f1ff; }
 .bk-team.is-bye-slot { background: #fffbeb; }
 .bk-team.is-target-slot { background: #ffe8ee; box-shadow: inset 3px 0 0 var(--coral-600); }
 .bk-team.is-just-placed { animation: slotFlash 1.2s ease; }
@@ -754,7 +771,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .bk-slot-pill { font-size: 0.64rem; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: var(--emerald-100); color: var(--emerald-900); flex-shrink: 0; }
 .bk-slot-pill.bye { background: var(--gold-300); color: #6b4300; }
 .bk-team-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; color: var(--emerald-950); }
-.bk-team-name.is-empty { color: #93a39b; font-style: italic; font-weight: 500; }
+.bk-team-name.is-empty { color: #8c84b3; font-style: italic; font-weight: 500; }
 .bk-status { font-size: 0.62rem; font-weight: 800; padding: 2px 6px; border-radius: 999px; flex-shrink: 0; }
 .bk-status.win { background: #1f7a4e; color: #ffffff; }
 .bk-status.out { background: #c93b4b; color: #ffffff; }
@@ -778,7 +795,7 @@ body.app-shell-mode .app-view.hero-section.active {
 /* ==================== PORTAL PANITIA & DRAWING TM ==================== */
 .pin-gate-screen {
   min-height: 100vh; display: grid; place-items: center; padding: 24px;
-  background: radial-gradient(circle at 25% 15%, #1d5d46 0%, var(--emerald-950) 75%);
+  background: radial-gradient(circle at 22% 14%, #5741a6 0%, #2e2262 52%, #1d1540 100%);
 }
 .pin-card {
   width: min(460px, 100%); background: var(--cream-50); border: 2.5px solid var(--gold-400);
@@ -792,7 +809,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .pin-foot-links { margin-top: 18px; }
 .pin-foot-links a { color: var(--emerald-800); font-weight: 700; text-decoration: none; font-size: 0.88rem; }
 
-.tm-section { background: radial-gradient(circle at 20% 10%, #1c5a44 0%, var(--emerald-950) 75%); color: var(--cream-100); }
+.tm-section { background: radial-gradient(circle at 20% 10%, #523ea0 0%, #2b1f5b 52%, var(--emerald-950) 90%); color: var(--cream-100); }
 .tm-section.is-fullscreen { position: fixed; inset: 0; z-index: 1200; overflow-y: auto; padding: 24px 0 40px; }
 .banner-tm .section-kicker { background: rgba(242, 189, 78, 0.22); color: var(--gold-300); }
 .banner-tm .section-title { color: #ffffff; }
@@ -803,13 +820,13 @@ body.app-shell-mode .app-view.hero-section.active {
   justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 24px;
 }
 .tm-sport-picker { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.9rem; color: var(--gold-300); }
-.tm-mode-toggle { display: inline-flex; background: rgba(10, 30, 22, 0.72); padding: 4px; border-radius: var(--radius-pill); border: 1px solid rgba(250, 244, 230, 0.16); }
+.tm-mode-toggle { display: inline-flex; background: rgba(25, 18, 56, 0.72); padding: 4px; border-radius: var(--radius-pill); border: 1px solid rgba(231, 225, 255, 0.22); }
 .mode-btn { background: transparent; color: rgba(250, 244, 230, 0.82); border: none; border-radius: var(--radius-pill); padding: 8px 16px; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
 .mode-btn.active { background: var(--gold-400); color: var(--emerald-950); }
 .tm-utility-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .tm-workspace { display: grid; grid-template-columns: 440px 1fr; gap: 24px; align-items: start; }
 .tm-left-col { display: flex; flex-direction: column; gap: 20px; }
-.tm-panel-card { background: rgba(14, 46, 35, 0.9); border: 1.5px solid rgba(250, 244, 230, 0.2); border-radius: 22px; padding: 20px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28); }
+.tm-panel-card { background: rgba(33, 24, 71, 0.9); border: 1.5px solid rgba(231, 225, 255, 0.24); border-radius: 22px; padding: 20px; box-shadow: 0 18px 40px rgba(17, 11, 42, 0.3); }
 .tm-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
 .tm-panel-head h3 { margin: 0; font-family: var(--font-display); font-size: 1.15rem; color: var(--gold-300); }
 .tm-panel-head small { color: rgba(250, 244, 230, 0.76); font-size: 0.78rem; }
@@ -828,7 +845,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .wheel-pointer.pointer-kick { animation: pointerTick 0.12s ease; }
 @keyframes pointerTick { 0% { transform: translateX(-50%) rotate(0deg); } 50% { transform: translateX(-50%) rotate(-18deg); } 100% { transform: translateX(-50%) rotate(0deg); } }
 #drawing-wheel-canvas { cursor: pointer; display: block; }
-.tm-draw-announcement { background: rgba(10, 30, 22, 0.75); border: 1.5px solid rgba(242, 189, 78, 0.35); border-radius: 14px; padding: 12px 14px; text-align: center; font-size: 0.88rem; color: var(--cream-100); margin-bottom: 14px; }
+.tm-draw-announcement { background: rgba(24, 17, 54, 0.76); border: 1.5px solid rgba(255, 184, 112, 0.42); border-radius: 14px; padding: 12px 14px; text-align: center; font-size: 0.88rem; color: var(--cream-100); margin-bottom: 14px; }
 .tm-draw-announcement.celebrate { background: linear-gradient(135deg, rgba(224, 157, 36, 0.28), rgba(255, 115, 141, 0.25)); border-color: var(--gold-300); color: #fffdf5; }
 .wheel-controls { display: flex; flex-direction: column; gap: 10px; }
 .btn-spin-main { width: 100%; padding: 14px 20px; font-size: 1rem; letter-spacing: 0.04em; }
@@ -869,7 +886,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .admin-sch-score-pair { display: flex; align-items: center; gap: 5px; }
 .admin-sch-score-pair input { width: 100%; border: 1.5px solid var(--cream-300); border-radius: 7px; padding: 4px 6px; text-align: center; font-size: 0.82rem; font-weight: 700; }
 
-.publish-section { background: linear-gradient(180deg, #f3ead6 0%, var(--cream-100) 100%); }
+.publish-section { background: linear-gradient(180deg, #eff4fc 0%, var(--cream-100) 100%); }
 .publish-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; }
 .publish-steps-list { display: grid; gap: 12px; padding-left: 20px; color: var(--ink-700); font-size: 0.94rem; }
 .publish-steps-list code { background: var(--emerald-100); color: var(--emerald-950); padding: 2px 6px; border-radius: 6px; font-weight: 700; }
@@ -903,7 +920,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .footer-contact-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.9rem; }
 
 /* ==================== MODALS & FORMS ==================== */
-.modal-backdrop { position: fixed; inset: 0; background: rgba(8, 25, 19, 0.72); backdrop-filter: blur(5px); z-index: 1500; display: none; align-items: center; justify-content: center; padding: 20px; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(24, 17, 54, 0.72); z-index: 1500; display: none; align-items: center; justify-content: center; padding: 20px; }
 .modal-backdrop.open { display: flex; }
 .modal-card { background: var(--cream-50); border: 2px solid var(--emerald-900); border-radius: 22px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 28px 65px rgba(0, 0, 0, 0.42); animation: modalPop 0.22s ease; }
 @keyframes modalPop { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
@@ -993,8 +1010,8 @@ body.app-shell-mode .app-view.hero-section.active {
 
 /* ==================== V3: ANIMASI BERGERAK, LIVE TICKER & JUARA 3 ==================== */
 .live-ticker-bar {
-  background: linear-gradient(90deg, var(--emerald-950), #144332, var(--emerald-950));
-  border-bottom: 1.5px solid rgba(242, 189, 78, 0.35);
+  background: linear-gradient(90deg, #211847 0%, #3d2c7d 50%, #211847 100%);
+  border-bottom: 1.5px solid rgba(255, 184, 112, 0.36);
   color: var(--cream-100);
   display: flex;
   align-items: center;
@@ -1080,13 +1097,13 @@ body.app-shell-mode .app-view.hero-section.active {
 
 .floating-orbs { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
 .floating-orbs .orb {
-  position: absolute; border-radius: 50%; opacity: 0.24;
+  position: absolute; border-radius: 50%; opacity: 0.32;
   will-change: transform;
   animation: orbDrift 14s ease-in-out infinite alternate;
 }
-.orb-1 { width: 320px; height: 320px; background: radial-gradient(circle, var(--gold-400) 0%, transparent 70%); top: 6%; left: 4%; }
-.orb-2 { width: 360px; height: 360px; background: radial-gradient(circle, var(--coral-400) 0%, transparent 70%); bottom: 8%; right: 6%; animation-delay: 2s; }
-.orb-3 { width: 260px; height: 260px; background: radial-gradient(circle, #74e3a8 0%, transparent 70%); top: 42%; right: 20%; animation-delay: 4s; }
+.orb-1 { width: 320px; height: 320px; background: radial-gradient(circle, #ffe1a8 0%, transparent 70%); top: 6%; left: 4%; }
+.orb-2 { width: 360px; height: 360px; background: radial-gradient(circle, #ffa5b7 0%, transparent 70%); bottom: 8%; right: 6%; animation-delay: 2s; }
+.orb-3 { width: 280px; height: 280px; background: radial-gradient(circle, #a5ebe0 0%, transparent 70%); top: 42%; right: 18%; animation-delay: 4s; }
 @keyframes orbDrift {
   from { transform: translate3d(0, 0, 0) scale(1); }
   to { transform: translate3d(22px, -20px, 0) scale(1.08); }
@@ -1135,7 +1152,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .bk-match.is-third .bk-match-head { background: linear-gradient(135deg, #874719, #be6b2c); color: #fffaf5; }
 .bk-team.is-silver-row { background: #f2f5f8; }
 .bk-team.is-to-bronze { background: #fff7f0; }
-.bk-status.gold { background: #f2bd4e; color: #12372a; }
+.bk-status.gold { background: #f2bd4e; color: #211847; }
 .bk-status.silver { background: #cfd8df; color: #1e2d38; }
 .bk-status.bronze { background: #d6854d; color: #ffffff; }
 .bk-status.bronze-next { background: #fae0c8; color: #7c3b0e; }
@@ -1146,7 +1163,7 @@ body.app-shell-mode .app-view.hero-section.active {
   display: flex; flex-direction: column; gap: 1px;
   background: rgba(255, 255, 255, 0.16);
 }
-.bk-champion-card.has-champion .champ-medal-row { background: rgba(18, 55, 42, 0.12); }
+.bk-champion-card.has-champion .champ-medal-row { background: rgba(35, 25, 74, 0.12); }
 .champ-medal-row b { font-size: 0.78rem; }
 
 /* Dropdown Fakultas di Daftar 6 Tim TM + Kotak Medali Otomatis Panitia */
@@ -1190,7 +1207,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .prelaunch-tag { background: var(--emerald-800) !important; color: var(--gold-300) !important; }
 
 .empty-notice-card {
-  background: linear-gradient(155deg, var(--cream-50) 0%, #f6edd9 100%);
+  background: linear-gradient(155deg, #ffffff 0%, #eff2ff 100%);
   border: 2px dashed var(--emerald-700);
   border-radius: 24px;
   padding: 40px 28px;
@@ -1231,7 +1248,7 @@ body.app-shell-mode .app-view.hero-section.active {
   display: grid;
   place-items: center;
   margin: 0 auto 12px;
-  box-shadow: 0 10px 22px rgba(18, 55, 42, 0.22);
+  box-shadow: 0 10px 22px rgba(35, 25, 74, 0.2);
   flex-shrink: 0;
 }
 
@@ -1316,15 +1333,15 @@ body.app-shell-mode .app-view.hero-section.active {
 .hero-welcome-box {
   position: relative;
   overflow: hidden;
-  border: 2px solid rgba(242, 189, 78, 0.55);
-  box-shadow: 0 28px 70px rgba(8, 28, 20, 0.45), inset 0 0 40px rgba(242, 189, 78, 0.08);
+  border: 2px solid rgba(255, 224, 168, 0.52);
+  box-shadow: 0 28px 70px rgba(27, 19, 60, 0.42), inset 0 0 42px rgba(176, 230, 253, 0.12);
 }
 
 .hero-welcome-box::before {
   content: '';
   position: absolute;
   inset: -2px;
-  background: linear-gradient(115deg, transparent 32%, rgba(255, 224, 130, 0.16) 50%, transparent 68%);
+  background: linear-gradient(115deg, transparent 32%, rgba(176, 230, 253, 0.2) 50%, transparent 68%);
   transform: translateX(-120%);
   animation: heroGlassSweep 7s ease-in-out infinite;
   pointer-events: none;
@@ -1349,7 +1366,7 @@ body.app-shell-mode .app-view.hero-section.active {
   line-height: 1.15;
   margin: 0 0 10px;
   letter-spacing: 0.04em;
-  background: linear-gradient(100deg, #fff9e3 0%, #ffe082 48%, #f2bd4e 100%);
+  background: linear-gradient(100deg, #fff8ec 0%, #ffc88a 38%, #ffa6b6 70%, #a5ebe0 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1390,9 +1407,9 @@ body.app-shell-mode .app-view.hero-section.active {
   margin: 0 auto;
   padding: 22px 26px;
   border-radius: 22px;
-  background: linear-gradient(135deg, rgba(16, 86, 56, 0.92) 0%, rgba(18, 55, 42, 0.95) 55%, rgba(149, 43, 43, 0.72) 100%);
+  background: linear-gradient(135deg, rgba(46, 34, 98, 0.94) 0%, rgba(76, 54, 148, 0.94) 55%, rgba(217, 91, 118, 0.82) 100%);
   border: 2px solid var(--gold-400);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.32), 0 0 28px rgba(242, 189, 78, 0.25);
+  box-shadow: 0 18px 42px rgba(24, 16, 58, 0.36), 0 0 28px rgba(240, 123, 146, 0.25);
 }
 
 .phase-live-pill {
@@ -1443,9 +1460,9 @@ body.app-shell-mode .app-view.hero-section.active {
   margin: 0 auto;
   padding: 24px 28px;
   border-radius: 24px;
-  background: radial-gradient(circle at 50% 0%, rgba(242, 189, 78, 0.42) 0%, rgba(18, 55, 42, 0.96) 72%);
+  background: radial-gradient(circle at 50% 0%, rgba(255, 200, 102, 0.44) 0%, rgba(44, 31, 92, 0.96) 72%);
   border: 2.5px solid var(--gold-300);
-  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.4), 0 0 36px rgba(255, 224, 130, 0.35);
+  box-shadow: 0 22px 50px rgba(24, 16, 58, 0.4), 0 0 36px rgba(255, 224, 130, 0.35);
 }
 
 .phase-trophy-float {
@@ -1513,7 +1530,7 @@ body.app-shell-mode .app-view.hero-section.active {
 }
 
 .phase-champ-medals > .champ-medal-pill.champ-pt-pill {
-  background: linear-gradient(135deg, #1b5c43 0%, #103b2b 100%);
+  background: linear-gradient(135deg, #4b3896 0%, #2b1f5b 100%);
   color: var(--gold-300);
   border-color: var(--gold-400);
 }
@@ -1526,9 +1543,9 @@ body.app-shell-mode .app-view.hero-section.active {
   flex-wrap: wrap;
   gap: 6px;
   font-size: 0.86rem;
-  color: rgba(250, 244, 230, 0.92);
-  background: rgba(10, 32, 24, 0.45);
-  border: 1px solid rgba(250, 244, 230, 0.2);
+  color: rgba(244, 247, 255, 0.94);
+  background: rgba(25, 18, 56, 0.5);
+  border: 1px solid rgba(231, 225, 255, 0.28);
   border-radius: var(--radius-pill);
   padding: 6px 16px;
 }
@@ -1589,9 +1606,9 @@ body.app-shell-mode .app-view.hero-section.active {
   width: 82%;
   padding: 8px 14px;
   border-radius: var(--radius-pill);
-  background: rgba(12, 38, 29, 0.72);
-  color: rgba(250, 244, 230, 0.85);
-  border: 1px dashed rgba(250, 244, 230, 0.4);
+  background: rgba(35, 25, 74, 0.78);
+  color: rgba(244, 247, 255, 0.92);
+  border: 1px dashed rgba(231, 225, 255, 0.45);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -1627,9 +1644,9 @@ body.app-shell-mode .app-view.hero-section.active {
 
 /* ==================== V4: PAGE 4 SCHEDULE LINK CHIP & FULL CTA ==================== */
 .auto-link-chip {
-  background: rgba(34, 102, 77, 0.14) !important;
+  background: rgba(99, 78, 179, 0.14) !important;
   color: var(--emerald-900) !important;
-  border: 1px solid rgba(34, 102, 77, 0.35);
+  border: 1px solid rgba(99, 78, 179, 0.34);
 }
 
 .full-schedule-cta-row {
@@ -1689,7 +1706,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .medal-table tr.tier-bronze-row td:first-child { box-shadow: inset 5px 0 0 #c67c46; }
 
 /* ==================== V4: PAGE 6 EDITORIAL BERITA OLIMIPADE ==================== */
-.news-section { background: linear-gradient(180deg, var(--cream-100) 0%, #f1e6cf 100%); }
+.news-section { background: linear-gradient(180deg, #eff8ff 0%, #f1edff 54%, #fceff6 100%); }
 
 .news-filter-pills {
   display: flex;
@@ -1711,7 +1728,7 @@ body.app-shell-mode .app-view.hero-section.active {
   cursor: pointer;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
-.news-featured-card:hover { transform: translateY(-4px); box-shadow: 0 24px 48px rgba(12, 38, 29, 0.22); }
+.news-featured-card:hover { transform: translateY(-4px); box-shadow: 0 24px 48px rgba(35, 25, 74, 0.2); }
 
 .news-feat-media {
   min-height: 270px;
@@ -1729,7 +1746,7 @@ body.app-shell-mode .app-view.hero-section.active {
 .news-card:hover .news-card-img img { transform: scale(1.05); }
 
 .news-placeholder-art {
-  background: radial-gradient(circle at 25% 20%, #247154 0%, var(--emerald-950) 80%);
+  background: radial-gradient(circle at 25% 20%, #5c46ab 0%, #2a1e59 62%, var(--emerald-950) 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1901,8 +1918,8 @@ body.app-shell-mode .app-view.hero-section.active {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(10, 30, 22, 0.72);
-  border: 1px solid rgba(242, 189, 78, 0.42);
+  background: rgba(25, 18, 56, 0.74);
+  border: 1px solid rgba(255, 184, 112, 0.44);
   border-radius: var(--radius-pill);
   padding: 6px 14px;
   font-size: 0.82rem;
@@ -2021,7 +2038,7 @@ body.app-shell-mode .app-view.hero-section.active {
 }
 .medal-dot-gold {
   background: linear-gradient(145deg, #ffe58f, #d9931a);
-  color: #12372a;
+  color: #211847;
   border: 1.5px solid #a86b06;
 }
 .medal-dot-silver {
@@ -2263,7 +2280,7 @@ body.app-shell-mode .app-view.active {
   animation: viewEnter 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .modal-backdrop {
-  background: rgba(8, 25, 19, 0.78);
+  background: rgba(24, 17, 54, 0.78);
   backdrop-filter: none;
 }
 .mascot-stage {
@@ -2292,12 +2309,12 @@ body.app-shell-mode .app-view.active {
   align-items: center;
   padding: 36px 0 46px;
   overflow: hidden;
-  background: #5ba7db;
+  background: linear-gradient(180deg, #76cef8 0%, #b0e6fd 52%, #e6e3ff 100%);
 }
 
 /* Sponsor Showcase di Bawah Page 1 */
 .home-sponsor-band {
-  background: linear-gradient(180deg, var(--cream-100) 0%, #f2e8d2 100%);
+  background: linear-gradient(180deg, #eff8ff 0%, #efeaff 100%);
   padding: 58px 0 38px;
   text-align: center;
 }
@@ -2334,21 +2351,21 @@ body.app-shell-mode .app-view.active {
   width: 248px;
   height: 112px;
   background: #ffffff;
-  border: 1.5px solid rgba(18, 55, 42, 0.14);
+  border: 1.5px solid rgba(73, 54, 142, 0.16);
   border-radius: 16px;
   padding: 14px 20px;
   display: flex;
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  box-shadow: 0 8px 22px rgba(12, 38, 29, 0.08);
+  box-shadow: 0 8px 22px rgba(35, 25, 74, 0.08);
   will-change: transform;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.28s ease;
 }
 .sponsor-logo-card:hover {
   transform: translate3d(0, -4px, 0);
-  border-color: var(--gold-400);
-  box-shadow: 0 14px 30px rgba(12, 38, 29, 0.14), 0 0 0 3px rgba(242, 189, 78, 0.16);
+  border-color: var(--coral-500);
+  box-shadow: 0 14px 30px rgba(35, 25, 74, 0.14), 0 0 0 3px rgba(240, 123, 146, 0.18);
 }
 .sponsor-logo-card img {
   max-width: 100%;
@@ -2374,8 +2391,8 @@ body.app-shell-mode .app-view.active {
   width: min(380px, 100%);
   padding: 24px 28px;
   border-radius: 18px;
-  background: rgba(255, 253, 247, 0.86);
-  border: 1.5px dashed rgba(18, 55, 42, 0.28);
+  background: rgba(255, 255, 255, 0.88);
+  border: 1.5px dashed rgba(73, 54, 142, 0.28);
   color: var(--emerald-900);
   display: flex;
   flex-direction: column;
@@ -2386,7 +2403,7 @@ body.app-shell-mode .app-view.active {
 
 /* Footer Berilustrasi Stadion + Efek Tipis + 4 Kolom Medsos */
 .home-site-footer {
-  background: linear-gradient(180deg, var(--cream-100) 0%, #f2e8d2 45%);
+  background: linear-gradient(180deg, #eff0ff 0%, #e7e5ff 45%);
   color: var(--cream-100);
   position: relative;
 }
@@ -2415,7 +2432,7 @@ body.app-shell-mode .app-view.active {
 .home-footer-main {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(180deg, #0e2f23 0%, #092017 100%);
+  background: linear-gradient(180deg, #2b1f59 0%, #1a123b 100%);
   padding: 40px 0 28px;
 }
 .home-footer-main::before {
@@ -2424,16 +2441,16 @@ body.app-shell-mode .app-view.active {
   top: 0;
   left: 0;
   right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent 5%, rgba(242, 189, 78, 0.72) 50%, transparent 95%);
+  height: 2.5px;
+  background: linear-gradient(90deg, transparent 5%, #76cef8 28%, #ffa5b7 52%, #ffe1a8 76%, transparent 95%);
 }
 .home-footer-main::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 88% 18%, rgba(242, 189, 78, 0.08) 0%, transparent 45%),
-              radial-gradient(circle at 12% 85%, rgba(46, 132, 98, 0.14) 0%, transparent 48%);
+  background: radial-gradient(circle at 88% 18%, rgba(255, 165, 183, 0.14) 0%, transparent 45%),
+              radial-gradient(circle at 12% 85%, rgba(118, 206, 248, 0.16) 0%, transparent 48%);
 }
 .home-footer-main .container {
   position: relative;
@@ -2529,7 +2546,7 @@ body.app-shell-mode .app-view.active {
 
 /* Strip Jadwal (Kapan & Dimana) di Dalam Kartu Bagan */
 .bk-match-schedule {
-  background: #f5efe0;
+  background: #f2f4ff;
   border-top: 1px dashed var(--cream-300);
   padding: 5px 10px;
   display: flex;
@@ -2550,7 +2567,7 @@ body.app-shell-mode .app-view.active {
 
 /* Berita: Video Embed & PDF Lampiran */
 .media-chip {
-  background: rgba(18, 55, 42, 0.1) !important;
+  background: rgba(73, 54, 142, 0.1) !important;
   color: var(--emerald-900) !important;
   display: inline-flex;
   align-items: center;
@@ -2561,7 +2578,7 @@ body.app-shell-mode .app-view.active {
   aspect-ratio: 16 / 9;
   border-radius: 14px;
   overflow: hidden;
-  background: #0c1f18;
+  background: #1a123b;
   margin-bottom: 16px;
   border: 1.5px solid var(--cream-300);
 }
@@ -2654,7 +2671,7 @@ body.app-shell-mode .app-view.active {
   cursor: pointer;
   justify-self: start;
 }
-.btn-tiny-light:hover { background: #d5ecdf; }
+.btn-tiny-light:hover { background: #dfd9ff; }
 
 .sch-btn-pair {
   display: flex;
@@ -3364,7 +3381,7 @@ body.app-shell-mode .app-view.active {
 
 /* 3. Lencana Logo Tim / Prodi Seragam dengan Nuansa Warna Unik */
 .prodi-logo-badge {
-  --prodi-accent: #184a38;
+  --prodi-accent: #49368e;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3468,7 +3485,7 @@ body.app-shell-mode .app-view.active {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 25%, color-mix(in srgb, var(--prodi-accent, #184a38) 14%, transparent) 0%, transparent 70%);
+  background: radial-gradient(circle at 50% 25%, color-mix(in srgb, var(--prodi-accent, #49368e) 14%, transparent) 0%, transparent 70%);
   pointer-events: none;
   z-index: 0;
 }
@@ -3535,11 +3552,11 @@ body.app-shell-mode .app-view.active {
   flex-direction: column;
   gap: 14px;
   padding: 20px 22px;
-  background: linear-gradient(150deg, #0d2b20 0%, #154231 58%, #103226 100%);
-  color: #faf4e6;
-  border: 2px solid #ff738d;
+  background: linear-gradient(150deg, #22174a 0%, #3a2978 58%, #281d57 100%);
+  color: #f4f7ff;
+  border: 2px solid #f07b92;
   border-radius: 20px;
-  box-shadow: 0 14px 32px rgba(12, 38, 29, 0.22);
+  box-shadow: 0 14px 32px rgba(35, 25, 74, 0.24);
 }
 .pub-live-top {
   display: flex;
@@ -3619,8 +3636,8 @@ body.app-shell-mode .app-view.active {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 14px;
-  background: rgba(8, 26, 19, 0.56);
-  border: 1px solid rgba(242, 189, 78, 0.26);
+  background: rgba(20, 14, 48, 0.56);
+  border: 1px solid rgba(176, 230, 253, 0.3);
   border-radius: 16px;
   padding: 16px 18px;
 }
@@ -3804,7 +3821,7 @@ body.app-shell-mode .app-view.active {
 .sch-wait-chip {
   display: inline-block;
   text-align: center;
-  background: #eae6dc;
+  background: #eae9f6;
   color: var(--ink-500);
   font-size: 0.76rem;
   font-weight: 700;
@@ -3816,7 +3833,7 @@ body.app-shell-mode .app-view.active {
   max-width: 780px;
 }
 .live-console-head {
-  background: linear-gradient(135deg, #0d2b20 0%, #194b39 100%);
+  background: linear-gradient(135deg, #251a52 0%, #44328a 100%);
 }
 .lc-section {
   background: #ffffff;
@@ -3901,9 +3918,9 @@ body.app-shell-mode .app-view.active {
 }
 
 .lc-timer-box {
-  background: linear-gradient(135deg, #0d2b20, #164433);
-  color: #faf4e6;
-  border: 2px solid rgba(242, 189, 78, 0.45);
+  background: linear-gradient(135deg, #251a52, #3e2d7d);
+  color: #f4f7ff;
+  border: 2px solid rgba(176, 230, 253, 0.42);
   border-radius: 16px;
   padding: 14px 16px;
   margin-bottom: 14px;
@@ -4391,11 +4408,11 @@ html, body {
   box-shadow: 0 4px 16px rgba(214, 133, 62, 0.4);
 }
 
-/* LIVE Reguler — Arena Zamrud Broadcast */
+/* LIVE Reguler — Arena Royal Indigo Broadcast */
 .schedule-card.pub-live-card.stage-regular {
-  background: radial-gradient(circle at 50% 0%, #236d52 0%, #103729 52%, #092017 100%);
-  border: 2px solid #ff738d;
-  box-shadow: 0 16px 36px rgba(10, 38, 28, 0.34), 0 0 20px rgba(255, 115, 141, 0.18);
+  background: radial-gradient(circle at 50% 0%, #5843aa 0%, #312369 52%, #1d1540 100%);
+  border: 2px solid #f07b92;
+  box-shadow: 0 16px 36px rgba(31, 22, 68, 0.34), 0 0 22px rgba(240, 123, 146, 0.22);
 }
 
 /* LIVE Perebutan Juara 3 — Perunggu Keemasan */
@@ -4679,7 +4696,7 @@ html, body {
   transition: background 0.16s ease;
 }
 .fac-cell-clickable:hover {
-  background: rgba(18, 55, 42, 0.08);
+  background: rgba(73, 54, 142, 0.08);
 }
 .fac-cell-clickable:hover strong {
   color: var(--crimson-600);
@@ -4695,9 +4712,9 @@ html, body {
   overflow: hidden;
   border-radius: 18px;
   padding: 20px;
-  background: linear-gradient(140deg, #103528 0%, #1c5742 100%);
-  color: #faf4e6;
-  border: 2px solid color-mix(in srgb, var(--prodi-accent, #e09d24) 65%, #f2bd4e);
+  background: linear-gradient(140deg, #271b54 0%, #483591 100%);
+  color: #f4f7ff;
+  border: 2px solid color-mix(in srgb, var(--prodi-accent, #ffb870) 65%, #ffe4a8);
   margin-bottom: 14px;
 }
 .pd-hero-bg-logo {
@@ -4956,8 +4973,8 @@ html, body {
   border-radius: 20px;
   padding: 16px;
   margin-bottom: 14px;
-  background: radial-gradient(circle at 50% 0%, #21684e 0%, #0e3225 58%, #092017 100%);
-  border: 2px solid rgba(242, 189, 78, 0.45);
+  background: radial-gradient(circle at 50% 0%, #5641a6 0%, #2d2061 58%, #1a123b 100%);
+  border: 2px solid rgba(176, 230, 253, 0.45);
 }
 .lc-stage-arena::before {
   content: '';
@@ -4988,17 +5005,17 @@ html, body {
   background: linear-gradient(125deg, #54260b 0%, #a85c24 55%, #6e3512 100%);
 }
 .lc-stage-arena .lc-scoreboard {
-  background: rgba(8, 24, 18, 0.56);
-  border: 1.5px solid rgba(255, 232, 148, 0.28);
+  background: rgba(20, 14, 48, 0.56);
+  border: 1.5px solid rgba(176, 230, 253, 0.3);
 }
 .lc-stage-arena .lc-timer-box {
-  background: rgba(8, 24, 18, 0.62);
+  background: rgba(20, 14, 48, 0.64);
 }
 
 /* Mode FULL SCREEN Live Skor Panitia (Siap Tampil di Layar Proyektor / TV Arena) */
 .modal-backdrop.is-fullscreen-board {
   padding: 0;
-  background: #071912;
+  background: #171033;
 }
 .modal-backdrop.is-fullscreen-board .live-console-modal {
   width: 100vw;
@@ -5010,7 +5027,7 @@ html, body {
 }
 .modal-backdrop.is-fullscreen-board .modal-body {
   padding: 20px 28px 34px;
-  background: linear-gradient(180deg, #0b231a 0%, #103226 100%);
+  background: linear-gradient(180deg, #1d1540 0%, #2b1f5b 100%);
 }
 .modal-backdrop.is-fullscreen-board .lc-stage-arena {
   padding: 28px 32px;
@@ -5069,6 +5086,216 @@ html, body {
   .modal-backdrop.is-fullscreen-board .lc-stage-arena {
     padding: 14px 12px;
   }
+}
+
+/* ==================== V5: OLIMIPADE 2027 PASTEL SKY-LAVENDER-CORAL ANIMASI & PANEL PANITIA SIMPLE ==================== */
+
+/* Pause semua animasi termasuk pseudo-elements pada halaman yang sedang tidak aktif (60 FPS) */
+body.app-shell-mode .app-view:not(.active),
+body.app-shell-mode .app-view:not(.active)::before,
+body.app-shell-mode .app-view:not(.active)::after,
+body.app-shell-mode .app-view:not(.active) * {
+  animation-play-state: paused !important;
+}
+
+/* Dekorasi Pastel Mengambang Lembut di Setiap Halaman Web Publik (GPU-Composited Only) */
+body:not(.panitia-body) .app-view.section {
+  position: relative;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+body:not(.panitia-body) .app-view.section > .container {
+  position: relative;
+  z-index: 2;
+}
+body:not(.panitia-body) .app-view.section:not(.competitions-section)::before,
+body:not(.panitia-body) .app-view.section:not(.competitions-section)::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform;
+}
+body:not(.panitia-body) .app-view.section:not(.competitions-section)::before {
+  width: 380px;
+  height: 380px;
+  top: -70px;
+  left: -90px;
+  background: radial-gradient(circle, rgba(118, 206, 248, 0.34) 0%, rgba(176, 230, 253, 0.14) 48%, transparent 72%);
+  animation: pageAmbientDriftA 13s ease-in-out infinite alternate;
+}
+body:not(.panitia-body) .app-view.section:not(.competitions-section)::after {
+  width: 420px;
+  height: 420px;
+  bottom: 40px;
+  right: -110px;
+  background: radial-gradient(circle, rgba(255, 165, 183, 0.3) 0%, rgba(202, 190, 249, 0.16) 50%, transparent 74%);
+  animation: pageAmbientDriftB 15s ease-in-out infinite alternate;
+}
+
+/* Nuansa Pastel Khusus per Halaman agar Segar & Hidup */
+body:not(.panitia-body) .about-section::after {
+  background: radial-gradient(circle, rgba(165, 235, 224, 0.34) 0%, rgba(202, 190, 249, 0.16) 52%, transparent 74%);
+}
+body:not(.panitia-body) .medals-section::before {
+  background: radial-gradient(circle, rgba(255, 225, 168, 0.38) 0%, rgba(255, 165, 183, 0.14) 50%, transparent 72%);
+}
+body:not(.panitia-body) .bracket-section::after {
+  background: radial-gradient(circle, rgba(176, 230, 253, 0.34) 0%, rgba(165, 235, 224, 0.16) 50%, transparent 74%);
+}
+body:not(.panitia-body) .news-section::before {
+  background: radial-gradient(circle, rgba(255, 165, 183, 0.3) 0%, rgba(255, 225, 168, 0.16) 48%, transparent 72%);
+}
+
+@keyframes pageAmbientDriftA {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(32px, 24px, 0) scale(1.08); }
+}
+@keyframes pageAmbientDriftB {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-30px, -22px, 0) scale(1.07); }
+}
+
+/* Animasi Masuk Header & Elemen Setiap Halaman Aktif Web Publik */
+body:not(.panitia-body) .app-view.active .section-banner {
+  animation: bannerRiseIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes bannerRiseIn {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+body:not(.panitia-body) .section-kicker {
+  background: linear-gradient(135deg, rgba(240, 123, 146, 0.16), rgba(127, 106, 209, 0.14));
+  color: #b2415b;
+  border: 1px solid rgba(240, 123, 146, 0.28);
+}
+
+/* Aksen Tombol & Garis Ornamen Hero */
+.hero-ornament-line span {
+  background: linear-gradient(90deg, transparent, #a5ebe0, #ffa5b7, #ffe1a8, transparent);
+}
+.hero-ornament-line i {
+  background: #ffa5b7;
+  box-shadow: 0 0 12px rgba(255, 165, 183, 0.8);
+}
+.btn-coral {
+  background: linear-gradient(135deg, #ffa5b7 0%, #f07b92 52%, #ff9b85 100%);
+  color: #211847;
+}
+.btn-coral:hover {
+  box-shadow: 0 14px 30px rgba(240, 123, 146, 0.45);
+}
+.btn-emerald-light {
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--emerald-900);
+  border-color: rgba(231, 225, 255, 0.92);
+}
+.btn-gold-outline {
+  border-color: rgba(255, 224, 168, 0.65);
+  color: #ffe4a8;
+}
+.btn-gold-outline:hover {
+  background: rgba(255, 224, 168, 0.16);
+}
+.hero-highlight-strip {
+  background: rgba(255, 255, 255, 0.95);
+  border: 2px solid rgba(73, 54, 142, 0.26);
+  box-shadow: 0 18px 36px rgba(35, 25, 74, 0.18);
+}
+.schedule-card:hover {
+  transform: translate3d(0, -3px, 0);
+  border-color: var(--emerald-700);
+}
+.mascot-showcase {
+  background: linear-gradient(135deg, #251a52 0%, #44328a 58%, #5e44ad 100%);
+  border-color: rgba(176, 230, 253, 0.42);
+}
+.mascot-custom-img {
+  background: radial-gradient(circle, #e7f6ff 0%, #e5e0ff 100%);
+  border-color: #a5ebe0;
+}
+.about-section .parchment-card,
+.medals-section .medal-table-card,
+.bracket-section .bracket-stage-card,
+.rules-section .specific-rules-panel,
+.rules-embedded-block .specific-rules-panel {
+  border-color: rgba(73, 54, 142, 0.22);
+}
+.theme-origin-box {
+  background: linear-gradient(135deg, #2b1f5b 0%, #46348c 100%);
+  border-left-color: var(--coral-400);
+}
+.pillar-icon {
+  background: linear-gradient(135deg, #332569 0%, #5b45ad 100%);
+  color: #ffe4a8;
+}
+.sync-pill {
+  background: rgba(165, 235, 224, 0.22);
+  color: #c2faf0;
+  border-color: rgba(165, 235, 224, 0.42);
+}
+
+/* ==================== PANEL PANITIA: VERSI BERSIH, MINIMALIS & SIMPLE ==================== */
+body.panitia-body {
+  background: #f2f5fc;
+  color: var(--ink-900);
+}
+body.panitia-body .navbar-panitia {
+  background: #2b1f59;
+  border-bottom: 2px solid rgba(176, 230, 253, 0.24);
+  box-shadow: 0 4px 14px rgba(27, 19, 60, 0.14);
+}
+body.panitia-body .app-view.section:not(.tm-section) {
+  background: #f2f5fc;
+}
+body.panitia-body .section-banner {
+  animation: none;
+}
+body.panitia-body .parchment-card,
+body.panitia-body .cms-card,
+body.panitia-body .admin-faculty-card,
+body.panitia-body .schedule-card,
+body.panitia-body .bracket-stage-card,
+body.panitia-body .specific-rules-panel {
+  background: #ffffff;
+  border: 1.5px solid #d6dcf2;
+  box-shadow: 0 4px 14px rgba(35, 25, 74, 0.05);
+}
+body.panitia-body .schedule-card:hover {
+  transform: none;
+  border-color: var(--emerald-700);
+}
+body.panitia-body .cms-pill.status-emerald {
+  background: #ece9ff;
+  border-color: #b7abed;
+  color: #2b1f59;
+}
+body.panitia-body .multi-op-banner {
+  background: #eef4ff;
+  border: 1.5px solid #c5d6fa;
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.84rem;
+  color: #261c52;
+}
+body.panitia-body .multi-op-banner strong {
+  color: #2e2262;
+}
+body.panitia-body .multi-op-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2ca870;
+  margin-right: 6px;
+  vertical-align: middle;
 }
 
 /* ==================== PRINT STYLES (CETAK GUIDEBOOK & BAGAN TM) ==================== */

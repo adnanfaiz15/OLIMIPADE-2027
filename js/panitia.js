@@ -51,6 +51,19 @@
   let panitiaTimerInterval = null;
   const firedPanitiaBuzzers = new Set();
 
+  // Multi-Operator Cloud Sync State (Diff-based PATCH + Live Auto-Pull)
+  let lastCloudStamp = 0;
+  let hasConfirmedCloudSchema = false;
+  let cloudAutoPullTimer = null;
+  let isCloudPushInFlight = false;
+  let pendingCloudRepush = false;
+  let pendingCloudForceFull = false;
+  let lastSyncedSections = {};
+  let lastSyncedBrackets = {};
+  let lastSyncedSchedulesMap = {};
+  let lastSyncedScheduleIds = [];
+  const TOP_SYNC_KEYS = ['settings', 'sponsors', 'prodis', 'competitions', 'generalRules', 'days', 'news'];
+
   // ==================== HELPERS ====================
   function escapeHtml(s) {
     return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -229,9 +242,82 @@
     return (saved && saved.trim()) || (DATA.ADMIN_CONFIG.cloudSyncUrl || '').trim();
   }
 
+  function getChildCloudUrl(baseUrl, childPath) {
+    const clean = String(baseUrl || '').trim();
+    if (!clean || !/\.json(\?.*)?$/i.test(clean)) return '';
+    return clean.replace(/\.json(\?.*)?$/i, `/${childPath}.json$1`);
+  }
+
+  function normalizeSchedulesArray(raw) {
+    if (Array.isArray(raw)) return raw.filter((x) => x && typeof x === 'object');
+    if (raw && typeof raw === 'object') return Object.values(raw).filter((x) => x && typeof x === 'object');
+    return [];
+  }
+
+  function captureSyncedSnapshot(payload) {
+    const src = payload || buildSharedPayload();
+    const secSnap = {};
+    TOP_SYNC_KEYS.forEach((k) => { secSnap[k] = JSON.stringify(src[k] ?? null); });
+    lastSyncedSections = secSnap;
+
+    const brSnap = {};
+    const brObj = src.brackets && typeof src.brackets === 'object' ? src.brackets : {};
+    Object.keys(brObj).forEach((sid) => { brSnap[sid] = JSON.stringify(brObj[sid]); });
+    lastSyncedBrackets = brSnap;
+
+    const schArr = normalizeSchedulesArray(src.schedules);
+    const schMap = {};
+    const schIds = [];
+    schArr.forEach((s) => {
+      if (s && s.id) {
+        schMap[s.id] = JSON.stringify(s);
+        schIds.push(s.id);
+      }
+    });
+    lastSyncedSchedulesMap = schMap;
+    lastSyncedScheduleIds = schIds;
+  }
+
+  function computeDirtyDiff(payload) {
+    const dirtyTopKeys = [];
+    TOP_SYNC_KEYS.forEach((k) => {
+      if (JSON.stringify(payload[k] ?? null) !== lastSyncedSections[k]) {
+        dirtyTopKeys.push(k);
+      }
+    });
+
+    const dirtyBracketSports = [];
+    const brObj = payload.brackets && typeof payload.brackets === 'object' ? payload.brackets : {};
+    Object.keys(brObj).forEach((sid) => {
+      if (JSON.stringify(brObj[sid]) !== lastSyncedBrackets[sid]) {
+        dirtyBracketSports.push(sid);
+      }
+    });
+
+    const curSchedules = normalizeSchedulesArray(payload.schedules);
+    const curIds = curSchedules.map((s) => s.id).filter(Boolean);
+    const curIdSet = new Set(curIds);
+    const changedScheduleIds = [];
+    curSchedules.forEach((s) => {
+      if (s && s.id && JSON.stringify(s) !== lastSyncedSchedulesMap[s.id]) {
+        changedScheduleIds.push(s.id);
+      }
+    });
+    const deletedScheduleIds = lastSyncedScheduleIds.filter((id) => !curIdSet.has(id));
+    const schedulesOrderChanged = curIds.length !== lastSyncedScheduleIds.length || curIds.some((id, idx) => id !== lastSyncedScheduleIds[idx]);
+    const schedulesDirty = changedScheduleIds.length > 0 || deletedScheduleIds.length > 0 || schedulesOrderChanged;
+
+    return { dirtyTopKeys, dirtyBracketSports, schedulesDirty, changedScheduleIds, deletedScheduleIds };
+  }
+
   function setSyncBadge(text) {
     const el = document.getElementById('p-sync-badge');
     if (el) el.textContent = text;
+  }
+
+  function updateMultiOpIndicator(msg) {
+    const el = document.getElementById('multi-op-status-text');
+    if (el) el.textContent = msg;
   }
 
   // ==================== NORMALIZATION & STATE SYNC ====================
@@ -330,7 +416,7 @@
       pState.brackets = nextBrackets;
     }
     pState.days = Array.isArray(parsed.days) ? parsed.days : [];
-    pState.schedules = Array.isArray(parsed.schedules) ? parsed.schedules : [];
+    pState.schedules = normalizeSchedulesArray(parsed.schedules);
     pState.news = Array.isArray(parsed.news) ? parsed.news : [];
     return true;
   }
@@ -340,12 +426,15 @@
       const raw = localStorage.getItem(DATA.SHARED_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.schemaVersion === 4) applyPayload(parsed);
+        if (parsed && parsed.schemaVersion === 4) {
+          applyPayload(parsed);
+          captureSyncedSnapshot(parsed);
+        }
       }
     } catch {}
   }
 
-  function syncToPublic(pushCloud = true, fast = false) {
+  function syncToPublic(pushCloud = true, fast = false, forceFull = false) {
     const payload = buildSharedPayload();
     try {
       localStorage.setItem(DATA.SHARED_STORAGE_KEY, JSON.stringify(payload));
@@ -353,34 +442,155 @@
     renderPublishStats();
     renderEventPhasePreview();
     if (pushCloud && getCloudUrl()) {
-      scheduleCloudPush(payload, fast ? 140 : 380);
+      scheduleCloudPush(payload, fast ? 160 : 380, forceFull);
     } else {
       setSyncBadge('LOKAL TERSIMPAN');
     }
   }
 
-  function scheduleCloudPush(payload, delayMs = 380) {
+  function scheduleCloudPush(payload, delayMs = 380, forceFull = false) {
     setSyncBadge('MENYIMPAN...');
+    if (forceFull) pendingCloudForceFull = true;
     clearTimeout(cloudPushTimer);
-    cloudPushTimer = setTimeout(() => pushToCloud(payload, false), delayMs);
+    cloudPushTimer = setTimeout(() => {
+      cloudPushTimer = null;
+      const shouldForce = pendingCloudForceFull;
+      pendingCloudForceFull = false;
+      pushToCloud(buildSharedPayload(), false, shouldForce);
+    }, delayMs);
   }
 
-  async function pushToCloud(payload, verbose = true) {
+  async function fetchRemoteUpdatedAt(url) {
+    const stampUrl = getChildCloudUrl(url, 'updatedAt');
+    if (!stampUrl) return 0;
+    try {
+      const res = await fetch(stampUrl + (stampUrl.includes('?') ? '&' : '?') + '_t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return 0;
+      const val = await res.json();
+      return Number(val || 0);
+    } catch {
+      return 0;
+    }
+  }
+
+  async function mergeRemoteSchedulesBeforePush(url, localSchedules, changedIds, deletedIds) {
+    const schUrl = getChildCloudUrl(url, 'schedules');
+    if (!schUrl) return localSchedules;
+    try {
+      const res = await fetch(schUrl + (schUrl.includes('?') ? '&' : '?') + '_t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return localSchedules;
+      const remoteRaw = await res.json();
+      const remoteArr = normalizeSchedulesArray(remoteRaw);
+      const delSet = new Set(deletedIds || []);
+      const changedSet = new Set(changedIds || []);
+      const localMap = new Map();
+      localSchedules.forEach((s) => { if (s && s.id) localMap.set(s.id, s); });
+
+      const merged = [];
+      const seen = new Set();
+      remoteArr.forEach((rs) => {
+        if (!rs || !rs.id || delSet.has(rs.id)) return;
+        seen.add(rs.id);
+        if (changedSet.has(rs.id) && localMap.has(rs.id)) {
+          merged.push(localMap.get(rs.id));
+        } else {
+          merged.push(rs);
+        }
+      });
+      localSchedules.forEach((ls) => {
+        if (ls && ls.id && !seen.has(ls.id) && !delSet.has(ls.id)) {
+          merged.push(ls);
+          seen.add(ls.id);
+        }
+      });
+      pState.schedules = merged;
+      return merged;
+    } catch {
+      return localSchedules;
+    }
+  }
+
+  async function pushToCloud(payload, verbose = true, forceFull = false) {
     const url = getCloudUrl();
     const fb = document.getElementById('cloud-sync-feedback');
     if (!url) {
       setSyncBadge('LOKAL AKTIF');
       return false;
     }
+    if (isCloudPushInFlight) {
+      pendingCloudRepush = true;
+      if (forceFull) pendingCloudForceFull = true;
+      return false;
+    }
+    isCloudPushInFlight = true;
     try {
-      const res = await fetch(url, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload || buildSharedPayload()),
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const currentPayload = payload || buildSharedPayload();
+      const nowTs = Date.now();
+      currentPayload.updatedAt = nowTs;
+
+      let savedViaPatch = false;
+      if (!forceFull && hasConfirmedCloudSchema) {
+        const diff = computeDirtyDiff(currentPayload);
+        const patchBody = { updatedAt: nowTs };
+
+        diff.dirtyTopKeys.forEach((k) => {
+          patchBody[k] = currentPayload[k];
+        });
+        diff.dirtyBracketSports.forEach((sid) => {
+          patchBody[`brackets/${sid}`] = currentPayload.brackets[sid];
+        });
+
+        if (diff.schedulesDirty) {
+          const remoteStamp = await fetchRemoteUpdatedAt(url);
+          if (remoteStamp > lastCloudStamp) {
+            patchBody.schedules = await mergeRemoteSchedulesBeforePush(
+              url,
+              currentPayload.schedules,
+              diff.changedScheduleIds,
+              diff.deletedScheduleIds
+            );
+          } else {
+            patchBody.schedules = currentPayload.schedules;
+          }
+        }
+
+        if (Object.keys(patchBody).length === 1) {
+          setSyncBadge('TERSINKRON');
+          return true;
+        }
+
+        const patchRes = await fetch(url, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patchBody),
+        });
+        if (patchRes.ok) {
+          savedViaPatch = true;
+        }
+      }
+
+      if (!savedViaPatch) {
+        const fullPayload = buildSharedPayload();
+        fullPayload.updatedAt = nowTs;
+        const putRes = await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(fullPayload),
+        });
+        if (!putRes.ok) throw new Error('HTTP ' + putRes.status);
+        hasConfirmedCloudSchema = true;
+      }
+
+      lastCloudStamp = nowTs;
+      const freshSnapshot = buildSharedPayload();
+      freshSnapshot.updatedAt = nowTs;
+      captureSyncedSnapshot(freshSnapshot);
+      try { localStorage.setItem(DATA.SHARED_STORAGE_KEY, JSON.stringify(freshSnapshot)); } catch {}
+
+      const timeStr = new Date().toLocaleTimeString('id-ID');
       setSyncBadge('TERSINKRON');
-      if (fb) fb.innerHTML = `<span class="ok">Tersimpan ke Cloud (${new Date().toLocaleTimeString('id-ID')}).</span>`;
+      updateMultiOpIndicator(`Sinkron otomatis aktif • Terakhir kirim ${timeStr}`);
+      if (fb) fb.innerHTML = `<span class="ok">Tersimpan ke Cloud (${timeStr}${savedViaPatch ? ' • Parsial Multi-Operator' : ' • Penuh'}).</span>`;
       if (verbose) showToast('Data tersimpan ke Cloud.');
       return true;
     } catch (err) {
@@ -388,10 +598,44 @@
       if (fb) fb.innerHTML = `<span class="err">Gagal konek ke Cloud (${escapeHtml(err.message)}).</span>`;
       if (verbose) showToast('Gagal konek ke URL Cloud.');
       return false;
+    } finally {
+      isCloudPushInFlight = false;
+      if (pendingCloudRepush) {
+        const repushForce = pendingCloudForceFull;
+        pendingCloudRepush = false;
+        pendingCloudForceFull = false;
+        pushToCloud(buildSharedPayload(), false, repushForce);
+      }
     }
   }
 
-  async function pullFromCloud(verbose = false) {
+  function refreshActivePanitiaViewInPlace() {
+    const viewId = pState.currentView;
+    renderPublishStats();
+    renderEventPhasePreview();
+    if (viewId === 'tm') {
+      renderTMStudio();
+    } else if (viewId === 'skor') {
+      renderAdminBracketView();
+    } else if (viewId === 'jadwal') {
+      renderDaysAndSchedules();
+    } else if (viewId === 'rules') {
+      renderRulesEditor();
+    } else if (viewId === 'medali') {
+      renderAdminMedals();
+    } else if (viewId === 'news') {
+      renderNewsCategoriesManager();
+      renderNewsAdmin();
+    } else if (viewId === 'event') {
+      renderEventSettingsForm();
+      renderVenuesAndContacts();
+      renderSportLinksTable();
+      renderSponsorsAdmin();
+      renderFooterForm();
+    }
+  }
+
+  async function pullFromCloud(verbose = false, isAuto = false) {
     const url = getCloudUrl();
     const fb = document.getElementById('cloud-sync-feedback');
     if (!url) return false;
@@ -400,11 +644,49 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const json = await res.json();
       if (json && json.schemaVersion === 4) {
+        const remoteStamp = Number(json.updatedAt || 0);
+        const activeId = isAuto ? pState.activeLiveSchId : null;
+        let preservedLiveSch = null;
+        let preservedLiveSport = null;
+        let preservedLiveBracket = null;
+
+        if (activeId) {
+          const curLocal = getActiveScheduleById(activeId);
+          if (curLocal) {
+            preservedLiveSch = JSON.parse(JSON.stringify(curLocal));
+            preservedLiveSport = curLocal.sportId;
+            if (pState.brackets[preservedLiveSport]) {
+              preservedLiveBracket = JSON.parse(JSON.stringify(pState.brackets[preservedLiveSport]));
+            }
+          }
+        }
+
         applyPayload(json);
-        try { localStorage.setItem(DATA.SHARED_STORAGE_KEY, JSON.stringify(json)); } catch {}
-        renderAllPanels();
-        setSyncBadge('TERSINKRON');
-        if (fb) fb.innerHTML = `<span class="ok">Data Cloud dimuat (${new Date().toLocaleTimeString('id-ID')}).</span>`;
+
+        if (preservedLiveSch) {
+          const idx = pState.schedules.findIndex((s) => s.id === preservedLiveSch.id);
+          if (idx !== -1) pState.schedules[idx] = preservedLiveSch;
+          else pState.schedules.push(preservedLiveSch);
+          if (preservedLiveSport && preservedLiveBracket) {
+            pState.brackets[preservedLiveSport] = preservedLiveBracket;
+          }
+        }
+
+        hasConfirmedCloudSchema = true;
+        lastCloudStamp = Math.max(lastCloudStamp, remoteStamp);
+        captureSyncedSnapshot(json);
+
+        try { localStorage.setItem(DATA.SHARED_STORAGE_KEY, JSON.stringify(buildSharedPayload())); } catch {}
+
+        if (isAuto) {
+          refreshActivePanitiaViewInPlace();
+        } else {
+          renderAllPanels();
+        }
+        const timeStr = new Date().toLocaleTimeString('id-ID');
+        setSyncBadge(isAuto ? 'SYNC OPERATOR' : 'TERSINKRON');
+        updateMultiOpIndicator(isAuto ? `Pembaruan dari operator lain diterima (${timeStr})` : `Sinkron otomatis aktif • Dimuat ${timeStr}`);
+        if (fb) fb.innerHTML = `<span class="ok">Data Cloud dimuat (${timeStr}).</span>`;
         if (verbose) showToast('Data Cloud dimuat.');
         return true;
       } else {
@@ -413,9 +695,40 @@
         return false;
       }
     } catch (err) {
-      if (fb) fb.innerHTML = `<span class="err">Gagal memuat Cloud (${escapeHtml(err.message)}).</span>`;
+      if (fb && !isAuto) fb.innerHTML = `<span class="err">Gagal memuat Cloud (${escapeHtml(err.message)}).</span>`;
       if (verbose) showToast('Gagal menarik data Cloud.');
       return false;
+    }
+  }
+
+  function isUserTypingInForm() {
+    const el = document.activeElement;
+    if (!el) return false;
+    const tag = (el.tagName || '').toUpperCase();
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+  }
+
+  function startPanitiaCloudAutoPull() {
+    if (cloudAutoPullTimer) clearInterval(cloudAutoPullTimer);
+    cloudAutoPullTimer = setInterval(async () => {
+      if (document.hidden || isCloudPushInFlight || cloudPushTimer) return;
+      if (drawingWheel && drawingWheel.isSpinning) return;
+      if (isUserTypingInForm()) return;
+      const appEl = document.getElementById('panitia-app');
+      if (!appEl || appEl.classList.contains('hidden')) return;
+      const url = getCloudUrl();
+      if (!url) return;
+      const remoteStamp = await fetchRemoteUpdatedAt(url);
+      if (remoteStamp > lastCloudStamp) {
+        await pullFromCloud(false, true);
+      }
+    }, 4000);
+  }
+
+  function stopPanitiaCloudAutoPull() {
+    if (cloudAutoPullTimer) {
+      clearInterval(cloudAutoPullTimer);
+      cloudAutoPullTimer = null;
     }
   }
 
@@ -425,7 +738,10 @@
     document.getElementById('panitia-app').classList.remove('hidden');
     loadLocalState();
     initPanelUI();
-    if (getCloudUrl()) pullFromCloud(false);
+    if (getCloudUrl()) {
+      pullFromCloud(false, false);
+      startPanitiaCloudAutoPull();
+    }
   }
 
   function switchPanitiaView(viewId) {
@@ -2193,6 +2509,7 @@ window.OLIMPIADE_DATA = (function () {
       document.getElementById('p-nav-links').classList.toggle('open');
     });
     document.getElementById('btn-panitia-logout').addEventListener('click', () => {
+      stopPanitiaCloudAutoPull();
       sessionStorage.removeItem(SESSION_AUTH_KEY);
       document.getElementById('panitia-app').classList.add('hidden');
       document.getElementById('pin-gate-screen').classList.remove('hidden');
@@ -2728,11 +3045,16 @@ window.OLIMPIADE_DATA = (function () {
       if (url && !url.endsWith('.json')) url = url.replace(/\/+$/, '') + '/liveState.json';
       document.getElementById('cloud-url-input').value = url;
       localStorage.setItem(CLOUD_URL_OVERRIDE_KEY, url);
-      if (url) await pushToCloud(buildSharedPayload(), true);
-      else showToast('URL Cloud dikosongkan.');
+      if (url) {
+        await pushToCloud(buildSharedPayload(), true, true);
+        startPanitiaCloudAutoPull();
+      } else {
+        stopPanitiaCloudAutoPull();
+        showToast('URL Cloud dikosongkan.');
+      }
     });
 
-    document.getElementById('btn-test-cloud-pull').addEventListener('click', () => pullFromCloud(true));
+    document.getElementById('btn-test-cloud-pull').addEventListener('click', () => pullFromCloud(true, false));
     document.getElementById('btn-export-datajs').addEventListener('click', generateExportedDataJS);
 
     document.getElementById('btn-p-export-json').addEventListener('click', () => {
@@ -2753,7 +3075,7 @@ window.OLIMPIADE_DATA = (function () {
         try {
           const parsed = JSON.parse(reader.result);
           applyPayload(parsed);
-          syncToPublic(true);
+          syncToPublic(true, true, true);
           renderAllPanels();
           showToast('Backup JSON dimuat.');
         } catch {
@@ -2775,7 +3097,7 @@ window.OLIMPIADE_DATA = (function () {
       pState.days = JSON.parse(JSON.stringify(DATA.INITIAL_DAYS));
       pState.schedules = JSON.parse(JSON.stringify(DATA.INITIAL_SCHEDULES));
       pState.news = JSON.parse(JSON.stringify(DATA.INITIAL_NEWS));
-      syncToPublic(true);
+      syncToPublic(true, true, true);
       renderAllPanels();
       showToast('Data dikembalikan ke awal.');
     });

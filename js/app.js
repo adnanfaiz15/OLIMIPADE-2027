@@ -280,9 +280,9 @@
         pubState.brackets[c.id] = normalizeBracket(parsed.brackets[c.id]);
       });
     }
-    pubState.days = Array.isArray(parsed.days) ? parsed.days : [];
-    pubState.schedules = Array.isArray(parsed.schedules) ? parsed.schedules : [];
-    pubState.news = Array.isArray(parsed.news) ? parsed.news : [];
+    pubState.days = Array.isArray(parsed.days) ? parsed.days.filter(Boolean) : (parsed.days && typeof parsed.days === 'object' ? Object.values(parsed.days).filter(Boolean) : []);
+    pubState.schedules = Array.isArray(parsed.schedules) ? parsed.schedules.filter(Boolean) : (parsed.schedules && typeof parsed.schedules === 'object' ? Object.values(parsed.schedules).filter(Boolean) : []);
+    pubState.news = Array.isArray(parsed.news) ? parsed.news.filter(Boolean) : (parsed.news && typeof parsed.news === 'object' ? Object.values(parsed.news).filter(Boolean) : []);
 
     renderAll();
     if (notify) showToast('Data diperbarui.');
@@ -683,7 +683,7 @@
       : pubState.competitions.filter((c) => c.category === pubState.activeCategory);
 
     document.getElementById('competitions-grid').innerHTML = list.map((c, i) => {
-      const accentHex = c.cardTheme === 'crimson' ? '#B83B3B' : '#1D5B3A';
+      const accentHex = c.cardTheme === 'crimson' ? '#D95D77' : '#49368E';
       const suitLg = ART.suitIcon(c.suit, 16);
       const suitSm = ART.suitIcon(c.suit, 10);
       const regBtnHtml = regOpen

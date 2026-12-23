@@ -6,12 +6,12 @@
 
 window.OLIMPIADE_WHEEL = (function () {
   const SEGMENT_COLORS = [
-    { bg: '#195B42', text: '#FAF4E6' }, // Zamrud Dalam
-    { bg: '#C03B3B', text: '#FAF4E6' }, // Merah Kartu
-    { bg: '#E5A32E', text: '#12372A' }, // Emas Juara
-    { bg: '#EB6A82', text: '#FFFFFF' }, // Koral Mawar
-    { bg: '#267A68', text: '#FAF4E6' }, // Teal Arena
-    { bg: '#8B3A4D', text: '#FAF4E6' }, // Marun Elegan
+    { bg: '#49368E', text: '#FBF9FF' }, // Royal Indigo
+    { bg: '#E8708A', text: '#FFFFFF' }, // Coral Pink
+    { bg: '#4DAEE8', text: '#FFFFFF' }, // Sky Blue
+    { bg: '#7E64CC', text: '#FBF9FF' }, // Lavender Violet
+    { bg: '#38B3A6', text: '#FFFFFF' }, // Mint Teal
+    { bg: '#F4A05A', text: '#23194A' }, // Sunset Peach
   ];
 
   class DrawingWheel {
@@ -79,18 +79,18 @@ window.OLIMPIADE_WHEEL = (function () {
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, outerRadius, 0, Math.PI * 2);
-      ctx.fillStyle = '#12372A';
-      ctx.shadowColor = 'rgba(12, 36, 26, 0.35)';
+      ctx.fillStyle = '#2A1E57';
+      ctx.shadowColor = 'rgba(35, 25, 74, 0.35)';
       ctx.shadowBlur = 18;
       ctx.shadowOffsetY = 8;
       ctx.fill();
       ctx.restore();
 
-      // Bingkai emas berbingkai ganda
+      // Bingkai ganda lavender-peach
       ctx.beginPath();
       ctx.arc(cx, cy, outerRadius - 2, 0, Math.PI * 2);
       ctx.lineWidth = 4;
-      ctx.strokeStyle = '#E8A838';
+      ctx.strokeStyle = '#FFB87A';
       ctx.stroke();
 
       // 18 Lampu LED panggung di sekeliling bingkai luar
@@ -103,9 +103,9 @@ window.OLIMPIADE_WHEEL = (function () {
 
         ctx.beginPath();
         ctx.arc(bx, by, 4.2, 0, Math.PI * 2);
-        ctx.fillStyle = isLit ? '#FFF4B8' : '#7A5B21';
+        ctx.fillStyle = isLit ? '#A5EBE0' : '#6A54B5';
         if (isLit) {
-          ctx.shadowColor = '#FFE082';
+          ctx.shadowColor = '#A5EBE0';
           ctx.shadowBlur = 8;
         } else {
           ctx.shadowBlur = 0;
@@ -121,18 +121,18 @@ window.OLIMPIADE_WHEEL = (function () {
         ctx.beginPath();
         ctx.arc(cx, cy, wheelRadius, 0, Math.PI * 2);
         const grad = ctx.createRadialGradient(cx, cy, 12, cx, cy, wheelRadius);
-        grad.addColorStop(0, '#FFF8DF');
-        grad.addColorStop(1, '#E6BE58');
+        grad.addColorStop(0, '#F5F2FF');
+        grad.addColorStop(1, '#B8E9FD');
         ctx.fillStyle = grad;
         ctx.fill();
 
-        ctx.fillStyle = '#12372A';
+        ctx.fillStyle = '#23194A';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = '700 22px "Playfair Display", Georgia, serif';
         ctx.fillText('6 / 6 TIM SELESAI', cx, cy - 16);
         ctx.font = '600 13px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = '#1E5A38';
+        ctx.fillStyle = '#49368E';
         ctx.fillText('Semua slot bagan telah terisi!', cx, cy + 16);
         return;
       }
@@ -226,18 +226,18 @@ window.OLIMPIADE_WHEEL = (function () {
       // Hub Medali Pusat Roda
       ctx.beginPath();
       ctx.arc(cx, cy, 34, 0, Math.PI * 2);
-      ctx.fillStyle = '#FAF4E6';
+      ctx.fillStyle = '#FBF9FF';
       ctx.lineWidth = 5;
-      ctx.strokeStyle = '#E8A838';
+      ctx.strokeStyle = '#FFB87A';
       ctx.fill();
       ctx.stroke();
 
       ctx.beginPath();
       ctx.arc(cx, cy, 24, 0, Math.PI * 2);
-      ctx.fillStyle = '#12372A';
+      ctx.fillStyle = '#332569';
       ctx.fill();
 
-      ctx.fillStyle = '#FFE082';
+      ctx.fillStyle = '#FFE1A8';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = '800 11px "Plus Jakarta Sans", sans-serif';

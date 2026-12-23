@@ -9,19 +9,19 @@ window.OLIMPIADE_ART = (function () {
       <svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
         <defs>
           <linearGradient id="logoGold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#FFE082"/><stop offset="100%" stop-color="#D48E1F"/>
+            <stop offset="0%" stop-color="#FFE1A8"/><stop offset="100%" stop-color="#F09546"/>
           </linearGradient>
           <linearGradient id="logoFlame" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0%" stop-color="#FF5E7E"/><stop offset="55%" stop-color="#FF9F43"/><stop offset="100%" stop-color="#FFF2A6"/>
+            <stop offset="0%" stop-color="#F07B92"/><stop offset="55%" stop-color="#FFB87A"/><stop offset="100%" stop-color="#FFF4C2"/>
           </linearGradient>
         </defs>
-        <rect x="10" y="10" width="38" height="48" rx="6" transform="rotate(-8 29 34)" fill="#FAF4E6" stroke="#D48E1F" stroke-width="2.5"/>
-        <rect x="16" y="8" width="38" height="48" rx="6" transform="rotate(6 35 32)" fill="#184A38" stroke="#FFE082" stroke-width="2.2"/>
+        <rect x="10" y="10" width="38" height="48" rx="7" transform="rotate(-8 29 34)" fill="#E7DDFC" stroke="#8C72D8" stroke-width="2.4"/>
+        <rect x="16" y="8" width="38" height="48" rx="7" transform="rotate(6 35 32)" fill="#332569" stroke="#A5EBE0" stroke-width="2.2"/>
         <path d="M35 16 C39 22 44 25 41 32 C39 36 31 36 29 32 C26 26 32 22 35 16 Z" fill="url(#logoFlame)" class="svg-flame"/>
-        <path d="M35 23 C37 26 39 28 37.5 31.5 C36.5 33.5 33.5 33.5 32.5 31.5 C31 28.5 33.5 26 35 23 Z" fill="#FFF7D1"/>
+        <path d="M35 23 C37 26 39 28 37.5 31.5 C36.5 33.5 33.5 33.5 32.5 31.5 C31 28.5 33.5 26 35 23 Z" fill="#FFF7D6"/>
         <path d="M29 35 L41 35 L38 41 L32 41 Z" fill="url(#logoGold)"/>
         <path d="M32.5 41 L37.5 41 L36.3 51 L33.7 51 Z" fill="url(#logoGold)"/>
-        <circle cx="23" cy="18" r="2.2" fill="#FF7B93"/><circle cx="46" cy="48" r="2.2" fill="#FFE082"/>
+        <circle cx="23" cy="18" r="2.3" fill="#FFA6B6"/><circle cx="46" cy="48" r="2.3" fill="#A5EBE0"/>
       </svg>
     `;
   }
@@ -30,125 +30,115 @@ window.OLIMPIADE_ART = (function () {
     return `
       <svg class="scenic-svg" viewBox="0 0 1440 780" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
         <defs>
-          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#4D9BD4"/>
-            <stop offset="52%" stop-color="#84C8EE"/>
-            <stop offset="100%" stop-color="#D2EFFC"/>
+          <linearGradient id="skyGrad" x1="0" y1="0" x2="0.4" y2="1">
+            <stop offset="0%" stop-color="#76CEF8"/>
+            <stop offset="46%" stop-color="#B0E6FD"/>
+            <stop offset="82%" stop-color="#E5E4FF"/>
+            <stop offset="100%" stop-color="#F4E8FA"/>
           </linearGradient>
           <linearGradient id="hillFar" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#48996B"/><stop offset="100%" stop-color="#276947"/>
+            <stop offset="0%" stop-color="#C8B9F6"/><stop offset="100%" stop-color="#8C7AD6"/>
           </linearGradient>
           <linearGradient id="hillMid" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#2E8354"/><stop offset="100%" stop-color="#174D35"/>
+            <stop offset="0%" stop-color="#9BE3DC"/><stop offset="100%" stop-color="#5EBAC2"/>
           </linearGradient>
           <linearGradient id="hillNear" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#236D45"/><stop offset="100%" stop-color="#103827"/>
+            <stop offset="0%" stop-color="#7F70C8"/><stop offset="100%" stop-color="#4A3990"/>
           </linearGradient>
           <linearGradient id="pathCream" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#FAF4E6"/><stop offset="100%" stop-color="#E9DDBE"/>
+            <stop offset="0%" stop-color="#FFF8FF"/><stop offset="100%" stop-color="#E4DCF9"/>
+          </linearGradient>
+          <linearGradient id="balloonPurple" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#7A5EC9"/><stop offset="100%" stop-color="#4B368E"/>
+          </linearGradient>
+          <linearGradient id="balloonCoral" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FFB87A"/><stop offset="100%" stop-color="#F07B92"/>
           </linearGradient>
         </defs>
 
         <rect width="1440" height="780" fill="url(#skyGrad)"/>
 
-        <!-- Awan Bergerak Halus -->
-        <g fill="#FFFFFF" opacity="0.9" class="cloud-drift-1">
-          <path d="M-20 120 Q30 70 95 95 Q135 55 200 85 Q245 75 275 120 Z"/>
-          <path d="M880 115 Q925 60 995 85 Q1045 38 1125 75 Q1180 65 1215 115 Z"/>
+        <!-- Awan Pastel Lembut Bergerak Halus -->
+        <g fill="#FFFFFF" opacity="0.92" class="cloud-drift-1">
+          <path d="M-30 135 Q30 72 105 98 Q155 48 230 85 Q285 72 325 135 Z"/>
+          <path d="M840 122 Q895 58 975 88 Q1035 32 1125 75 Q1190 62 1235 122 Z"/>
         </g>
-        <g fill="#FFFFFF" opacity="0.82" class="cloud-drift-2">
-          <path d="M350 92 Q385 52 440 70 Q480 42 535 72 Q575 68 600 98 Z"/>
-          <path d="M1200 165 Q1245 115 1310 135 Q1355 100 1420 130 L1420 180 L1200 180 Z"/>
-        </g>
-
-        <!-- Siluet Stadion & Menara Obor -->
-        <g opacity="0.84">
-          <path d="M510 410 Q720 335 930 410 L955 465 L485 465 Z" fill="#3D7F62"/>
-          <path d="M540 410 Q720 352 900 410" fill="none" stroke="#FAF4E6" stroke-width="5" stroke-dasharray="18 12" opacity="0.65"/>
-          <rect x="462" y="295" width="46" height="170" rx="6" fill="#9E6248"/>
-          <polygon points="454,298 485,248 516,298" fill="#6F412F"/>
-          <circle cx="485" cy="336" r="16" fill="#FAF4E6" stroke="#E8A838" stroke-width="3"/>
-          <line x1="485" y1="336" x2="485" y2="325" stroke="#183A5A" stroke-width="2.5" stroke-linecap="round"/>
-          <line x1="485" y1="336" x2="493" y2="339" stroke="#183A5A" stroke-width="2.5" stroke-linecap="round"/>
-          <rect x="938" y="310" width="38" height="150" rx="5" fill="#9E6248"/>
-          <path d="M930 310 L984 310 L974 328 L940 328 Z" fill="#E8A838"/>
-          <path d="M957 265 C967 282 975 292 968 308 C963 314 951 314 946 308 C939 292 947 282 957 265 Z" fill="#FF8C5A" class="svg-flame"/>
+        <g fill="#F8F4FF" opacity="0.86" class="cloud-drift-2">
+          <path d="M350 96 Q395 50 458 72 Q505 38 565 72 Q610 66 640 102 Z"/>
+          <path d="M1170 175 Q1225 115 1295 140 Q1350 98 1425 132 L1450 190 L1170 190 Z"/>
         </g>
 
-        <g fill="#266C48">
-          <polygon points="340,465 375,345 410,465"/>
-          <polygon points="390,465 422,368 454,465"/>
-          <polygon points="615,455 645,358 675,455"/>
-          <polygon points="658,465 692,340 726,465"/>
-          <polygon points="1030,465 1068,350 1106,465"/>
+        <!-- Balon Udara Ungu-Putih Ikonik OLIMIPADE 2027 (Kanan Atas) -->
+        <g class="balloon-float-1" transform="translate(1155, 195)">
+          <ellipse cx="0" cy="-34" rx="58" ry="68" fill="url(#balloonPurple)" stroke="#332569" stroke-width="3"/>
+          <path d="M-24 -98 Q-38 -34 -16 30 Q0 35 16 30 Q38 -34 24 -98 Q0 -106 -24 -98 Z" fill="#EFE9FF" opacity="0.92"/>
+          <path d="M-8 -102 Q-14 -34 -6 32 L6 32 Q14 -34 8 -102 Z" fill="#7D62CC"/>
+          <path d="M-30 24 Q0 38 30 24 L26 36 Q0 46 -26 36 Z" fill="#E6DDFC"/>
+          <line x1="-18" y1="36" x2="-13" y2="62" stroke="#543F98" stroke-width="2.5"/>
+          <line x1="18" y1="36" x2="13" y2="62" stroke="#543F98" stroke-width="2.5"/>
+          <line x1="0" y1="38" x2="0" y2="62" stroke="#543F98" stroke-width="2"/>
+          <rect x="-18" y="60" width="36" height="24" rx="4" fill="#D59A62" stroke="#6E4623" stroke-width="2.5"/>
+          <path d="M-16 70 L-8 78 L0 70 L8 78 L16 70" fill="none" stroke="#FFF4D6" stroke-width="2"/>
         </g>
 
-        <!-- Jam Fantasi Tengah dengan Jarum Berputar Real-Time -->
-        <g class="whimsical-clock clock-float-1" transform="translate(865, 360)">
-          <circle r="76" fill="#C94A4A" stroke="#FAF4E6" stroke-width="6"/>
-          <circle r="63" fill="#FAF4E6"/>
-          <g stroke="#C94A4A" stroke-width="3" stroke-linecap="round">
-            <line x1="0" y1="-54" x2="0" y2="-45"/><line x1="54" y1="0" x2="45" y2="0"/>
-            <line x1="0" y1="54" x2="0" y2="45"/><line x1="-54" y1="0" x2="-45" y2="0"/>
-          </g>
-          <line x1="0" y1="0" x2="0" y2="-42" stroke="#183A5A" stroke-width="5.5" stroke-linecap="round" class="clock-hand-fast"/>
-          <line x1="0" y1="0" x2="28" y2="-12" stroke="#183A5A" stroke-width="4.5" stroke-linecap="round" class="clock-hand-slow"/>
-          <circle r="6" fill="#E8A838"/>
+        <!-- Balon Udara Mini Pastel Koral-Peach (Kiri Atas) -->
+        <g class="balloon-float-2" transform="translate(215, 225) scale(0.72)">
+          <ellipse cx="0" cy="-34" rx="56" ry="66" fill="url(#balloonCoral)" stroke="#6B3A5E" stroke-width="3"/>
+          <path d="M-22 -96 Q-34 -34 -14 28 Q0 33 14 28 Q34 -34 22 -96 Q0 -103 -22 -96 Z" fill="#FFF4E8" opacity="0.9"/>
+          <path d="M-7 -99 Q-12 -34 -5 30 L5 30 Q12 -34 7 -99 Z" fill="#A5EBE0"/>
+          <line x1="-16" y1="32" x2="-11" y2="58" stroke="#6B3A5E" stroke-width="2.5"/>
+          <line x1="16" y1="32" x2="11" y2="58" stroke="#6B3A5E" stroke-width="2.5"/>
+          <rect x="-16" y="56" width="32" height="22" rx="4" fill="#C98A52" stroke="#5D3719" stroke-width="2.5"/>
         </g>
 
-        <!-- Jam Emas Berdiri -->
-        <g transform="translate(1130, 310)">
-          <rect x="-8" y="40" width="16" height="190" fill="#D5A642"/>
-          <circle r="54" fill="#E6BE58" stroke="#A67A1E" stroke-width="4"/>
-          <circle r="43" fill="#FAF4E6"/>
-          <line x1="0" y1="0" x2="0" y2="-28" stroke="#183A5A" stroke-width="4" stroke-linecap="round" class="clock-hand-fast"/>
-          <line x1="0" y1="0" x2="-20" y2="-6" stroke="#183A5A" stroke-width="3.5" stroke-linecap="round" class="clock-hand-slow"/>
-          <circle r="4.5" fill="#C94A4A"/>
+        <!-- Siluet Stadion & Menara Obor Pastel Indigo -->
+        <g opacity="0.86">
+          <path d="M510 420 Q720 345 930 420 L955 475 L485 475 Z" fill="#7B6AC4"/>
+          <path d="M540 420 Q720 362 900 420" fill="none" stroke="#FFF8FF" stroke-width="5" stroke-dasharray="18 12" opacity="0.72"/>
+          <rect x="462" y="305" width="46" height="170" rx="6" fill="#9A88DF"/>
+          <polygon points="454,308 485,258 516,308" fill="#5D48A8"/>
+          <circle cx="485" cy="346" r="16" fill="#FFF9FF" stroke="#F07B92" stroke-width="3"/>
+          <line x1="485" y1="346" x2="485" y2="335" stroke="#332569" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="485" y1="346" x2="493" y2="349" stroke="#332569" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="938" y="320" width="38" height="150" rx="5" fill="#9A88DF"/>
+          <path d="M930 320 L984 320 L974 338 L940 338 Z" fill="#FFB87A"/>
+          <path d="M957 275 C967 292 975 302 968 318 C963 324 951 324 946 318 C939 302 947 292 957 275 Z" fill="#FF96A8" class="svg-flame"/>
         </g>
 
-        <path d="M-40 490 Q180 390 420 460 Q720 530 1050 435 Q1280 375 1480 465 L1480 780 L-40 780 Z" fill="url(#hillFar)"/>
-        <path d="M-40 535 Q240 445 540 515 Q860 585 1170 490 Q1350 445 1480 510 L1480 780 L-40 780 Z" fill="url(#hillMid)"/>
-        <g fill="url(#hillNear)">
-          <circle cx="40" cy="380" r="120"/><circle cx="150" cy="435" r="110"/>
-          <circle cx="95" cy="560" r="145"/><circle cx="240" cy="605" r="130"/>
-          <circle cx="1395" cy="400" r="130"/><circle cx="1310" cy="530" r="135"/><circle cx="1410" cy="645" r="140"/>
+        <!-- Bukit Pastel Lavender, Mint & Periwinkle -->
+        <path d="M-40 495 Q180 400 420 468 Q720 535 1050 442 Q1280 385 1480 472 L1480 780 L-40 780 Z" fill="url(#hillFar)"/>
+        <path d="M-40 540 Q240 455 540 520 Q860 590 1170 496 Q1350 452 1480 518 L1480 780 L-40 780 Z" fill="url(#hillMid)"/>
+        <g fill="url(#hillNear)" opacity="0.88">
+          <circle cx="40" cy="430" r="115"/><circle cx="155" cy="485" r="105"/>
+          <circle cx="95" cy="605" r="140"/><circle cx="245" cy="645" r="125"/>
+          <circle cx="1395" cy="440" r="125"/><circle cx="1305" cy="560" r="130"/><circle cx="1410" cy="665" r="135"/>
         </g>
 
         <path d="M510 780 Q610 680 655 615 Q690 562 670 505 L735 505 Q765 568 745 628 Q720 698 835 780 Z" fill="url(#pathCream)"/>
 
-        <g class="whimsical-clock clock-float-2" transform="translate(120, 355) rotate(-8)">
-          <ellipse rx="36" ry="48" fill="#E3975B" stroke="#FAF4E6" stroke-width="3"/>
-          <ellipse rx="27" ry="38" fill="#FAF4E6"/>
-          <line x1="0" y1="0" x2="0" y2="-22" stroke="#183A5A" stroke-width="3.5" stroke-linecap="round" class="clock-hand-fast"/>
-          <line x1="0" y1="0" x2="14" y2="8" stroke="#183A5A" stroke-width="3" stroke-linecap="round"/>
-          <circle r="3.5" fill="#E3975B"/>
+        <!-- Jam Pastel Coral-Lavender Berputar Real-Time -->
+        <g class="whimsical-clock clock-float-1" transform="translate(885, 382)">
+          <circle r="66" fill="#F07B92" stroke="#FFF9FF" stroke-width="6"/>
+          <circle r="54" fill="#FFF9FF"/>
+          <g stroke="#8C72D8" stroke-width="3" stroke-linecap="round">
+            <line x1="0" y1="-46" x2="0" y2="-38"/><line x1="46" y1="0" x2="38" y2="0"/>
+            <line x1="0" y1="46" x2="0" y2="38"/><line x1="-46" y1="0" x2="-38" y2="0"/>
+          </g>
+          <line x1="0" y1="0" x2="0" y2="-35" stroke="#332569" stroke-width="5" stroke-linecap="round" class="clock-hand-fast"/>
+          <line x1="0" y1="0" x2="24" y2="-10" stroke="#332569" stroke-width="4" stroke-linecap="round" class="clock-hand-slow"/>
+          <circle r="5.5" fill="#FFB87A"/>
         </g>
 
-        <g class="whimsical-clock clock-float-1" transform="translate(1365, 310) rotate(6)">
-          <ellipse rx="84" ry="96" fill="#C9884B" stroke="#FAF4E6" stroke-width="4"/>
-          <ellipse rx="68" ry="80" fill="#F8A8C0"/>
-          <line x1="0" y1="0" x2="0" y2="-48" stroke="#183A5A" stroke-width="5.5" stroke-linecap="round" class="clock-hand-fast"/>
-          <line x1="0" y1="0" x2="-18" y2="28" stroke="#183A5A" stroke-width="5" stroke-linecap="round" class="clock-hand-slow"/>
-          <circle r="6" fill="#FAF4E6"/>
-          <circle cx="-68" cy="-58" r="11" fill="#FF7B93"/><circle cx="-68" cy="-58" r="4" fill="#FFE082"/>
-          <circle cx="-78" cy="-35" r="9" fill="#FFB3C1"/><circle cx="-78" cy="-35" r="3.5" fill="#FFE082"/>
-        </g>
-
-        <g class="whimsical-clock clock-float-2" transform="translate(1355, 565)">
-          <circle r="44" fill="#6185C7" stroke="#FAF4E6" stroke-width="3"/>
-          <circle r="34" fill="#FAF4E6"/>
-          <line x1="0" y1="0" x2="0" y2="-20" stroke="#183A5A" stroke-width="4" stroke-linecap="round" class="clock-hand-fast"/>
-          <line x1="0" y1="0" x2="16" y2="-4" stroke="#183A5A" stroke-width="3.5" stroke-linecap="round"/>
-        </g>
-
-        <!-- Partikel Kunang-Kunang Emas Melayang -->
+        <!-- Confetti Pita Pastel Melayang (Khas Feed OLIMIPADE 2027) -->
         <g class="fireflies-group">
-          <circle cx="110" cy="470" r="6" fill="#FFE082" class="firefly ff-1"/>
-          <circle cx="240" cy="540" r="4.5" fill="#A8E6B8" class="firefly ff-2"/>
-          <circle cx="380" cy="420" r="5" fill="#FFE082" class="firefly ff-3"/>
-          <circle cx="1060" cy="460" r="5.5" fill="#FFE082" class="firefly ff-2"/>
-          <circle cx="1220" cy="550" r="6" fill="#A8E6B8" class="firefly ff-1"/>
-          <circle cx="1320" cy="430" r="4.5" fill="#FFB3C1" class="firefly ff-3"/>
+          <rect x="130" y="340" width="14" height="6" rx="3" transform="rotate(-24 130 340)" fill="#F07B92" class="firefly ff-1"/>
+          <rect x="330" y="190" width="13" height="5" rx="2.5" transform="rotate(28 330 190)" fill="#FFB87A" class="firefly ff-2"/>
+          <rect x="595" y="160" width="14" height="6" rx="3" transform="rotate(-18 595 160)" fill="#8C72D8" class="firefly ff-3"/>
+          <rect x="1010" y="210" width="14" height="6" rx="3" transform="rotate(34 1010 210)" fill="#45C4B6" class="firefly ff-1"/>
+          <rect x="1285" y="310" width="14" height="6" rx="3" transform="rotate(-30 1285 310)" fill="#F07B92" class="firefly ff-2"/>
+          <circle cx="265" cy="485" r="5.5" fill="#FFE1A8" class="firefly ff-2"/>
+          <circle cx="1075" cy="455" r="5.5" fill="#A5EBE0" class="firefly ff-3"/>
+          <circle cx="1225" cy="545" r="6" fill="#FFA6B6" class="firefly ff-1"/>
         </g>
       </svg>
     `;
@@ -159,21 +149,21 @@ window.OLIMPIADE_ART = (function () {
       <svg viewBox="0 0 360 360" class="mascot-svg" role="img" aria-label="Maskot ARUNA Sang Rajawali Penjaga Obor">
         <defs>
           <radialGradient id="arunaGlow" cx="50%" cy="46%" r="50%">
-            <stop offset="0%" stop-color="#FFF4C2"/><stop offset="65%" stop-color="#F6E5B8"/><stop offset="100%" stop-color="#E7D19B"/>
+            <stop offset="0%" stop-color="#FFF9FF"/><stop offset="62%" stop-color="#E5E4FF"/><stop offset="100%" stop-color="#C3E9FC"/>
           </radialGradient>
           <linearGradient id="wingGold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#F7C443"/><stop offset="55%" stop-color="#E38B29"/><stop offset="100%" stop-color="#C2413B"/>
+            <stop offset="0%" stop-color="#FFD28A"/><stop offset="52%" stop-color="#FFA278"/><stop offset="100%" stop-color="#E8708A"/>
           </linearGradient>
           <linearGradient id="jerseyEmerald" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#21684D"/><stop offset="100%" stop-color="#113A2B"/>
+            <stop offset="0%" stop-color="#5843A6"/><stop offset="100%" stop-color="#2E215E"/>
           </linearGradient>
           <linearGradient id="torchFlame" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0%" stop-color="#FF5B7A"/><stop offset="45%" stop-color="#FF9A3C"/><stop offset="100%" stop-color="#FFF5A5"/>
+            <stop offset="0%" stop-color="#F07B92"/><stop offset="48%" stop-color="#FFB87A"/><stop offset="100%" stop-color="#FFF6BA"/>
           </linearGradient>
         </defs>
-        <circle cx="180" cy="182" r="154" fill="url(#arunaGlow)" stroke="#184A38" stroke-width="6"/>
-        <circle cx="180" cy="182" r="142" fill="none" stroke="#D48E1F" stroke-width="2.5" stroke-dasharray="8 6" class="mascot-orbit-ring"/>
-        <g fill="#267351" opacity="0.88">
+        <circle cx="180" cy="182" r="154" fill="url(#arunaGlow)" stroke="#3E2E74" stroke-width="6"/>
+        <circle cx="180" cy="182" r="142" fill="none" stroke="#8C72D8" stroke-width="2.5" stroke-dasharray="8 6" class="mascot-orbit-ring"/>
+        <g fill="#5EC7BF" opacity="0.88">
           <ellipse cx="64" cy="240" rx="14" ry="7" transform="rotate(-35 64 240)"/>
           <ellipse cx="52" cy="212" rx="14" ry="7" transform="rotate(-18 52 212)"/>
           <ellipse cx="48" cy="182" rx="14" ry="7"/>
@@ -185,41 +175,41 @@ window.OLIMPIADE_ART = (function () {
           <ellipse cx="306" cy="152" rx="14" ry="7" transform="rotate(-20 306 152)"/>
           <ellipse cx="292" cy="124" rx="13" ry="6.5" transform="rotate(-38 292 124)"/>
         </g>
-        <path d="M126 218 C80 202 52 162 66 128 C82 146 98 148 118 158 C95 162 84 180 100 194 C112 204 128 202 138 208 Z" fill="url(#wingGold)" stroke="#12372A" stroke-width="4" stroke-linejoin="round" class="wing-flap-left"/>
-        <path d="M234 218 C280 202 308 162 294 128 C278 146 262 148 242 158 C265 162 276 180 260 194 C248 204 232 202 222 208 Z" fill="url(#wingGold)" stroke="#12372A" stroke-width="4" stroke-linejoin="round" class="wing-flap-right"/>
-        <path d="M128 210 Q180 190 232 210 L246 306 Q180 326 114 306 Z" fill="url(#jerseyEmerald)" stroke="#12372A" stroke-width="4.5" stroke-linejoin="round"/>
-        <path d="M150 206 L180 240 L210 206" fill="none" stroke="#FFE082" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M135 268 Q180 282 225 268" fill="none" stroke="#FF7B93" stroke-width="7" stroke-linecap="round"/>
-        <polygon points="180,247 185,258 197,259 188,267 190,278 180,272 170,278 172,267 163,259 175,258" fill="#FFE082" stroke="#12372A" stroke-width="2"/>
+        <path d="M126 218 C80 202 52 162 66 128 C82 146 98 148 118 158 C95 162 84 180 100 194 C112 204 128 202 138 208 Z" fill="url(#wingGold)" stroke="#2E215E" stroke-width="4" stroke-linejoin="round" class="wing-flap-left"/>
+        <path d="M234 218 C280 202 308 162 294 128 C278 146 262 148 242 158 C265 162 276 180 260 194 C248 204 232 202 222 208 Z" fill="url(#wingGold)" stroke="#2E215E" stroke-width="4" stroke-linejoin="round" class="wing-flap-right"/>
+        <path d="M128 210 Q180 190 232 210 L246 306 Q180 326 114 306 Z" fill="url(#jerseyEmerald)" stroke="#2E215E" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M150 206 L180 240 L210 206" fill="none" stroke="#A5EBE0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M135 268 Q180 282 225 268" fill="none" stroke="#FFA6B6" stroke-width="7" stroke-linecap="round"/>
+        <polygon points="180,247 185,258 197,259 188,267 190,278 180,272 170,278 172,267 163,259 175,258" fill="#FFE1A8" stroke="#2E215E" stroke-width="2"/>
         <g>
-          <path d="M158 92 C148 64 166 52 178 72 C182 48 204 54 198 80 C216 68 228 84 210 104 Z" fill="url(#wingGold)" stroke="#12372A" stroke-width="4" stroke-linejoin="round"/>
-          <ellipse cx="180" cy="148" rx="58" ry="54" fill="#FFF7E4" stroke="#12372A" stroke-width="4.5"/>
-          <path d="M124 152 Q112 162 126 170 Q116 179 134 182" fill="#FFF7E4" stroke="#12372A" stroke-width="3.5" stroke-linecap="round"/>
-          <path d="M236 152 Q248 162 234 170 Q244 179 226 182" fill="#FFF7E4" stroke="#12372A" stroke-width="3.5" stroke-linecap="round"/>
-          <path d="M232 118 Q266 108 278 126 Q256 132 236 132 Z" fill="#184A38" stroke="#12372A" stroke-width="3.5"/>
-          <path d="M234 128 Q262 134 270 150 Q250 146 232 138 Z" fill="#FF7B93" stroke="#12372A" stroke-width="3"/>
-          <path d="M124 128 Q180 106 236 128 L234 146 Q180 124 126 146 Z" fill="#184A38" stroke="#12372A" stroke-width="4"/>
-          <path d="M128 136 Q180 116 232 136" fill="none" stroke="#FFE082" stroke-width="3.5"/>
-          <circle cx="180" cy="126" r="10" fill="#FAF4E6" stroke="#E8A838" stroke-width="3"/>
-          <line x1="180" y1="126" x2="180" y2="120" stroke="#12372A" stroke-width="2.2" stroke-linecap="round"/>
-          <line x1="180" y1="126" x2="185" y2="128" stroke="#12372A" stroke-width="2.2" stroke-linecap="round"/>
-          <ellipse cx="156" cy="156" rx="10" ry="12" fill="#12372A"/>
-          <circle cx="153" cy="152" r="3.8" fill="#FFFFFF"/><circle cx="160" cy="160" r="1.8" fill="#FFE082"/>
-          <ellipse cx="204" cy="156" rx="10" ry="12" fill="#12372A"/>
-          <circle cx="201" cy="152" r="3.8" fill="#FFFFFF"/><circle cx="208" cy="160" r="1.8" fill="#FFE082"/>
-          <ellipse cx="139" cy="171" rx="8" ry="4.5" fill="#FF7B93" opacity="0.55"/>
-          <ellipse cx="221" cy="171" rx="8" ry="4.5" fill="#FF7B93" opacity="0.55"/>
-          <path d="M164 168 Q180 156 196 168 Q192 188 180 194 Q168 188 164 168 Z" fill="#F4A825" stroke="#12372A" stroke-width="4" stroke-linejoin="round"/>
-          <path d="M170 176 Q180 183 190 176" fill="none" stroke="#12372A" stroke-width="3" stroke-linecap="round"/>
+          <path d="M158 92 C148 64 166 52 178 72 C182 48 204 54 198 80 C216 68 228 84 210 104 Z" fill="url(#wingGold)" stroke="#2E215E" stroke-width="4" stroke-linejoin="round"/>
+          <ellipse cx="180" cy="148" rx="58" ry="54" fill="#FFF9FF" stroke="#2E215E" stroke-width="4.5"/>
+          <path d="M124 152 Q112 162 126 170 Q116 179 134 182" fill="#FFF9FF" stroke="#2E215E" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M236 152 Q248 162 234 170 Q244 179 226 182" fill="#FFF9FF" stroke="#2E215E" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M232 118 Q266 108 278 126 Q256 132 236 132 Z" fill="#49368E" stroke="#2E215E" stroke-width="3.5"/>
+          <path d="M234 128 Q262 134 270 150 Q250 146 232 138 Z" fill="#FFA6B6" stroke="#2E215E" stroke-width="3"/>
+          <path d="M124 128 Q180 106 236 128 L234 146 Q180 124 126 146 Z" fill="#49368E" stroke="#2E215E" stroke-width="4"/>
+          <path d="M128 136 Q180 116 232 136" fill="none" stroke="#A5EBE0" stroke-width="3.5"/>
+          <circle cx="180" cy="126" r="10" fill="#FFF9FF" stroke="#FFB87A" stroke-width="3"/>
+          <line x1="180" y1="126" x2="180" y2="120" stroke="#2E215E" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="180" y1="126" x2="185" y2="128" stroke="#2E215E" stroke-width="2.2" stroke-linecap="round"/>
+          <ellipse cx="156" cy="156" rx="10" ry="12" fill="#2E215E"/>
+          <circle cx="153" cy="152" r="3.8" fill="#FFFFFF"/><circle cx="160" cy="160" r="1.8" fill="#A5EBE0"/>
+          <ellipse cx="204" cy="156" rx="10" ry="12" fill="#2E215E"/>
+          <circle cx="201" cy="152" r="3.8" fill="#FFFFFF"/><circle cx="208" cy="160" r="1.8" fill="#A5EBE0"/>
+          <ellipse cx="139" cy="171" rx="8" ry="4.5" fill="#FFA6B6" opacity="0.65"/>
+          <ellipse cx="221" cy="171" rx="8" ry="4.5" fill="#FFA6B6" opacity="0.65"/>
+          <path d="M164 168 Q180 156 196 168 Q192 188 180 194 Q168 188 164 168 Z" fill="#FFB87A" stroke="#2E215E" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M170 176 Q180 183 190 176" fill="none" stroke="#2E215E" stroke-width="3" stroke-linecap="round"/>
         </g>
         <g transform="translate(262, 168) rotate(12)">
-          <path d="M0 -84 C18 -56 30 -38 20 -16 C12 -4 -12 -4 -20 -16 C-30 -38 -18 -56 0 -84 Z" fill="url(#torchFlame)" stroke="#C2413B" stroke-width="2.5" class="svg-flame"/>
-          <path d="M0 -60 C10 -44 14 -32 8 -18 C4 -12 -4 -12 -8 -18 C-14 -32 -10 -44 0 -60 Z" fill="#FFF8CE"/>
-          <path d="M-24 -16 L24 -16 L16 4 L-16 4 Z" fill="#E8A838" stroke="#12372A" stroke-width="3.5" stroke-linejoin="round"/>
-          <path d="M-11 4 L11 4 L6 64 L-6 64 Z" fill="#D48E1F" stroke="#12372A" stroke-width="3.5" stroke-linejoin="round"/>
-          <ellipse cx="-3" cy="34" rx="14" ry="12" fill="#E38B29" stroke="#12372A" stroke-width="3.5"/>
+          <path d="M0 -84 C18 -56 30 -38 20 -16 C12 -4 -12 -4 -20 -16 C-30 -38 -18 -56 0 -84 Z" fill="url(#torchFlame)" stroke="#D95D77" stroke-width="2.5" class="svg-flame"/>
+          <path d="M0 -60 C10 -44 14 -32 8 -18 C4 -12 -4 -12 -8 -18 C-14 -32 -10 -44 0 -60 Z" fill="#FFF8D6"/>
+          <path d="M-24 -16 L24 -16 L16 4 L-16 4 Z" fill="#FFB87A" stroke="#2E215E" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M-11 4 L11 4 L6 64 L-6 64 Z" fill="#E38B4F" stroke="#2E215E" stroke-width="3.5" stroke-linejoin="round"/>
+          <ellipse cx="-3" cy="34" rx="14" ry="12" fill="#F09546" stroke="#2E215E" stroke-width="3.5"/>
         </g>
-        <g fill="#FFE082" stroke="#D48E1F" stroke-width="1.2" class="sparkle-twinkle">
+        <g fill="#A5EBE0" stroke="#543F98" stroke-width="1.2" class="sparkle-twinkle">
           <path d="M92 92 L96 102 L106 106 L96 110 L92 120 L88 110 L78 106 L88 102 Z"/>
           <path d="M294 86 L297 93 L304 96 L297 99 L294 106 L291 99 L284 96 L291 93 Z"/>
         </g>
@@ -346,30 +336,39 @@ window.OLIMPIADE_ART = (function () {
     return `<span class="prodi-logo-badge prodi-logo-fallback size-${sizeClass}" style="--prodi-accent:${esc(accent)}" title="${esc(name)}">${esc(code.slice(0, 4))}</span>`;
   }
 
-  // Ilustrasi Siluet Stadion 2D untuk Bagian Atas Footer (Selaras Tema Zamrud-Emas-Krem)
+  // Ilustrasi Siluet Stadion 2D + Balon Udara Mini (Tema Sky-Lavender-Indigo OLIMIPADE 2027)
   function getFooterStadiumSVG() {
     return `
       <svg class="footer-stadium-svg" viewBox="0 0 1440 180" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
         <defs>
           <linearGradient id="ftBgGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#f2e8d2" stop-opacity="0"/>
-            <stop offset="100%" stop-color="#e5d7b8" stop-opacity="0.55"/>
+            <stop offset="0%" stop-color="#eef5ff" stop-opacity="0"/>
+            <stop offset="100%" stop-color="#d7e6fb" stop-opacity="0.72"/>
           </linearGradient>
         </defs>
         <rect width="1440" height="180" fill="url(#ftBgGrad)"/>
 
-        <!-- Awan Sudut Kiri & Kanan -->
-        <g fill="#fffdf7" opacity="0.9">
+        <!-- Awan Pastel Sudut Kiri & Kanan -->
+        <g fill="#ffffff" opacity="0.94">
           <path d="M-20 180 L-20 62 Q35 55 72 95 Q115 92 145 128 Q185 130 212 180 Z"/>
           <path d="M1460 180 L1460 62 Q1405 55 1368 95 Q1325 92 1295 128 Q1255 130 1228 180 Z"/>
         </g>
-        <g fill="none" stroke="#184a38" stroke-width="2.5" opacity="0.22">
+        <g fill="none" stroke="#6650b5" stroke-width="2.4" opacity="0.22">
           <path d="M18 175 Q60 126 118 140 Q150 146 176 176"/>
           <path d="M1422 175 Q1380 126 1322 140 Q1290 146 1264 176"/>
         </g>
 
+        <!-- Balon Udara Mini Melayang di Langit Footer -->
+        <g class="balloon-float-1" transform="translate(1035, 58) scale(0.36)">
+          <ellipse cx="0" cy="-26" rx="52" ry="60" fill="#6B52B8" stroke="#2E2257" stroke-width="4"/>
+          <path d="M-20 -82 Q-30 -26 -12 28 Q0 32 12 28 Q30 -26 20 -82 Z" fill="#EFE9FF"/>
+          <rect x="-14" y="48" width="28" height="20" rx="4" fill="#D59A62" stroke="#5D3719" stroke-width="3"/>
+          <line x1="-12" y1="30" x2="-9" y2="48" stroke="#2E2257" stroke-width="3"/>
+          <line x1="12" y1="30" x2="9" y2="48" stroke="#2E2257" stroke-width="3"/>
+        </g>
+
         <!-- Gawang Olahraga Kiri & Kanan -->
-        <g stroke="#184a38" stroke-width="3.2" fill="none" opacity="0.72">
+        <g stroke="#49368e" stroke-width="3.2" fill="none" opacity="0.72">
           <path d="M312 180 L328 118 L368 126 L362 180"/>
           <path d="M322 138 L366 144 M318 158 L364 162 M340 122 L334 180 M354 124 L348 180" stroke-width="1.3" opacity="0.6"/>
           <path d="M1128 180 L1112 118 L1072 126 L1078 180"/>
@@ -378,42 +377,40 @@ window.OLIMPIADE_ART = (function () {
 
         <!-- Siluet Paviliun Stadion Utama FMIPA -->
         <g>
-          <!-- Bendera Stadion -->
+          <!-- Bendera Stadion Pastel Coral-Peach -->
           <g class="footer-flag-sway">
-            <line x1="572" y1="62" x2="572" y2="108" stroke="#12372a" stroke-width="2.6"/>
-            <polygon points="572,64 598,72 572,80" fill="#e09d24"/>
-            <line x1="868" y1="62" x2="868" y2="108" stroke="#12372a" stroke-width="2.6"/>
-            <polygon points="868,64 894,72 868,80" fill="#e09d24"/>
+            <line x1="572" y1="62" x2="572" y2="108" stroke="#2E2257" stroke-width="2.6"/>
+            <polygon points="572,64 598,72 572,80" fill="#f07b92"/>
+            <line x1="868" y1="62" x2="868" y2="108" stroke="#2E2257" stroke-width="2.6"/>
+            <polygon points="868,64 894,72 868,80" fill="#ffb87a"/>
           </g>
-          <!-- Atap Bertingkat -->
-          <polygon points="615,72 825,72 805,54 635,54" fill="#184a38"/>
-          <polygon points="585,96 855,96 838,76 602,76" fill="#22664d"/>
-          <rect x="612" y="96" width="216" height="18" fill="#12372a"/>
-          <!-- Jendela Gerbang Emas -->
-          <g fill="#f2bd4e" opacity="0.88">
+          <!-- Atap Bertingkat Indigo-Lavender -->
+          <polygon points="615,72 825,72 805,54 635,54" fill="#49368e"/>
+          <polygon points="585,96 855,96 838,76 602,76" fill="#6650b5"/>
+          <rect x="612" y="96" width="216" height="18" fill="#332569"/>
+          <!-- Jendela Gerbang Mint-Gold -->
+          <g fill="#a5ebe0" opacity="0.92">
             <rect x="630" y="100" width="24" height="9" rx="1.5"/>
             <rect x="664" y="100" width="24" height="9" rx="1.5"/>
-            <rect x="698" y="100" width="44" height="9" rx="1.5"/>
+            <rect x="698" y="100" width="44" height="9" rx="1.5" fill="#ffe1a8"/>
             <rect x="752" y="100" width="24" height="9" rx="1.5"/>
             <rect x="786" y="100" width="24" height="9" rx="1.5"/>
           </g>
           <!-- Sayap Kiri & Kanan Stadion -->
-          <rect x="466" y="114" width="508" height="24" fill="#1d5b44"/>
-          <rect x="406" y="138" width="628" height="42" fill="#12372a"/>
+          <rect x="466" y="114" width="508" height="24" fill="#543f98"/>
+          <rect x="406" y="138" width="628" height="42" fill="#332569"/>
           <!-- Tangga & Pintu Tengah -->
-          <rect x="680" y="132" width="80" height="48" fill="#0c261d"/>
-          <g fill="#2e8462" opacity="0.55">
+          <rect x="680" y="132" width="80" height="48" fill="#23194a"/>
+          <g fill="#8c72d8" opacity="0.65">
             <rect x="688" y="142" width="64" height="5" rx="1"/>
             <rect x="684" y="152" width="72" height="5" rx="1"/>
             <rect x="680" y="162" width="80" height="5" rx="1"/>
           </g>
-          <!-- Bola 2D Sederhana di Depan Stadion -->
-          <circle cx="720" cy="171" r="6" fill="#faf4e6" stroke="#12372a" stroke-width="1.6"/>
-          <circle cx="720" cy="171" r="2.2" fill="#12372a"/>
+          <circle cx="720" cy="171" r="6" fill="#f2f7ff" stroke="#23194a" stroke-width="1.6"/>
+          <circle cx="720" cy="171" r="2.2" fill="#f07b92"/>
         </g>
 
-        <!-- Garis Dasar Menyambung ke Footer -->
-        <rect x="0" y="176" width="1440" height="6" fill="#0e2f23"/>
+        <rect x="0" y="176" width="1440" height="6" fill="#2b1f59"/>
       </svg>
     `;
   }
