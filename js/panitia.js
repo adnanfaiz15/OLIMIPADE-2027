@@ -34,15 +34,6 @@
     activeSchSportFilter: 'all',
     activeSchDayFilter: 'all',
     activeLiveSchId: null,
-
-    // Staging media untuk form berita (foto / pdf / video upload)
-    draftNewsMedia: {
-      imageDataUrl: '',
-      pdfDataUrl: '',
-      pdfName: '',
-      videoDataUrl: '',
-      videoName: '',
-    },
     draftSponsorImg: '',
   };
 
@@ -51,8 +42,11 @@
   let panitiaTimerInterval = null;
   const firedPanitiaBuzzers = new Set();
 
-  // Multi-Operator Cloud Sync State (Diff-based PATCH + Live Auto-Pull)
+  // Multi-Operator Cloud Sync State (Diff-based PATCH + syncMeta Ultra-Hemat + Auto-Pull)
   let lastCloudStamp = 0;
+  let lastCloudLiveStamp = 0;
+  let lastCloudContentStamp = 0;
+  let lastSmartCheckAt = 0;
   let hasConfirmedCloudSchema = false;
   let cloudAutoPullTimer = null;
   let isCloudPushInFlight = false;
@@ -63,6 +57,7 @@
   let lastSyncedSchedulesMap = {};
   let lastSyncedScheduleIds = [];
   const TOP_SYNC_KEYS = ['settings', 'sponsors', 'prodis', 'competitions', 'generalRules', 'days', 'news'];
+  const CONTENT_SYNC_KEYS = new Set(['settings', 'sponsors', 'prodis', 'competitions', 'generalRules', 'news']);
 
   // ==================== HELPERS ====================
   function escapeHtml(s) {
@@ -237,6 +232,13 @@
     });
   }
 
+  function renderMediaImgHTML(rawUrl, altText, width = 600, extraAttrs = '') {
+    const src = DATA.resolveImageUrl ? DATA.resolveImageUrl(rawUrl, width) : rawUrl;
+    const fb = DATA.resolveImageFallbackUrl ? DATA.resolveImageFallbackUrl(rawUrl, width) : '';
+    const fbAttr = fb ? ` data-fb-src="${escapeHtml(fb)}"` : '';
+    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(altText || '')}"${fbAttr}${extraAttrs ? ' ' + extraAttrs : ''} />`;
+  }
+
   function getCloudUrl() {
     const saved = localStorage.getItem(CLOUD_URL_OVERRIDE_KEY);
     return (saved && saved.trim()) || (DATA.ADMIN_CONFIG.cloudSyncUrl || '').trim();
@@ -356,9 +358,15 @@
   }
 
   function buildSharedPayload() {
+    const nowTs = Date.now();
     return {
       schemaVersion: 4,
-      updatedAt: Date.now(),
+      updatedAt: nowTs,
+      syncMeta: {
+        updatedAt: nowTs,
+        live: Math.max(lastCloudLiveStamp, nowTs),
+        content: Math.max(lastCloudContentStamp, nowTs),
+      },
       settings: pState.settings,
       sponsors: pState.sponsors,
       prodis: pState.prodis,
@@ -510,6 +518,105 @@
     }
   }
 
+  async function fetchRemoteSyncMeta(url) {
+    const metaUrl = getChildCloudUrl(url, 'syncMeta');
+    if (metaUrl) {
+      try {
+        const res = await fetch(metaUrl + (metaUrl.includes('?') ? '&' : '?') + '_t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) {
+          const meta = await res.json();
+          if (meta && typeof meta === 'object') {
+            return {
+              updatedAt: Number(meta.updatedAt || 0),
+              live: Number(meta.live || 0),
+              content: Number(meta.content || 0),
+              hasMeta: true,
+            };
+          }
+        }
+      } catch {}
+    }
+    const stamp = await fetchRemoteUpdatedAt(url);
+    return { updatedAt: stamp, live: stamp, content: stamp, hasMeta: false };
+  }
+
+  async function pullLiveSlicesOnly(url, remoteMeta) {
+    try {
+      const t = Date.now();
+      const schUrl = getChildCloudUrl(url, 'schedules');
+      const brUrl = getChildCloudUrl(url, 'brackets');
+      const dayUrl = getChildCloudUrl(url, 'days');
+      const [schRes, brRes, dayRes] = await Promise.all([
+        fetch(schUrl + (schUrl.includes('?') ? '&' : '?') + '_t=' + t, { cache: 'no-store' }),
+        fetch(brUrl + (brUrl.includes('?') ? '&' : '?') + '_t=' + t, { cache: 'no-store' }),
+        fetch(dayUrl + (dayUrl.includes('?') ? '&' : '?') + '_t=' + t, { cache: 'no-store' }),
+      ]);
+      if (!schRes.ok || !brRes.ok) return false;
+      const [schData, brData, dayData] = await Promise.all([
+        schRes.json(),
+        brRes.json(),
+        dayRes.ok ? dayRes.json() : Promise.resolve(null),
+      ]);
+
+      const activeId = pState.activeLiveSchId;
+      let preservedLiveSch = null;
+      let preservedLiveSport = null;
+      let preservedLiveBracket = null;
+      if (activeId) {
+        const curLocal = getActiveScheduleById(activeId);
+        if (curLocal) {
+          preservedLiveSch = JSON.parse(JSON.stringify(curLocal));
+          preservedLiveSport = curLocal.sportId;
+          if (pState.brackets[preservedLiveSport]) {
+            preservedLiveBracket = JSON.parse(JSON.stringify(pState.brackets[preservedLiveSport]));
+          }
+        }
+      }
+
+      const freshSchedules = normalizeSchedulesArray(schData);
+      pState.schedules = freshSchedules;
+      if (brData && typeof brData === 'object') {
+        pState.competitions.forEach((c) => {
+          pState.brackets[c.id] = normalizeBracket(brData[c.id]);
+        });
+      }
+      if (dayRes.ok) {
+        pState.days = Array.isArray(dayData) ? dayData.filter(Boolean) : (dayData && typeof dayData === 'object' ? Object.values(dayData).filter(Boolean) : []);
+      }
+
+      if (preservedLiveSch) {
+        const idx = pState.schedules.findIndex((s) => s.id === preservedLiveSch.id);
+        if (idx !== -1) pState.schedules[idx] = preservedLiveSch;
+        else pState.schedules.push(preservedLiveSch);
+        if (preservedLiveSport && preservedLiveBracket) {
+          pState.brackets[preservedLiveSport] = preservedLiveBracket;
+        }
+      }
+
+      lastCloudStamp = Math.max(lastCloudStamp, remoteMeta.updatedAt || remoteMeta.live);
+      lastCloudLiveStamp = Math.max(lastCloudLiveStamp, remoteMeta.live);
+
+      // Update hanya snapshot schedules, brackets, days dari remote
+      const remoteSnapPayload = buildSharedPayload();
+      remoteSnapPayload.schedules = freshSchedules;
+      if (brData && typeof brData === 'object') {
+        const snapBr = {};
+        pState.competitions.forEach((c) => { snapBr[c.id] = normalizeBracket(brData[c.id]); });
+        remoteSnapPayload.brackets = snapBr;
+      }
+      captureSyncedSnapshot(remoteSnapPayload);
+      try { localStorage.setItem(DATA.SHARED_STORAGE_KEY, JSON.stringify(buildSharedPayload())); } catch {}
+
+      refreshActivePanitiaViewInPlace();
+      const timeStr = new Date().toLocaleTimeString('id-ID');
+      setSyncBadge('SYNC LIVE');
+      updateMultiOpIndicator(`Skor/jadwal dari operator lain diperbarui (${timeStr} • Hemat)`);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function pushToCloud(payload, verbose = true, forceFull = false) {
     const url = getCloudUrl();
     const fb = document.getElementById('cloud-sync-feedback');
@@ -529,18 +636,25 @@
       currentPayload.updatedAt = nowTs;
 
       let savedViaPatch = false;
+      let touchedLive = false;
+      let touchedContent = false;
+
       if (!forceFull && hasConfirmedCloudSchema) {
         const diff = computeDirtyDiff(currentPayload);
-        const patchBody = { updatedAt: nowTs };
+        const patchBody = { updatedAt: nowTs, 'syncMeta/updatedAt': nowTs };
 
         diff.dirtyTopKeys.forEach((k) => {
           patchBody[k] = currentPayload[k];
+          if (CONTENT_SYNC_KEYS.has(k)) touchedContent = true;
+          if (k === 'days') touchedLive = true;
         });
         diff.dirtyBracketSports.forEach((sid) => {
           patchBody[`brackets/${sid}`] = currentPayload.brackets[sid];
+          touchedLive = true;
         });
 
         if (diff.schedulesDirty) {
+          touchedLive = true;
           const remoteStamp = await fetchRemoteUpdatedAt(url);
           if (remoteStamp > lastCloudStamp) {
             patchBody.schedules = await mergeRemoteSchedulesBeforePush(
@@ -554,7 +668,10 @@
           }
         }
 
-        if (Object.keys(patchBody).length === 1) {
+        if (touchedLive) patchBody['syncMeta/live'] = nowTs;
+        if (touchedContent) patchBody['syncMeta/content'] = nowTs;
+
+        if (!touchedLive && !touchedContent) {
           setSyncBadge('TERSINKRON');
           return true;
         }
@@ -570,8 +687,11 @@
       }
 
       if (!savedViaPatch) {
+        touchedLive = true;
+        touchedContent = true;
         const fullPayload = buildSharedPayload();
         fullPayload.updatedAt = nowTs;
+        fullPayload.syncMeta = { updatedAt: nowTs, live: nowTs, content: nowTs };
         const putRes = await fetch(url, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -582,15 +702,22 @@
       }
 
       lastCloudStamp = nowTs;
+      if (touchedLive) lastCloudLiveStamp = nowTs;
+      if (touchedContent) lastCloudContentStamp = nowTs;
       const freshSnapshot = buildSharedPayload();
       freshSnapshot.updatedAt = nowTs;
+      freshSnapshot.syncMeta = {
+        updatedAt: nowTs,
+        live: lastCloudLiveStamp || nowTs,
+        content: lastCloudContentStamp || nowTs,
+      };
       captureSyncedSnapshot(freshSnapshot);
       try { localStorage.setItem(DATA.SHARED_STORAGE_KEY, JSON.stringify(freshSnapshot)); } catch {}
 
       const timeStr = new Date().toLocaleTimeString('id-ID');
       setSyncBadge('TERSINKRON');
-      updateMultiOpIndicator(`Sinkron otomatis aktif • Terakhir kirim ${timeStr}`);
-      if (fb) fb.innerHTML = `<span class="ok">Tersimpan ke Cloud (${timeStr}${savedViaPatch ? ' • Parsial Multi-Operator' : ' • Penuh'}).</span>`;
+      updateMultiOpIndicator(`Sinkron hemat aktif • Terakhir kirim ${timeStr}`);
+      if (fb) fb.innerHTML = `<span class="ok">Tersimpan ke Cloud (${timeStr}${savedViaPatch ? ' • Parsial Hemat Kuota' : ' • Penuh'}).</span>`;
       if (verbose) showToast('Data tersimpan ke Cloud.');
       return true;
     } catch (err) {
@@ -674,6 +801,13 @@
 
         hasConfirmedCloudSchema = true;
         lastCloudStamp = Math.max(lastCloudStamp, remoteStamp);
+        if (json.syncMeta && typeof json.syncMeta === 'object') {
+          lastCloudLiveStamp = Math.max(lastCloudLiveStamp, Number(json.syncMeta.live || remoteStamp));
+          lastCloudContentStamp = Math.max(lastCloudContentStamp, Number(json.syncMeta.content || remoteStamp));
+        } else {
+          lastCloudLiveStamp = Math.max(lastCloudLiveStamp, remoteStamp);
+          lastCloudContentStamp = Math.max(lastCloudContentStamp, remoteStamp);
+        }
         captureSyncedSnapshot(json);
 
         try { localStorage.setItem(DATA.SHARED_STORAGE_KEY, JSON.stringify(buildSharedPayload())); } catch {}
@@ -708,21 +842,35 @@
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
   }
 
+  async function smartCheckCloudUpdates(forceNow = false) {
+    if (document.hidden || isCloudPushInFlight || cloudPushTimer) return;
+    if (drawingWheel && drawingWheel.isSpinning) return;
+    if (!forceNow && isUserTypingInForm()) return;
+    const appEl = document.getElementById('panitia-app');
+    if (!appEl || appEl.classList.contains('hidden')) return;
+    const url = getCloudUrl();
+    if (!url) return;
+    const now = Date.now();
+    if (!forceNow && (now - lastSmartCheckAt) < 4000) return;
+    lastSmartCheckAt = now;
+
+    const meta = await fetchRemoteSyncMeta(url);
+    if (!meta || meta.updatedAt <= lastCloudStamp) return;
+
+    // Jika HANYA skor/jadwal/bagan yang berubah -> tarik parsial ~6 KB (tidak unduh ulang berita/sponsor/pengaturan)
+    if (meta.hasMeta && lastCloudContentStamp > 0 && meta.content <= lastCloudContentStamp && meta.live > lastCloudLiveStamp) {
+      const ok = await pullLiveSlicesOnly(url, meta);
+      if (ok) return;
+    }
+    await pullFromCloud(false, true);
+  }
+
   function startPanitiaCloudAutoPull() {
     if (cloudAutoPullTimer) clearInterval(cloudAutoPullTimer);
-    cloudAutoPullTimer = setInterval(async () => {
-      if (document.hidden || isCloudPushInFlight || cloudPushTimer) return;
-      if (drawingWheel && drawingWheel.isSpinning) return;
-      if (isUserTypingInForm()) return;
-      const appEl = document.getElementById('panitia-app');
-      if (!appEl || appEl.classList.contains('hidden')) return;
-      const url = getCloudUrl();
-      if (!url) return;
-      const remoteStamp = await fetchRemoteUpdatedAt(url);
-      if (remoteStamp > lastCloudStamp) {
-        await pullFromCloud(false, true);
-      }
-    }, 4000);
+    // Interval 10 detik (60% lebih hemat kuota) + sinkron instan saat pindah tab / kembali ke layar
+    cloudAutoPullTimer = setInterval(() => {
+      smartCheckCloudUpdates(false);
+    }, 10000);
   }
 
   function stopPanitiaCloudAutoPull() {
@@ -777,6 +925,8 @@
       renderFooterForm();
       renderEventPhasePreview();
     }
+    // Cek pembaruan ringan dari operator lain saat berpindah tab (throttle min 4 detik)
+    smartCheckCloudUpdates(false);
   }
 
   // ==================== TAB 1: EVENT, LOKASI, CP, LINK, SPONSOR & FOOTER ====================
@@ -986,7 +1136,7 @@
     grid.innerHTML = pState.sponsors.map((sp) => `
       <div class="admin-sponsor-item">
         <div class="admin-sponsor-thumb">
-          <img src="${escapeHtml(sp.imageUrl)}" alt="${escapeHtml(sp.name)}" />
+          ${renderMediaImgHTML(sp.imageUrl, sp.name, 480)}
         </div>
         <div class="admin-sponsor-meta">
           <strong>${escapeHtml(sp.name)}</strong>
@@ -2299,41 +2449,44 @@
   function renderNewsMediaPreviews() {
     const mp = document.getElementById('news-media-preview');
     const vp = document.getElementById('news-video-preview');
-    const dm = pState.draftNewsMedia;
+    const imgUrl = (document.getElementById('news-image-url')?.value || '').trim();
+    const pdfUrl = (document.getElementById('news-pdf-url')?.value || '').trim();
+    const pdfName = (document.getElementById('news-pdf-name')?.value || '').trim();
+    const vidUrl = (document.getElementById('news-video-url')?.value || '').trim();
 
     if (mp) {
-      const chips = [];
-      if (dm.imageDataUrl) {
-        chips.push(`
+      if (imgUrl) {
+        const isDrive = Boolean(DATA.extractGoogleDriveId && DATA.extractGoogleDriveId(imgUrl));
+        mp.innerHTML = `
           <div class="media-preview-chip">
-            <img src="${dm.imageDataUrl}" alt="Pratinjau" />
-            <span>Foto terlampir</span>
-            <button type="button" class="btn-tiny danger" id="btn-clear-draft-img">${ART.icon('close', 11)}</button>
+            ${renderMediaImgHTML(imgUrl, 'Pratinjau Cover', 320)}
+            <span>${isDrive ? 'Link Google Drive (Otomatis)' : 'Link Gambar'}</span>
           </div>
-        `);
+        `;
+      } else {
+        mp.innerHTML = '';
       }
-      if (dm.pdfDataUrl) {
-        chips.push(`
-          <div class="media-preview-chip">
-            ${ART.icon('pdf', 16)}
-            <span>${escapeHtml(dm.pdfName || 'Dokumen.pdf')}</span>
-            <button type="button" class="btn-tiny danger" id="btn-clear-draft-pdf">${ART.icon('close', 11)}</button>
-          </div>
-        `);
-      }
-      mp.innerHTML = chips.join('');
     }
 
     if (vp) {
-      vp.innerHTML = dm.videoDataUrl
-        ? `
+      const chips = [];
+      if (vidUrl) {
+        chips.push(`
           <div class="media-preview-chip">
-            ${ART.icon('video', 16)}
-            <span>${escapeHtml(dm.videoName || 'Video terlampir')}</span>
-            <button type="button" class="btn-tiny danger" id="btn-clear-draft-vid">${ART.icon('close', 11)}</button>
+            ${ART.icon('video', 15)}
+            <span>Link Video siap disematkan</span>
           </div>
-        `
-        : '';
+        `);
+      }
+      if (pdfUrl) {
+        chips.push(`
+          <div class="media-preview-chip">
+            ${ART.icon('pdf', 15)}
+            <span>${escapeHtml(pdfName || 'Link Dokumen PDF')}</span>
+          </div>
+        `);
+      }
+      vp.innerHTML = chips.join('');
     }
   }
 
@@ -2371,7 +2524,10 @@
     renderNewsCategoriesManager(getNewsCategories()[0]);
     document.getElementById('news-date').value = todayDateIso();
     document.getElementById('news-author').value = 'Panitia OLIMIPADE 2027';
-    pState.draftNewsMedia = { imageDataUrl: '', pdfDataUrl: '', pdfName: '', videoDataUrl: '', videoName: '' };
+    const pdfUrlEl = document.getElementById('news-pdf-url');
+    const pdfNameEl = document.getElementById('news-pdf-name');
+    if (pdfUrlEl) pdfUrlEl.value = '';
+    if (pdfNameEl) pdfNameEl.value = '';
     renderNewsMediaPreviews();
   }
 
@@ -2441,6 +2597,10 @@ window.OLIMPIADE_DATA = (function () {
   ${DATA.resolveTeamProdiId.toString()}
   ${DATA.findProdiByTeamName.toString()}
   ${DATA.computeProdiStandings.toString()}
+  ${DATA.extractGoogleDriveId.toString()}
+  ${DATA.resolveImageUrl.toString()}
+  ${DATA.resolveImageFallbackUrl.toString()}
+  ${DATA.resolvePdfPreviewUrl.toString()}
 
   return {
     ADMIN_CONFIG, MEDAL_POINTS, SHARED_STORAGE_KEY,
@@ -2451,6 +2611,7 @@ window.OLIMPIADE_DATA = (function () {
     getSportLiveRule, createDefaultLiveState, ensureLiveState,
     computeTimerRemaining, formatTimerClock, getMatchStageTier, getProdiLogo, normalizeProdiList,
     createEmptyBracket, createInitialBrackets, resolveTeamProdiId, findProdiByTeamName, computeProdiStandings,
+    extractGoogleDriveId, resolveImageUrl, resolveImageFallbackUrl, resolvePdfPreviewUrl,
   };
 })();
 `;
@@ -2594,13 +2755,18 @@ window.OLIMPIADE_DATA = (function () {
       showToast('Contact Person ditambahkan.');
     });
 
-    // Upload Logo Sponsor
+    // Upload Logo Sponsor (kompresi ringkas maks 320px agar hemat kuota Firebase & tetap tajam)
     document.getElementById('sponsor-file-input').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
       try {
-        pState.draftSponsorImg = await compressImageFile(file, 480, true);
-        showToast('Logo sponsor siap ditambahkan.');
+        let compressed = await compressImageFile(file, 320, true);
+        // Jika hasil PNG terlalu besar (> 95 KB base64), konversi ke JPEG hemat kuota
+        if (compressed.length > 95000) {
+          compressed = await compressImageFile(file, 320, false);
+        }
+        pState.draftSponsorImg = compressed;
+        showToast('Logo sponsor ringkas siap ditambahkan.');
       } catch {
         showToast('Gagal membaca file gambar.');
       }
@@ -2953,54 +3119,10 @@ window.OLIMPIADE_DATA = (function () {
       showToast('Kategori berita ditambahkan.');
     });
 
-    document.getElementById('news-image-file').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
-        if (file.size > 1.8 * 1024 * 1024) {
-          showToast('File PDF terlalu besar (maks 1,8 MB). Upload ke Google Drive lalu tempel link.');
-          e.target.value = '';
-          return;
-        }
-        const reader = new FileReader();
-        reader.onload = () => {
-          pState.draftNewsMedia.pdfDataUrl = reader.result;
-          pState.draftNewsMedia.pdfName = file.name;
-          renderNewsMediaPreviews();
-          showToast('File PDF dilampirkan.');
-        };
-        reader.readAsDataURL(file);
-      } else if (file.type.startsWith('image/')) {
-        try {
-          pState.draftNewsMedia.imageDataUrl = await compressImageFile(file, 900, false);
-          renderNewsMediaPreviews();
-          showToast('Foto berita dilampirkan.');
-        } catch {
-          showToast('Gagal memproses file gambar.');
-        }
-      } else {
-        showToast('Format file harus JPG, PNG, WebP, atau PDF.');
-      }
-      e.target.value = '';
-    });
-
-    document.getElementById('news-video-file').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      if (file.size > 2.2 * 1024 * 1024) {
-        showToast('Video > 2 MB sebaiknya diupload ke YouTube atau Google Drive, lalu tempel link-nya di kolom Link Video.');
-        e.target.value = '';
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        pState.draftNewsMedia.videoDataUrl = reader.result;
-        pState.draftNewsMedia.videoName = file.name;
-        renderNewsMediaPreviews();
-        showToast('Video MP4 dilampirkan.');
-      };
-      reader.readAsDataURL(file);
-      e.target.value = '';
+    // Pratinjau Link Media Berita (khusus Link — tanpa upload file berat ke Firebase)
+    ['news-image-url', 'news-video-url', 'news-pdf-url', 'news-pdf-name'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', renderNewsMediaPreviews);
     });
 
     document.getElementById('news-editor-form').addEventListener('submit', (e) => {
@@ -3013,12 +3135,13 @@ window.OLIMPIADE_DATA = (function () {
         date: document.getElementById('news-date').value || todayDateIso(),
         author: document.getElementById('news-author').value.trim() || 'Panitia OLIMIPADE 2027',
         imageUrl: document.getElementById('news-image-url').value.trim(),
-        imageDataUrl: pState.draftNewsMedia.imageDataUrl || '',
-        pdfDataUrl: pState.draftNewsMedia.pdfDataUrl || '',
-        pdfName: pState.draftNewsMedia.pdfName || '',
+        imageDataUrl: '',
+        pdfUrl: (document.getElementById('news-pdf-url')?.value || '').trim(),
+        pdfDataUrl: '',
+        pdfName: (document.getElementById('news-pdf-name')?.value || '').trim(),
         videoUrl: document.getElementById('news-video-url').value.trim(),
-        videoDataUrl: pState.draftNewsMedia.videoDataUrl || '',
-        videoName: pState.draftNewsMedia.videoName || '',
+        videoDataUrl: '',
+        videoName: '',
         summary: document.getElementById('news-summary').value.trim(),
         content: document.getElementById('news-content').value.trim(),
       };
@@ -3102,14 +3225,24 @@ window.OLIMPIADE_DATA = (function () {
       showToast('Data dikembalikan ke awal.');
     });
 
+    // Fallback gambar Google Drive & sinkron instan saat kembali ke tab browser
+    document.addEventListener('error', (e) => {
+      const img = e.target;
+      if (img && img.tagName === 'IMG' && img.dataset && img.dataset.fbSrc) {
+        const nextSrc = img.dataset.fbSrc;
+        delete img.dataset.fbSrc;
+        img.src = nextSrc;
+      }
+    }, true);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) smartCheckCloudUpdates(false);
+    });
+
     // ==================== DELEGATED EVENTS ====================
     document.addEventListener('click', (e) => {
       const pviewBtn = e.target.closest('[data-pview]');
       if (pviewBtn) { SOUND.playClick(); switchPanitiaView(pviewBtn.getAttribute('data-pview')); return; }
-
-      if (e.target.closest('#btn-clear-draft-img')) { pState.draftNewsMedia.imageDataUrl = ''; renderNewsMediaPreviews(); return; }
-      if (e.target.closest('#btn-clear-draft-pdf')) { pState.draftNewsMedia.pdfDataUrl = ''; pState.draftNewsMedia.pdfName = ''; renderNewsMediaPreviews(); return; }
-      if (e.target.closest('#btn-clear-draft-vid')) { pState.draftNewsMedia.videoDataUrl = ''; pState.draftNewsMedia.videoName = ''; renderNewsMediaPreviews(); return; }
 
       const delVenue = e.target.closest('[data-del-venue]');
       if (delVenue) {
@@ -3680,15 +3813,12 @@ window.OLIMPIADE_DATA = (function () {
         document.getElementById('news-author').value = item.author || '';
         document.getElementById('news-image-url').value = item.imageUrl || '';
         document.getElementById('news-video-url').value = item.videoUrl || '';
+        const pdfUrlEl = document.getElementById('news-pdf-url');
+        const pdfNameEl = document.getElementById('news-pdf-name');
+        if (pdfUrlEl) pdfUrlEl.value = item.pdfUrl || '';
+        if (pdfNameEl) pdfNameEl.value = item.pdfName || '';
         document.getElementById('news-summary').value = item.summary || '';
         document.getElementById('news-content').value = item.content || '';
-        pState.draftNewsMedia = {
-          imageDataUrl: item.imageDataUrl || '',
-          pdfDataUrl: item.pdfDataUrl || '',
-          pdfName: item.pdfName || '',
-          videoDataUrl: item.videoDataUrl || '',
-          videoName: item.videoName || '',
-        };
         renderNewsMediaPreviews();
         document.getElementById('news-form-heading').textContent = 'Edit Berita';
         document.getElementById('btn-submit-news').textContent = 'Simpan Perubahan';

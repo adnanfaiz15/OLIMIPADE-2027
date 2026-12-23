@@ -23,6 +23,8 @@
     schedules: JSON.parse(JSON.stringify(DATA.INITIAL_SCHEDULES)),
     news: JSON.parse(JSON.stringify(DATA.INITIAL_NEWS)),
     lastSyncStamp: 0,
+    lastLiveStamp: 0,
+    lastContentStamp: 0,
 
     activeCategory: 'all',
     activeRulesSport: DATA.INITIAL_COMPETITIONS[0].id,
@@ -39,12 +41,32 @@
   let lastRenderedPhase = null;
   let publicTimerLoop = null;
   let publicCloudPollTimer = null;
+  let lastPublicVisibilityCheckAt = 0;
   const publicLastRem = {};
   const publicFiredBuzzers = new Set();
   let matchDetailRegistry = {};
 
   function escapeHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function renderMediaImgHTML(rawUrl, altText, width = 1200, extraAttrs = '') {
+    const src = DATA.resolveImageUrl ? DATA.resolveImageUrl(rawUrl, width) : rawUrl;
+    const fb = DATA.resolveImageFallbackUrl ? DATA.resolveImageFallbackUrl(rawUrl, width) : '';
+    const fbAttr = fb ? ` data-fb-src="${escapeHtml(fb)}"` : '';
+    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(altText || '')}"${fbAttr}${extraAttrs ? ' ' + extraAttrs : ''} />`;
+  }
+
+  function getChildCloudUrl(baseUrl, childPath) {
+    const clean = String(baseUrl || '').trim();
+    if (!clean || !/\.json(\?.*)?$/i.test(clean)) return '';
+    return clean.replace(/\.json(\?.*)?$/i, `/${childPath}.json$1`);
+  }
+
+  function normalizeArrayFromCloud(raw) {
+    if (Array.isArray(raw)) return raw.filter(Boolean);
+    if (raw && typeof raw === 'object') return Object.values(raw).filter(Boolean);
+    return [];
   }
 
   function getComp(id) {
@@ -247,6 +269,13 @@
     if (!parsed || typeof parsed !== 'object') return false;
     if (parsed.updatedAt && parsed.updatedAt <= pubState.lastSyncStamp) return false;
     if (parsed.updatedAt) pubState.lastSyncStamp = parsed.updatedAt;
+    if (parsed.syncMeta && typeof parsed.syncMeta === 'object') {
+      pubState.lastLiveStamp = Math.max(pubState.lastLiveStamp, Number(parsed.syncMeta.live || parsed.updatedAt || 0));
+      pubState.lastContentStamp = Math.max(pubState.lastContentStamp, Number(parsed.syncMeta.content || parsed.updatedAt || 0));
+    } else if (parsed.updatedAt) {
+      pubState.lastLiveStamp = Math.max(pubState.lastLiveStamp, Number(parsed.updatedAt));
+      pubState.lastContentStamp = Math.max(pubState.lastContentStamp, Number(parsed.updatedAt));
+    }
 
     if (parsed.settings && typeof parsed.settings === 'object') {
       pubState.settings = {
@@ -305,14 +334,62 @@
     const url = getCloudUrl();
     if (!url) return;
     try {
-      // Hemat bandwidth Firebase hingga 99%: cek hanya timestamp updatedAt (13 byte) sebelum mengunduh payload penuh!
+      // Ultra-hemat bandwidth Firebase: cek syncMeta (~65 byte) untuk tahu bagian mana yang berubah
       if (pubState.lastSyncStamp > 0 && /\.json(\?.*)?$/i.test(url)) {
-        const stampUrl = url.replace(/\.json(\?.*)?$/i, '/updatedAt.json') + '?_t=' + Date.now();
-        const stampRes = await fetch(stampUrl, { cache: 'no-store' });
-        if (stampRes.ok) {
-          const remoteStamp = await stampRes.json();
-          if (typeof remoteStamp === 'number' && remoteStamp <= pubState.lastSyncStamp) {
-            return;
+        const metaUrl = getChildCloudUrl(url, 'syncMeta');
+        const metaRes = metaUrl ? await fetch(metaUrl + (metaUrl.includes('?') ? '&' : '?') + '_t=' + Date.now(), { cache: 'no-store' }) : null;
+        if (metaRes && metaRes.ok) {
+          const meta = await metaRes.json();
+          if (meta && typeof meta === 'object') {
+            const remoteUpdated = Number(meta.updatedAt || 0);
+            const remoteLive = Number(meta.live || 0);
+            const remoteContent = Number(meta.content || 0);
+            if (remoteUpdated > 0 && remoteUpdated <= pubState.lastSyncStamp) {
+              return;
+            }
+            // Jika HANYA live skor/jadwal/bagan yang berubah -> unduh HANYA schedules + brackets + days (~5 KB, bukan full payload!)
+            if (pubState.lastContentStamp > 0 && remoteContent <= pubState.lastContentStamp && remoteLive > pubState.lastLiveStamp) {
+              const t = Date.now();
+              const schUrl = getChildCloudUrl(url, 'schedules');
+              const brUrl = getChildCloudUrl(url, 'brackets');
+              const dayUrl = getChildCloudUrl(url, 'days');
+              const [schRes, brRes, dayRes] = await Promise.all([
+                fetch(schUrl + (schUrl.includes('?') ? '&' : '?') + '_t=' + t, { cache: 'no-store' }),
+                fetch(brUrl + (brUrl.includes('?') ? '&' : '?') + '_t=' + t, { cache: 'no-store' }),
+                fetch(dayUrl + (dayUrl.includes('?') ? '&' : '?') + '_t=' + t, { cache: 'no-store' }),
+              ]);
+              if (schRes.ok && brRes.ok) {
+                const [schData, brData, dayData] = await Promise.all([
+                  schRes.json(),
+                  brRes.json(),
+                  dayRes.ok ? dayRes.json() : Promise.resolve(null),
+                ]);
+                pubState.schedules = normalizeArrayFromCloud(schData);
+                if (brData && typeof brData === 'object') {
+                  pubState.competitions.forEach((c) => {
+                    pubState.brackets[c.id] = normalizeBracket(brData[c.id]);
+                  });
+                }
+                if (dayRes.ok) {
+                  pubState.days = normalizeArrayFromCloud(dayData);
+                }
+                pubState.lastSyncStamp = Math.max(pubState.lastSyncStamp, remoteUpdated || remoteLive);
+                pubState.lastLiveStamp = Math.max(pubState.lastLiveStamp, remoteLive);
+                renderLiveSlices();
+                if (notify) showToast('Skor diperbarui.');
+                return;
+              }
+            }
+          } else {
+            // Fallback bila database belum memiliki syncMeta: cek updatedAt (13 byte)
+            const stampUrl = getChildCloudUrl(url, 'updatedAt');
+            const stampRes = stampUrl ? await fetch(stampUrl + (stampUrl.includes('?') ? '&' : '?') + '_t=' + Date.now(), { cache: 'no-store' }) : null;
+            if (stampRes && stampRes.ok) {
+              const remoteStamp = await stampRes.json();
+              if (typeof remoteStamp === 'number' && remoteStamp <= pubState.lastSyncStamp) {
+                return;
+              }
+            }
           }
         }
       }
@@ -507,7 +584,7 @@
         sponsorGrid.innerHTML = pubState.sponsors.map((sp) => {
           const inner = `
             <div class="sponsor-sheen" aria-hidden="true"></div>
-            <img src="${escapeHtml(sp.imageUrl)}" alt="${escapeHtml(sp.name || 'Sponsor')}" loading="lazy" />
+            ${renderMediaImgHTML(sp.imageUrl, sp.name || 'Sponsor', 600, 'loading="lazy"')}
           `;
           if (sp.linkUrl && sp.linkUrl.trim()) {
             return `<a href="${escapeHtml(sp.linkUrl)}" target="_blank" rel="noopener" class="sponsor-logo-card" title="${escapeHtml(sp.name || 'Sponsor')}">${inner}</a>`;
@@ -1319,12 +1396,12 @@
     }
 
     gridEl.innerHTML = filtered.map((n) => {
-      const imgSrc = n.imageDataUrl || n.imageUrl;
+      const imgSrc = n.imageUrl || n.imageDataUrl;
       return `
         <article class="news-card" data-read-news="${escapeHtml(n.id)}" tabindex="0" role="button">
           ${
             imgSrc
-              ? `<div class="news-card-img"><img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(n.title)}" loading="lazy" /></div>`
+              ? `<div class="news-card-img">${renderMediaImgHTML(imgSrc, n.title, 900, 'loading="lazy"')}</div>`
               : `<div class="news-card-img news-placeholder-art small">${ART.icon(n.videoUrl || n.videoDataUrl ? 'video' : 'news', 34)}</div>`
           }
           <div class="news-card-body">
@@ -1450,24 +1527,25 @@
     document.getElementById('news-modal-kicker').textContent = `${(item.category || 'BERITA').toUpperCase()} • ${formatDateID(item.date)}`;
     document.getElementById('news-modal-title').textContent = item.title;
 
-    const imgSrc = item.imageDataUrl || item.imageUrl || '';
+    const imgSrc = item.imageUrl || item.imageDataUrl || '';
     const videoHtml = buildVideoEmbedHTML(item.videoUrl, item.videoDataUrl);
-    const pdfSrc = item.pdfDataUrl || item.pdfUrl || '';
+    const pdfSrc = item.pdfUrl || item.pdfDataUrl || '';
+    const pdfPreviewSrc = DATA.resolvePdfPreviewUrl ? DATA.resolvePdfPreviewUrl(pdfSrc) : (pdfSrc.startsWith('data:application/pdf') ? pdfSrc : '');
     const pdfHtml = pdfSrc
       ? `
         <div class="news-pdf-box">
           <div class="news-pdf-head">
             <span>${ART.icon('pdf', 16)} Lampiran Dokumen: <strong>${escapeHtml(item.pdfName || 'Dokumen PDF')}</strong></span>
-            <a href="${escapeHtml(pdfSrc)}" download="${escapeHtml(item.pdfName || 'dokumen-olimipade.pdf')}" target="_blank" rel="noopener" class="btn-emerald-sm">Buka / Unduh PDF</a>
+            <a href="${escapeHtml(pdfSrc)}" target="_blank" rel="noopener" class="btn-emerald-sm">Buka / Unduh PDF</a>
           </div>
-          ${pdfSrc.startsWith('data:application/pdf') ? `<iframe src="${pdfSrc}" class="news-pdf-frame" title="Pratinjau PDF"></iframe>` : ''}
+          ${pdfPreviewSrc ? `<iframe src="${escapeHtml(pdfPreviewSrc)}" class="news-pdf-frame" title="Pratinjau PDF" loading="lazy"></iframe>` : ''}
         </div>
       `
       : '';
 
     const paragraphs = String(item.content || item.summary || '').split(/\n+/).filter(Boolean);
     document.getElementById('news-modal-body').innerHTML = `
-      ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.title)}" class="news-modal-cover" />` : ''}
+      ${imgSrc ? renderMediaImgHTML(imgSrc, item.title, 1200, 'class="news-modal-cover"') : ''}
       ${videoHtml}
       <div class="news-modal-meta">${escapeHtml(item.author || 'Panitia Pelaksana')} &bull; ${formatDateID(item.date)}</div>
       <div class="news-article-body">${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>
@@ -1813,6 +1891,14 @@
     openModal('modal-prodi-detail');
   }
 
+  function renderLiveSlices() {
+    renderHeroPhaseCard(true);
+    renderHeroAndTicker();
+    renderScheduleAndResults();
+    renderPublicBracket();
+    renderMedalsPage();
+  }
+
   function renderAll() {
     renderHeroPhaseCard(true);
     renderHeroAndTicker();
@@ -1966,6 +2052,24 @@
         try { applyIncomingState(JSON.parse(e.newValue), false); } catch {}
       }
     });
+
+    // Fallback otomatis gambar Google Drive jika thumbnail gagal muat
+    document.addEventListener('error', (e) => {
+      const img = e.target;
+      if (img && img.tagName === 'IMG' && img.dataset && img.dataset.fbSrc) {
+        const nextSrc = img.dataset.fbSrc;
+        delete img.dataset.fbSrc;
+        img.src = nextSrc;
+      }
+    }, true);
+
+    // Sinkron langsung saat pengunjung kembali membuka tab browser (hemat polling)
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && getCloudUrl() && (Date.now() - lastPublicVisibilityCheckAt) > 3500) {
+        lastPublicVisibilityCheckAt = Date.now();
+        syncFromCloud(false);
+      }
+    });
   }
 
   // Mesin Timer Live Publik (250ms) + Alarm Peluit Berulang Saat Waktu Habis
@@ -2018,7 +2122,8 @@
   function scheduleAdaptiveCloudPoll() {
     clearTimeout(publicCloudPollTimer);
     const hasLive = pubState.schedules.some((s) => s.status === 'Berlangsung');
-    const delay = hasLive ? 2000 : 4500;
+    const isLiveView = ['jadwal', 'bagan', 'medali', 'beranda'].includes(pubState.currentView);
+    const delay = hasLive ? (isLiveView ? 4000 : 15000) : 20000;
     publicCloudPollTimer = setTimeout(async () => {
       if (!document.hidden && getCloudUrl()) {
         await syncFromCloud(false);

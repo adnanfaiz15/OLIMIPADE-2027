@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=16" />
+  <link rel="stylesheet" href="css/style.css?v=17" />
 </head>
 <body class="app-shell-mode panitia-body">
   <!-- ================= LOGIN PIN PANITIA ================= -->
@@ -281,12 +281,12 @@
                   <input type="url" id="sponsor-link-input" placeholder="https://..." />
                 </div>
                 <div class="form-group">
-                  <label for="sponsor-file-input">Upload Logo Sponsor (JPG / PNG / WebP)</label>
+                  <label for="sponsor-file-input">Upload Logo Sponsor dari Komputer (Disarankan — Ringkas &amp; PNG Transparan)</label>
                   <input type="file" id="sponsor-file-input" accept="image/*" />
                 </div>
                 <div class="form-group">
-                  <label for="sponsor-url-input">Atau Link Gambar Logo</label>
-                  <input type="url" id="sponsor-url-input" placeholder="https://..." />
+                  <label for="sponsor-url-input">Atau Link Gambar / Google Drive (Set Akses: Siapa saja yang memiliki link)</label>
+                  <input type="url" id="sponsor-url-input" placeholder="https://drive.google.com/file/d/... atau URL gambar" />
                 </div>
                 <div class="form-submit-row">
                   <button type="submit" class="btn-coral">Tambah Sponsor</button>
@@ -590,33 +590,31 @@
                   <input type="text" id="news-author" value="Panitia OLIMIPADE 2027" required />
                 </div>
 
-                <!-- Media Foto / PDF -->
+                <!-- Media Foto Cover (Link Only — Hemat Kuota Cloud) -->
                 <div class="media-upload-box">
-                  <label class="media-box-title">Foto Cover / Lampiran PDF (Opsional)</label>
-                  <div class="form-row-2">
-                    <div class="form-group">
-                      <label for="news-image-file">Upload File (JPG / PNG / PDF)</label>
-                      <input type="file" id="news-image-file" accept=".jpg,.jpeg,.png,.webp,.pdf,application/pdf" />
-                    </div>
-                    <div class="form-group">
-                      <label for="news-image-url">Atau Link Gambar</label>
-                      <input type="url" id="news-image-url" placeholder="https://..." />
-                    </div>
+                  <label class="media-box-title">Foto Cover Berita — Khusus Link (Opsional)</label>
+                  <div class="form-group">
+                    <label for="news-image-url">Link Foto Google Drive / URL Gambar (Akses: Siapa saja yang memiliki link)</label>
+                    <input type="url" id="news-image-url" placeholder="https://drive.google.com/file/d/.../view atau https://..." />
                   </div>
                   <div id="news-media-preview" class="media-preview-strip"></div>
                 </div>
 
-                <!-- Media Video -->
+                <!-- Lampiran PDF & Video (Link Only — Hemat Kuota Cloud) -->
                 <div class="media-upload-box">
-                  <label class="media-box-title">Video Berita (YouTube / Google Drive / MP4)</label>
+                  <label class="media-box-title">Video &amp; Lampiran PDF — Khusus Link (Opsional)</label>
+                  <div class="form-group">
+                    <label for="news-video-url">Link Video (YouTube / Google Drive / MP4)</label>
+                    <input type="url" id="news-video-url" placeholder="https://youtube.com/... atau https://drive.google.com/file/d/..." />
+                  </div>
                   <div class="form-row-2">
                     <div class="form-group">
-                      <label for="news-video-url">Link YouTube / Google Drive / MP4</label>
-                      <input type="url" id="news-video-url" placeholder="https://youtube.com/... atau drive.google.com/..." />
+                      <label for="news-pdf-url">Link Dokumen PDF (Google Drive / URL PDF)</label>
+                      <input type="url" id="news-pdf-url" placeholder="https://drive.google.com/file/d/.../view" />
                     </div>
                     <div class="form-group">
-                      <label for="news-video-file">Atau Upload Video Ringkas (MP4 &le; 2MB)</label>
-                      <input type="file" id="news-video-file" accept="video/mp4,video/webm" />
+                      <label for="news-pdf-name">Nama Dokumen PDF (Opsional)</label>
+                      <input type="text" id="news-pdf-name" placeholder="Mis. Surat Edaran TM.pdf" />
                     </div>
                   </div>
                   <div id="news-video-preview" class="media-preview-strip"></div>
@@ -789,11 +787,11 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/data.js?v=16"></script>
-  <script src="js/illustrations.js?v=16"></script>
-  <script src="js/sound.js?v=16"></script>
-  <script src="js/wheel.js?v=16"></script>
-  <script src="js/bracket.js?v=16"></script>
-  <script src="js/panitia.js?v=16"></script>
+  <script src="js/data.js?v=17"></script>
+  <script src="js/illustrations.js?v=17"></script>
+  <script src="js/sound.js?v=17"></script>
+  <script src="js/wheel.js?v=17"></script>
+  <script src="js/bracket.js?v=17"></script>
+  <script src="js/panitia.js?v=17"></script>
 </body>
 </html>

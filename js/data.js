@@ -861,6 +861,43 @@ window.OLIMPIADE_DATA = (function () {
     });
   }
 
+  // ==================== GOOGLE DRIVE & MEDIA LINK HELPERS ====================
+  function extractGoogleDriveId(rawUrl) {
+    const s = String(rawUrl || '').trim();
+    if (!s) return '';
+    const m1 = s.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})/i);
+    if (m1) return m1[1];
+    const m2 = s.match(/drive\.google\.com\/(?:open|uc|thumbnail)\?[^#]*\bid=([A-Za-z0-9_-]{10,})/i);
+    if (m2) return m2[1];
+    const m3 = s.match(/lh3\.googleusercontent\.com\/d\/([A-Za-z0-9_-]{10,})/i);
+    if (m3) return m3[1];
+    return '';
+  }
+
+  function resolveImageUrl(rawUrl, width = 1200) {
+    const s = String(rawUrl || '').trim();
+    if (!s) return '';
+    if (s.startsWith('data:image/')) return s;
+    const gdId = extractGoogleDriveId(s);
+    if (gdId) return `https://drive.google.com/thumbnail?id=${gdId}&sz=w${width}`;
+    return s;
+  }
+
+  function resolveImageFallbackUrl(rawUrl, width = 1200) {
+    const gdId = extractGoogleDriveId(rawUrl);
+    if (!gdId) return '';
+    return `https://lh3.googleusercontent.com/d/${gdId}=w${width}`;
+  }
+
+  function resolvePdfPreviewUrl(rawUrl) {
+    const s = String(rawUrl || '').trim();
+    if (!s) return '';
+    if (s.startsWith('data:application/pdf')) return s;
+    const gdId = extractGoogleDriveId(s);
+    if (gdId) return `https://drive.google.com/file/d/${gdId}/preview`;
+    return '';
+  }
+
   return {
     ADMIN_CONFIG,
     MEDAL_POINTS,
@@ -890,5 +927,9 @@ window.OLIMPIADE_DATA = (function () {
     createInitialBrackets,
     resolveTeamProdiId,
     computeProdiStandings,
+    extractGoogleDriveId,
+    resolveImageUrl,
+    resolveImageFallbackUrl,
+    resolvePdfPreviewUrl,
   };
 })();
