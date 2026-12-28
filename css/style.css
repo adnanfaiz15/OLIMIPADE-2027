@@ -6488,6 +6488,91 @@ body.panitia-body .app-view.section:not(.tm-section) {
   background: #f5f2fc;
 }
 
+/* ==================== V7: TRUE 3D WEBGL CANVAS, VOLUMETRIC 3D CURTAIN & 3D CARD DEPTH ==================== */
+.floral-3d-webgl-canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+.ricco-3d-canvas {
+  width: 100% !important;
+  height: auto !important;
+  max-width: 360px;
+  display: block;
+  margin-inline: auto;
+  filter: drop-shadow(0 18px 26px rgba(52, 22, 110, 0.2));
+}
+.hero-ricco-btn {
+  max-width: 360px;
+}
+.hero-ricco-svg-slot {
+  min-height: 315px;
+  align-items: center;
+}
+.mascot-stage {
+  width: min(330px, 100%);
+  min-height: 310px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: none !important;
+}
+.soccer-ball-3d-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 20px 30px rgba(24, 10, 56, 0.45));
+}
+
+/* Tirai Intro 3D Perspektif Volumetrik (Terkuak Seperti Tirai Teater 3D Nyata!) */
+.curtain-intro {
+  perspective: 1400px;
+}
+.curtain-panel-left {
+  transform-origin: left center;
+}
+.curtain-panel-right {
+  transform-origin: right center;
+}
+.curtain-pleats {
+  animation: curtainVelvetRipple 5.5s ease-in-out infinite alternate;
+}
+@keyframes curtainVelvetRipple {
+  from { transform: scaleX(1) translate3d(0, 0, 0); }
+  to { transform: scaleX(1.035) translate3d(6px, 0, 0); }
+}
+.curtain-intro.is-opening .curtain-panel-left {
+  transform: translate3d(-102%, 0, 0) rotateY(34deg) scaleX(0.74);
+}
+.curtain-intro.is-opening .curtain-panel-right {
+  transform: translate3d(102%, 0, 0) rotateY(-34deg) scaleX(0.74);
+}
+.curtain-intro.is-opening .curtain-center-crest {
+  transform: translate3d(0, -18px, 140px) scale(1.14);
+  opacity: 0;
+}
+
+/* Transisi Halus 3D Perspective Tilt di Seluruh Kartu Tema */
+body:not(.panitia-body) .hero-welcome-box,
+body:not(.panitia-body) .playing-card,
+body:not(.panitia-body) .podium-card,
+body:not(.panitia-body) .sponsor-logo-card,
+body:not(.panitia-body) .pillar-card,
+body:not(.panitia-body) .faq-helper-card {
+  transform-style: preserve-3d;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+body:not(.panitia-body) .is-tilting-3d {
+  transition: transform 0.08s linear, box-shadow 0.22s ease !important;
+  box-shadow: 0 26px 52px rgba(62, 31, 125, 0.19), 0 0 0 2px rgba(255, 184, 77, 0.3) !important;
+}
+
+/* Sembunyikan latar 2D statis di Hero & Lomba ketika WebGL 3D Bunga aktif agar tidak double/berat */
+body:not(.panitia-body) .scenic-backdrop {
+  opacity: 0.34;
+}
+
 /* ==================== PRINT STYLES (CETAK GUIDEBOOK & BAGAN TM) ==================== */
 @media print {
   .navbar, .view-pager-bar, .tm-topbar, .tm-left-col, .bk-score-btn, .toast-container, .home-site-footer, .live-ticker-bar { display: none !important; }

@@ -459,7 +459,12 @@
     });
     document.getElementById('nav-links').classList.remove('open');
     window.scrollTo({ top: 0, behavior: 'instant' });
-    if (target === 'beranda') renderHeroPhaseCard(false);
+    if (target === 'beranda') {
+      renderHeroPhaseCard(false);
+      if (heroRicco3D && heroRicco3D.resize) setTimeout(() => heroRicco3D.resize(), 40);
+    } else if (target === 'tentang') {
+      if (aboutRicco3D && aboutRicco3D.resize) setTimeout(() => aboutRicco3D.resize(), 40);
+    }
     if (updateHash && window.location.hash !== `#${target}`) {
       history.replaceState(null, '', `#${target}`);
     }
@@ -731,6 +736,20 @@
     const mSlot = document.getElementById('mascot-visual-slot');
     if (st.mascot.customImage && st.mascot.customImage.trim()) {
       mSlot.innerHTML = `<img src="${st.mascot.customImage}" alt="Maskot ${st.mascot.name}" class="mascot-custom-img" />`;
+    } else if (window.OLIMPIADE_RICCO_3D && window.THREE) {
+      if (!aboutRicco3D) {
+        aboutRicco3D = window.OLIMPIADE_RICCO_3D.mount('mascot-visual-slot', { withBall: false, allowDragRotate: true, height: 320 });
+        if (aboutRicco3D) {
+          mSlot.addEventListener('click', () => {
+            if (SOUND.unlock) SOUND.unlock();
+            if (SOUND.playFaqChime) SOUND.playFaqChime(4, true);
+            aboutRicco3D.celebrateJump();
+          });
+        }
+      }
+      if (!aboutRicco3D) {
+        mSlot.innerHTML = ART.getMascotRiccoSVG ? ART.getMascotRiccoSVG({ withBall: false, withHalo: true, uid: 'about' }) : ART.getMascotArunaSVG();
+      }
     } else {
       mSlot.innerHTML = ART.getMascotRiccoSVG ? ART.getMascotRiccoSVG({ withBall: false, withHalo: true, uid: 'about' }) : ART.getMascotArunaSVG();
     }
@@ -1936,9 +1955,11 @@
     }, 2150);
   }
 
-  // ==================== MASKOT RICCO INTERAKTIF (DRIBBLE 5 DETIK + TENDANG KE DEPAN + SORAK SUPPORTER) ====================
+  // ==================== MASKOT RICCO 3D INTERAKTIF (DRIBBLE 5 DETIK + TENDANG KE DEPAN + SORAK SUPPORTER) ====================
   let riccoBusy = false;
   let riccoTimers = [];
+  let heroRicco3D = null;
+  let aboutRicco3D = null;
 
   function clearRiccoTimers() {
     riccoTimers.forEach((t) => clearTimeout(t));
@@ -2008,9 +2029,10 @@
     clearRiccoTimers();
     if (SOUND.unlock) SOUND.unlock();
 
-    // FASE 1: DRIBBLE BOLA SELAMA TEPAT 5 DETIK (5000ms)
+    // FASE 1: DRIBBLE BOLA 3D NATURAL SELAMA TEPAT 5 DETIK (5000ms)
     card.classList.remove('is-kicking');
     card.classList.add('is-dribbling');
+    if (heroRicco3D && heroRicco3D.startDribble) heroRicco3D.startDribble();
     if (fill) {
       fill.style.transition = 'none';
       fill.style.transform = 'scaleX(0)';
@@ -2022,9 +2044,9 @@
     const countdownLabels = [
       'Ricco mulai mendribel bola... (5)',
       'Lincah melewati lawan! (4)',
-      'Menjaga ritme & keseimbangan... (3)',
+      'Juggling 3D penuh keseimbangan... (3)',
       'Mengincar target gawang! (2)',
-      'Siap-siap tendangan keras! (1)',
+      'Ancang-ancang tendangan keras! (1)',
     ];
 
     countdownLabels.forEach((txt, secIdx) => {
@@ -2035,37 +2057,44 @@
       riccoTimers.push(t);
     });
 
-    // Bunyi pantulan dribble berirama selama 5 detik (10 pantulan)
-    for (let step = 0; step < 10; step++) {
+    // Bunyi pantulan dribble berirama selama 5 detik (9 pantulan + jeda ancang-ancang)
+    for (let step = 0; step < 9; step++) {
       const bt = setTimeout(() => {
         if (SOUND.playBallDribble) SOUND.playBallDribble(step);
-      }, step * 485 + 90);
+      }, step * 490 + 90);
       riccoTimers.push(bt);
     }
 
-    // FASE 2: TEPAT DI DETIK KE-5 -> TENDANG BOLA KE DEPAN + TERIAKAN SUPPORTER!
+    // FASE 2: TEPAT DI DETIK KE-5 -> TENDANG BOLA 3D KE DEPAN + TERIAKAN SUPPORTER!
     const kickTimer = setTimeout(() => {
       card.classList.remove('is-dribbling');
       card.classList.add('is-kicking');
       if (bubble) bubble.textContent = 'WOOOAAAH!! GOOOAL!!';
-      if (statusEl) statusEl.textContent = 'Tendangan Super Ricco!';
+      if (statusEl) statusEl.textContent = 'Tendangan Super 3D Ricco!';
 
-      const ballEl = document.getElementById('ricco-hero-ball-wrap') || card;
-      const rect = ballEl ? ballEl.getBoundingClientRect() : null;
+      const rect = heroRicco3D && heroRicco3D.getBallScreenRect
+        ? heroRicco3D.getBallScreenRect()
+        : (document.getElementById('ricco-hero-ball-wrap') || card).getBoundingClientRect();
+
+      if (heroRicco3D && heroRicco3D.triggerKick) heroRicco3D.triggerKick();
+      if (window.OLIMPIADE_FLORAL_3D && window.OLIMPIADE_FLORAL_3D.triggerCelebrationBurst) {
+        window.OLIMPIADE_FLORAL_3D.triggerCelebrationBurst();
+      }
       if (SOUND.playCrowdCheerAndKick) SOUND.playCrowdCheerAndKick();
       launchForwardKickEffect(rect);
     }, 5000);
     riccoTimers.push(kickTimer);
 
-    // FASE 3: KEMBALI KE ANIMASI SAYAP ATAS-BAWAH NORMAL
+    // FASE 3: KEMBALI KE ANIMASI SAYAP 3D ATAS-BAWAH NATURAL
     const resetTimer = setTimeout(() => {
       card.classList.remove('is-kicking', 'is-dribbling');
+      if (heroRicco3D && heroRicco3D.resetIdle) heroRicco3D.resetIdle();
       if (fill) {
         fill.style.transition = 'none';
         fill.style.transform = 'scaleX(0)';
       }
-      if (bubble) bubble.textContent = 'Klik Ricco lagi untuk aksi dribble & tendangan!';
-      if (statusEl) statusEl.textContent = 'Maskot Resmi OLIMIPADE • Klik untuk Aksi';
+      if (bubble) bubble.textContent = 'Klik Ricco lagi untuk aksi dribble 3D & tendangan!';
+      if (statusEl) statusEl.textContent = 'Maskot 3D Resmi OLIMIPADE • Klik untuk Aksi';
       riccoBusy = false;
     }, 7450);
     riccoTimers.push(resetTimer);
@@ -2073,8 +2102,13 @@
 
   function initHeroRiccoInteractive() {
     const slot = document.getElementById('hero-ricco-svg-slot');
-    if (slot && ART.getMascotRiccoSVG) {
-      slot.innerHTML = ART.getMascotRiccoSVG({ withBall: true, withHalo: false, uid: 'hero' });
+    if (slot) {
+      if (window.OLIMPIADE_RICCO_3D && window.THREE) {
+        heroRicco3D = window.OLIMPIADE_RICCO_3D.mount('hero-ricco-svg-slot', { withBall: true, allowDragRotate: false, height: 345 });
+      }
+      if (!heroRicco3D && ART.getMascotRiccoSVG) {
+        slot.innerHTML = ART.getMascotRiccoSVG({ withBall: true, withHalo: false, uid: 'hero' });
+      }
     }
     const miniSlot = document.getElementById('faq-ricco-mini-slot');
     if (miniSlot && ART.getMascotRiccoSVG) {
@@ -2084,6 +2118,31 @@
     if (btn) {
       btn.addEventListener('click', triggerRiccoDribbleAndKick);
     }
+  }
+
+  // ==================== INTERAKSI TILT 3D HALUS DI SELURUH KARTU TEMA ====================
+  function init3DCardTiltEffects() {
+    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
+    const selector = '.hero-welcome-box, .playing-card, .podium-card, .sponsor-logo-card, .pillar-card, .faq-helper-card';
+
+    document.addEventListener('pointermove', (e) => {
+      const card = e.target.closest(selector);
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      const maxDeg = card.classList.contains('hero-welcome-box') ? 3.5 : 7.5;
+      card.style.transform = `perspective(1050px) rotateX(${(-ny * maxDeg).toFixed(2)}deg) rotateY(${(nx * maxDeg).toFixed(2)}deg) translate3d(0, -4px, 12px)`;
+      card.classList.add('is-tilting-3d');
+    }, { passive: true });
+
+    document.addEventListener('pointerout', (e) => {
+      const card = e.target.closest(selector);
+      if (!card || card.contains(e.relatedTarget)) return;
+      card.style.transform = '';
+      card.classList.remove('is-tilting-3d');
+    }, { passive: true });
   }
 
   // ==================== FAQ INTERAKTIF TEMA BUNGA + BACKSOUND KLIK ====================
@@ -2523,12 +2582,18 @@
     document.getElementById('lomba-scenic-slot').innerHTML = ART.getScenicBackdropSVG();
 
     const ambientSlot = document.getElementById('floral-ambient-canvas');
-    if (ambientSlot && ART.getFloralAmbientSVG) {
-      ambientSlot.innerHTML = ART.getFloralAmbientSVG();
+    if (ambientSlot) {
+      const floral3dOk = window.OLIMPIADE_FLORAL_3D && window.THREE
+        ? window.OLIMPIADE_FLORAL_3D.init('floral-ambient-canvas')
+        : null;
+      if (!floral3dOk && ART.getFloralAmbientSVG) {
+        ambientSlot.innerHTML = ART.getFloralAmbientSVG();
+      }
     }
 
     initCurtainIntro();
     initHeroRiccoInteractive();
+    init3DCardTiltEffects();
     initScrollProgressBar();
     renderAboutAndMascot();
     syncFromLocal(false);

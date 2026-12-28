@@ -180,37 +180,10 @@ window.OLIMPIADE_ART = (function () {
     `;
   }
 
-  // Bola Sepak Detail untuk Tendangan ke Depan (Kamera)
-  function getSoccerBallSVG(size = 96) {
-    return `
-      <svg viewBox="0 0 100 100" width="${size}" height="${size}" class="soccer-ball-svg" aria-hidden="true">
-        <defs>
-          <radialGradient id="sbSphere" cx="34%" cy="30%" r="68%">
-            <stop offset="0%" stop-color="#FFFFFF"/>
-            <stop offset="68%" stop-color="#ECEFF6"/>
-            <stop offset="100%" stop-color="#B9C3D8"/>
-          </radialGradient>
-        </defs>
-        <circle cx="50" cy="50" r="46" fill="url(#sbSphere)" stroke="#23194A" stroke-width="4.2"/>
-        <!-- Pentagon Tengah -->
-        <polygon points="50,33 65,44 59,62 41,62 35,44" fill="#23194A"/>
-        <!-- Garis Jahitan & Panel Sisi -->
-        <g stroke="#23194A" stroke-width="2.8" fill="none">
-          <line x1="50" y1="33" x2="50" y2="14"/>
-          <line x1="65" y1="44" x2="83" y2="38"/>
-          <line x1="59" y1="62" x2="72" y2="80"/>
-          <line x1="41" y1="62" x2="28" y2="80"/>
-          <line x1="35" y1="44" x2="17" y2="38"/>
-        </g>
-        <polygon points="50,4 61,15 50,18 39,15" fill="#23194A"/>
-        <polygon points="94,35 83,38 80,50 92,55" fill="#23194A"/>
-        <polygon points="6,35 17,38 20,50 8,55" fill="#23194A"/>
-        <polygon points="78,86 72,80 61,85 65,93" fill="#23194A"/>
-        <polygon points="22,86 28,80 39,85 35,93" fill="#23194A"/>
-        <!-- Kilau 3D -->
-        <ellipse cx="36" cy="28" rx="12" ry="7" transform="rotate(-25 36 28)" fill="#FFFFFF" opacity="0.68"/>
-      </svg>
-    `;
+  // Bola Sepak 3D Realistis untuk Tendangan ke Depan (Kamera)
+  function getSoccerBallSVG(size = 116) {
+    const px = Number(size) || 116;
+    return `<img src="assets/soccer-ball-3d.png" alt="Bola Sepak 3D" width="${px}" height="${px}" class="soccer-ball-3d-img" />`;
   }
 
   // Latar Belakang Panggung Transparan & Menyatu Halus (Tanpa Garis Potong Kaku!)
