@@ -6,12 +6,12 @@
 
 window.OLIMPIADE_WHEEL = (function () {
   const SEGMENT_COLORS = [
-    { bg: '#49368E', text: '#FBF9FF' }, // Royal Indigo
-    { bg: '#E8708A', text: '#FFFFFF' }, // Coral Pink
-    { bg: '#4DAEE8', text: '#FFFFFF' }, // Sky Blue
-    { bg: '#7E64CC', text: '#FBF9FF' }, // Lavender Violet
-    { bg: '#38B3A6', text: '#FFFFFF' }, // Mint Teal
-    { bg: '#F4A05A', text: '#23194A' }, // Sunset Peach
+    { bg: '#5B37B7', text: '#FFFDF8' }, // Carnival Royal Violet
+    { bg: '#E54B86', text: '#FFFFFF' }, // Lotus Rose-Magenta
+    { bg: '#1DB8A8', text: '#FFFFFF' }, // Ricco Tropical Teal
+    { bg: '#F59E0B', text: '#26144D' }, // Sunset Marigold Gold
+    { bg: '#7E57C2', text: '#FFFDF8' }, // Amethyst Lavender
+    { bg: '#EF6C57', text: '#FFFFFF' }, // Warm Coral Tangerine
   ];
 
   class DrawingWheel {

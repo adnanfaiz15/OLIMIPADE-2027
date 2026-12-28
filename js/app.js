@@ -35,6 +35,9 @@
     activeScheduleDayId: 'all',
     medalSearch: '',
     activeNewsCat: 'all',
+    activeFaqCat: 'all',
+    faqSearch: '',
+    openFaqId: 'faq-1',
     currentGuidebookSport: DATA.INITIAL_COMPETITIONS[0].id,
   };
 
@@ -729,12 +732,13 @@
     if (st.mascot.customImage && st.mascot.customImage.trim()) {
       mSlot.innerHTML = `<img src="${st.mascot.customImage}" alt="Maskot ${st.mascot.name}" class="mascot-custom-img" />`;
     } else {
-      mSlot.innerHTML = ART.getMascotArunaSVG();
+      mSlot.innerHTML = ART.getMascotRiccoSVG ? ART.getMascotRiccoSVG({ withBall: false, withHalo: true, uid: 'about' }) : ART.getMascotArunaSVG();
     }
     document.getElementById('mascot-name').textContent = st.mascot.name;
     document.getElementById('mascot-epithet').textContent = st.mascot.epithet;
     document.getElementById('mascot-origin-title').textContent = st.mascot.originTitle;
-    document.getElementById('mascot-origin-story').textContent = st.mascot.originStory;
+    const storyParts = String(st.mascot.originStory || '').split(/\n+/).filter(Boolean);
+    document.getElementById('mascot-origin-story').innerHTML = storyParts.map((p) => `<p>${escapeHtml(p)}</p>`).join('');
     document.getElementById('mascot-traits').innerHTML = st.mascot.traits
       .map((t) => `<div class="mascot-trait"><div><span class="trait-dot" style="background:${t.color}"></span><strong>${t.label}</strong></div><p>${t.desc}</p></div>`)
       .join('');
@@ -760,7 +764,7 @@
       : pubState.competitions.filter((c) => c.category === pubState.activeCategory);
 
     document.getElementById('competitions-grid').innerHTML = list.map((c, i) => {
-      const accentHex = c.cardTheme === 'crimson' ? '#D95D77' : '#49368E';
+      const accentHex = c.cardTheme === 'crimson' ? '#D83B74' : '#5B37B7';
       const suitLg = ART.suitIcon(c.suit, 16);
       const suitSm = ART.suitIcon(c.suit, 10);
       const regBtnHtml = regOpen
@@ -1891,6 +1895,330 @@
     openModal('modal-prodi-detail');
   }
 
+  // ==================== INTRO TIRAI KARNAVAL BUNGA ====================
+  let curtainOpened = false;
+  function openCurtainIntro(playSound = false) {
+    if (curtainOpened) return;
+    curtainOpened = true;
+    const el = document.getElementById('curtain-intro');
+    if (!el) return;
+    if (playSound && SOUND.playCurtainOpen) {
+      SOUND.unlock();
+      SOUND.playCurtainOpen();
+    }
+    el.classList.add('is-opening');
+    setTimeout(() => {
+      el.classList.add('is-gone');
+      el.setAttribute('aria-hidden', 'true');
+    }, 1150);
+  }
+
+  function initCurtainIntro() {
+    const fl = document.getElementById('curtain-flower-left');
+    const fr = document.getElementById('curtain-flower-right');
+    if (fl && ART.getCurtainFlowerSVG) fl.innerHTML = ART.getCurtainFlowerSVG('left');
+    if (fr && ART.getCurtainFlowerSVG) fr.innerHTML = ART.getCurtainFlowerSVG('right');
+
+    const intro = document.getElementById('curtain-intro');
+    const btn = document.getElementById('btn-open-curtain');
+    if (!intro) return;
+
+    const handleTrigger = (e) => {
+      e.preventDefault();
+      openCurtainIntro(true);
+    };
+    if (btn) btn.addEventListener('click', handleTrigger);
+    intro.addEventListener('click', handleTrigger);
+
+    // Otomatis terbuka halus setelah 2.1 detik jika pengguna tidak mengeklik lebih dulu
+    setTimeout(() => {
+      openCurtainIntro(false);
+    }, 2150);
+  }
+
+  // ==================== MASKOT RICCO INTERAKTIF (DRIBBLE 5 DETIK + TENDANG KE DEPAN + SORAK SUPPORTER) ====================
+  let riccoBusy = false;
+  let riccoTimers = [];
+
+  function clearRiccoTimers() {
+    riccoTimers.forEach((t) => clearTimeout(t));
+    riccoTimers = [];
+  }
+
+  function launchForwardKickEffect(originRect) {
+    const overlay = document.getElementById('ricco-kick-overlay');
+    if (!overlay) return;
+
+    const startX = originRect ? originRect.left + originRect.width * 0.65 : window.innerWidth * 0.72;
+    const startY = originRect ? originRect.top + originRect.height * 0.82 : window.innerHeight * 0.56;
+    const dx = Math.round(window.innerWidth * 0.5 - startX);
+    const dy = Math.round(window.innerHeight * 0.46 - startY);
+
+    const confettiColors = ['#E54B86', '#FFB74D', '#FFE066', '#26C6DA', '#7E57C2', '#FF6F61', '#69F0AE'];
+    const petalsHtml = Array.from({ length: 22 }, (_, i) => {
+      const ang = (i / 22) * Math.PI * 2 + (Math.random() * 0.25);
+      const dist = 160 + Math.random() * 260;
+      const tx = Math.round(Math.cos(ang) * dist);
+      const ty = Math.round(Math.sin(ang) * dist);
+      const rot = Math.round(Math.random() * 480 - 240);
+      const col = confettiColors[i % confettiColors.length];
+      return `<span class="kick-confetti-petal" style="--tx:${tx}px;--ty:${ty}px;--rot:${rot}deg;background:${col};animation-delay:${(i % 5) * 28}ms"></span>`;
+    }).join('');
+
+    overlay.innerHTML = `
+      <div class="kick-speed-flash"></div>
+      <div class="kick-ball-projectile" style="left:${Math.round(startX)}px;top:${Math.round(startY)}px;--kick-dx:${dx}px;--kick-dy:${dy}px">
+        ${ART.getSoccerBallSVG ? ART.getSoccerBallSVG(116) : ''}
+      </div>
+      <div class="kick-confetti-burst">${petalsHtml}</div>
+      <div class="kick-cheer-banner">
+        <span class="kick-cheer-kicker">RICCO SUPER KICK!</span>
+        <strong>GOOOAL!! SEMANGAT OLIMIPADE 2027!</strong>
+      </div>
+    `;
+    overlay.classList.add('is-active');
+    overlay.setAttribute('aria-hidden', 'false');
+
+    // Efek getar singkat saat bola seakan mendekati layar pengguna
+    const shakeTimer = setTimeout(() => {
+      document.body.classList.add('ricco-impact-shake');
+      const unshake = setTimeout(() => document.body.classList.remove('ricco-impact-shake'), 380);
+      riccoTimers.push(unshake);
+    }, 340);
+    riccoTimers.push(shakeTimer);
+
+    // Bersihkan overlay setelah animasi selesai
+    const cleanTimer = setTimeout(() => {
+      overlay.classList.remove('is-active');
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.innerHTML = '';
+    }, 2350);
+    riccoTimers.push(cleanTimer);
+  }
+
+  function triggerRiccoDribbleAndKick() {
+    if (riccoBusy) return;
+    const card = document.getElementById('hero-ricco-card');
+    const bubble = document.getElementById('ricco-speech-bubble');
+    const statusEl = document.getElementById('ricco-status-label');
+    const fill = document.getElementById('ricco-dribble-fill');
+    if (!card) return;
+
+    riccoBusy = true;
+    clearRiccoTimers();
+    if (SOUND.unlock) SOUND.unlock();
+
+    // FASE 1: DRIBBLE BOLA SELAMA TEPAT 5 DETIK (5000ms)
+    card.classList.remove('is-kicking');
+    card.classList.add('is-dribbling');
+    if (fill) {
+      fill.style.transition = 'none';
+      fill.style.transform = 'scaleX(0)';
+      void fill.offsetWidth;
+      fill.style.transition = 'transform 5s linear';
+      fill.style.transform = 'scaleX(1)';
+    }
+
+    const countdownLabels = [
+      'Ricco mulai mendribel bola... (5)',
+      'Lincah melewati lawan! (4)',
+      'Menjaga ritme & keseimbangan... (3)',
+      'Mengincar target gawang! (2)',
+      'Siap-siap tendangan keras! (1)',
+    ];
+
+    countdownLabels.forEach((txt, secIdx) => {
+      const t = setTimeout(() => {
+        if (bubble) bubble.textContent = txt;
+        if (statusEl) statusEl.textContent = `Mendribel bola (${5 - secIdx} dtk)...`;
+      }, secIdx * 1000);
+      riccoTimers.push(t);
+    });
+
+    // Bunyi pantulan dribble berirama selama 5 detik (10 pantulan)
+    for (let step = 0; step < 10; step++) {
+      const bt = setTimeout(() => {
+        if (SOUND.playBallDribble) SOUND.playBallDribble(step);
+      }, step * 485 + 90);
+      riccoTimers.push(bt);
+    }
+
+    // FASE 2: TEPAT DI DETIK KE-5 -> TENDANG BOLA KE DEPAN + TERIAKAN SUPPORTER!
+    const kickTimer = setTimeout(() => {
+      card.classList.remove('is-dribbling');
+      card.classList.add('is-kicking');
+      if (bubble) bubble.textContent = 'WOOOAAAH!! GOOOAL!!';
+      if (statusEl) statusEl.textContent = 'Tendangan Super Ricco!';
+
+      const ballEl = document.getElementById('ricco-hero-ball-wrap') || card;
+      const rect = ballEl ? ballEl.getBoundingClientRect() : null;
+      if (SOUND.playCrowdCheerAndKick) SOUND.playCrowdCheerAndKick();
+      launchForwardKickEffect(rect);
+    }, 5000);
+    riccoTimers.push(kickTimer);
+
+    // FASE 3: KEMBALI KE ANIMASI SAYAP ATAS-BAWAH NORMAL
+    const resetTimer = setTimeout(() => {
+      card.classList.remove('is-kicking', 'is-dribbling');
+      if (fill) {
+        fill.style.transition = 'none';
+        fill.style.transform = 'scaleX(0)';
+      }
+      if (bubble) bubble.textContent = 'Klik Ricco lagi untuk aksi dribble & tendangan!';
+      if (statusEl) statusEl.textContent = 'Maskot Resmi OLIMIPADE • Klik untuk Aksi';
+      riccoBusy = false;
+    }, 7450);
+    riccoTimers.push(resetTimer);
+  }
+
+  function initHeroRiccoInteractive() {
+    const slot = document.getElementById('hero-ricco-svg-slot');
+    if (slot && ART.getMascotRiccoSVG) {
+      slot.innerHTML = ART.getMascotRiccoSVG({ withBall: true, withHalo: false, uid: 'hero' });
+    }
+    const miniSlot = document.getElementById('faq-ricco-mini-slot');
+    if (miniSlot && ART.getMascotRiccoSVG) {
+      miniSlot.innerHTML = ART.getMascotRiccoSVG({ withBall: false, withHalo: true, uid: 'faq' });
+    }
+    const btn = document.getElementById('hero-ricco-btn');
+    if (btn) {
+      btn.addEventListener('click', triggerRiccoDribbleAndKick);
+    }
+  }
+
+  // ==================== FAQ INTERAKTIF TEMA BUNGA + BACKSOUND KLIK ====================
+  const FAQ_COLOR_MAP = {
+    violet: '#6A44C8',
+    rose: '#E54B86',
+    gold: '#F59E0B',
+    teal: '#1DB8A8',
+    coral: '#EF6C57',
+    lavender: '#8B65DA',
+  };
+
+  function updateFaqSoundButton() {
+    const btn = document.getElementById('btn-faq-sound-toggle');
+    const ico = document.getElementById('faq-sound-icon');
+    const lbl = document.getElementById('faq-sound-label');
+    const muted = SOUND.isMuted ? SOUND.isMuted() : false;
+    if (btn) {
+      btn.classList.toggle('is-muted', muted);
+      btn.setAttribute('aria-pressed', String(!muted));
+    }
+    if (ico) ico.innerHTML = ART.icon(muted ? 'volumeOff' : 'volume', 15);
+    if (lbl) lbl.textContent = muted ? 'Backsound Klik: Hening' : 'Backsound Klik: Aktif';
+  }
+
+  function renderFaqSection() {
+    const allFaqs = (DATA.EVENT_STATIC && Array.isArray(DATA.EVENT_STATIC.faqs)) ? DATA.EVENT_STATIC.faqs : [];
+    const cats = ['all', ...Array.from(new Set(allFaqs.map((f) => f.category).filter(Boolean)))];
+
+    const pillsEl = document.getElementById('faq-category-pills');
+    if (pillsEl) {
+      pillsEl.innerHTML = cats.map((cat) => `
+        <button type="button" class="faq-cat-chip ${pubState.activeFaqCat === cat ? 'active' : ''}" data-faq-cat="${escapeHtml(cat)}">
+          ${cat === 'all' ? 'Semua' : escapeHtml(cat)}
+        </button>
+      `).join('');
+    }
+
+    const q = (pubState.faqSearch || '').trim().toLowerCase();
+    const filtered = allFaqs.filter((item) => {
+      const catOk = pubState.activeFaqCat === 'all' || item.category === pubState.activeFaqCat;
+      if (!catOk) return false;
+      if (!q) return true;
+      return `${item.question} ${item.answer} ${item.category}`.toLowerCase().includes(q);
+    });
+
+    const listEl = document.getElementById('faq-accordion-list');
+    if (listEl) {
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="faq-empty-box">
+            ${ART.icon('help', 24)}
+            <strong>Pertanyaan tidak ditemukan</strong>
+            <small>Coba kata kunci lain atau pilih kategori "Semua".</small>
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = filtered.map((item, idx) => {
+          const isOpen = pubState.openFaqId === item.id;
+          const colorKey = item.color || 'violet';
+          const hex = FAQ_COLOR_MAP[colorKey] || '#6A44C8';
+          const num = String(idx + 1).padStart(2, '0');
+          return `
+            <article class="faq-floral-card tone-${escapeHtml(colorKey)} ${isOpen ? 'is-open' : ''}" data-faq-card="${escapeHtml(item.id)}">
+              <button type="button" class="faq-floral-trigger" data-toggle-faq="${escapeHtml(item.id)}" data-faq-idx="${idx}" aria-expanded="${isOpen ? 'true' : 'false'}">
+                <span class="faq-flower-wrap">${ART.getFaqFlowerSVG ? ART.getFaqFlowerSVG(hex) : ART.icon('star', 18)}</span>
+                <span class="faq-q-main">
+                  <span class="faq-q-meta">
+                    <span class="faq-num-pill">${num}</span>
+                    <span class="faq-cat-tag">${escapeHtml(item.category || 'Umum')}</span>
+                  </span>
+                  <strong class="faq-q-text">${escapeHtml(item.question)}</strong>
+                </span>
+                <span class="faq-plus-orb" aria-hidden="true">${ART.icon(isOpen ? 'close' : 'plus', 15)}</span>
+              </button>
+              <div class="faq-floral-body">
+                <div class="faq-floral-body-inner">
+                  <div class="faq-answer-panel">
+                    <p>${escapeHtml(item.answer)}</p>
+                    ${
+                      item.ctaLabel && item.ctaView
+                        ? `<button type="button" class="faq-inline-cta" data-go-view="${escapeHtml(item.ctaView)}">${escapeHtml(item.ctaLabel)} &rarr;</button>`
+                        : ''
+                    }
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+    }
+
+    // Banner Kontak Panitia Dinamis di Bawah FAQ
+    const contactEl = document.getElementById('faq-contact-banner');
+    if (contactEl) {
+      const s = pubState.settings;
+      const waRaw = (s.socials && s.socials.whatsapp) || (s.contactWhatsapp ? `https://wa.me/${s.contactWhatsapp}` : '');
+      const cpFirst = Array.isArray(s.contacts) && s.contacts.length > 0 ? s.contacts[0] : null;
+      contactEl.innerHTML = `
+        <div class="faq-contact-text">
+          <span class="faq-contact-kicker">BUTUH BANTUAN LANGSUNG?</span>
+          <h4>Masih Ada Pertanyaan untuk Panitia OLIMIPADE 2027?</h4>
+          <p>${cpFirst ? `Hubungi ${escapeHtml(cpFirst.name)}${cpFirst.role ? ' (' + escapeHtml(cpFirst.role) + ')' : ''} di ${escapeHtml(cpFirst.phone)}` : 'Tim panitia siap membantu seputar pendaftaran, jadwal, maupun teknis lomba.'}</p>
+        </div>
+        <div class="faq-contact-actions">
+          ${waRaw ? `<a href="${escapeHtml(waRaw)}" target="_blank" rel="noopener" class="btn-coral btn-sm">${ART.icon('whatsapp', 15)} Hubungi Panitia</a>` : ''}
+          <button type="button" class="btn-emerald-sm" data-go-view="lomba">Lihat CP Cabang</button>
+        </div>
+      `;
+    }
+
+    updateFaqSoundButton();
+  }
+
+  function initScrollProgressBar() {
+    const bar = document.getElementById('scroll-progress-bar');
+    if (!bar) return;
+    let ticking = false;
+    const update = () => {
+      const doc = document.documentElement;
+      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const pct = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      bar.style.transform = `scaleX(${pct})`;
+      ticking = false;
+    };
+    window.addEventListener('scroll', () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(update);
+      }
+    }, { passive: true });
+    update();
+  }
+
   function renderLiveSlices() {
     renderHeroPhaseCard(true);
     renderHeroAndTicker();
@@ -1903,6 +2231,7 @@
     renderHeroPhaseCard(true);
     renderHeroAndTicker();
     renderSponsorsAndHomeFooter();
+    renderFaqSection();
     renderCompetitionsAndRules();
     renderScheduleAndResults();
     renderPublicBracket();
@@ -1927,6 +2256,25 @@
     });
 
     document.getElementById('medal-search').addEventListener('input', (e) => { pubState.medalSearch = e.target.value; renderMedalsPage(); });
+    const faqSearchEl = document.getElementById('faq-search-input');
+    if (faqSearchEl) {
+      faqSearchEl.addEventListener('input', (e) => {
+        pubState.faqSearch = e.target.value;
+        renderFaqSection();
+      });
+    }
+    const faqSoundBtn = document.getElementById('btn-faq-sound-toggle');
+    if (faqSoundBtn) {
+      faqSoundBtn.addEventListener('click', () => {
+        const enabled = SOUND.toggle();
+        if (enabled && SOUND.unlock) {
+          SOUND.unlock();
+          if (SOUND.playFaqChime) SOUND.playFaqChime(2, true);
+        }
+        updateFaqSoundButton();
+        showToast(enabled ? 'Backsound interaktif diaktifkan.' : 'Backsound dimatikan.');
+      });
+    }
 
     document.querySelectorAll('[data-cat-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1967,6 +2315,40 @@
     }
 
     document.addEventListener('click', (e) => {
+      const goFaq = e.target.closest('[data-go-faq]');
+      if (goFaq) {
+        e.preventDefault();
+        SOUND.playClick();
+        if (pubState.currentView !== 'beranda') switchView('beranda', false);
+        document.getElementById('nav-links').classList.remove('open');
+        setTimeout(() => {
+          const faqBand = document.getElementById('home-faq-band');
+          if (faqBand) faqBand.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+        return;
+      }
+
+      const faqCatBtn = e.target.closest('[data-faq-cat]');
+      if (faqCatBtn) {
+        pubState.activeFaqCat = faqCatBtn.getAttribute('data-faq-cat');
+        if (SOUND.playFaqChime) SOUND.playFaqChime(1, true);
+        else SOUND.playClick();
+        renderFaqSection();
+        return;
+      }
+
+      const faqToggle = e.target.closest('[data-toggle-faq]');
+      if (faqToggle) {
+        const targetId = faqToggle.getAttribute('data-toggle-faq');
+        const idx = Number(faqToggle.getAttribute('data-faq-idx') || 0);
+        const willOpen = pubState.openFaqId !== targetId;
+        pubState.openFaqId = willOpen ? targetId : null;
+        if (SOUND.unlock) SOUND.unlock();
+        if (SOUND.playFaqChime) SOUND.playFaqChime(idx, willOpen);
+        renderFaqSection();
+        return;
+      }
+
       const goView = e.target.closest('[data-go-view]');
       if (goView) { e.preventDefault(); SOUND.playClick(); switchView(goView.getAttribute('data-go-view')); return; }
 
@@ -2134,12 +2516,20 @@
 
   function init() {
     pubState.prodis = DATA.normalizeProdiList(pubState.prodis);
-    document.getElementById('nav-logo-slot').innerHTML = ART.getLogoSVG();
-    document.getElementById('hf-logo-slot').innerHTML = ART.getLogoSVG();
+    document.getElementById('nav-logo-slot').innerHTML = ART.getLogoSVG(40);
+    document.getElementById('hf-logo-slot').innerHTML = ART.getLogoSVG(42);
     document.getElementById('footer-stadium-slot').innerHTML = ART.getFooterStadiumSVG();
     document.getElementById('hero-scenic-slot').innerHTML = ART.getScenicBackdropSVG();
     document.getElementById('lomba-scenic-slot').innerHTML = ART.getScenicBackdropSVG();
 
+    const ambientSlot = document.getElementById('floral-ambient-canvas');
+    if (ambientSlot && ART.getFloralAmbientSVG) {
+      ambientSlot.innerHTML = ART.getFloralAmbientSVG();
+    }
+
+    initCurtainIntro();
+    initHeroRiccoInteractive();
+    initScrollProgressBar();
     renderAboutAndMascot();
     syncFromLocal(false);
     renderAll();

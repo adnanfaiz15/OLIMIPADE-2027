@@ -1,240 +1,466 @@
 /* ============================================================================
- * ILUSTRASI SVG KUSTOM BERANIMASI (AWAN BERGERAK, JARUM JAM BERPUTAR,
- * KUNANG-KUNANG CAHAYA, MASKOT ARUNA BERKILAU, & 7 IKON CABOR)
+ * ILUSTRASI SVG KUSTOM BERANIMASI — OLIMIPADE 2027 (CARNIVAL FLORAL & RICCO)
+ * Logo Resmi, Maskot RICCO (Burung Macaw dengan Sayap Bergerak & Bola),
+ * Bunga Karnaval Berlapis, Kelopak Melayang, & Ikon 2D Minimalis (Tanpa Emoji)
  * ============================================================================ */
 
 window.OLIMPIADE_ART = (function () {
-  function getLogoSVG() {
+  function getLogoSVG(size = 42) {
+    const px = Number(size) || 42;
     return `
-      <svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
+      <span class="official-logo-wrap" style="width:${px}px;height:${px}px" aria-hidden="true">
+        <img src="assets/logo-olimipade.png" alt="Logo OLIMIPADE 2027" class="official-logo-img" width="${px}" height="${px}" />
+      </span>
+    `;
+  }
+
+  // Bunga Lotus / Dahlia Karnaval Berlapis (dapat dipakai di tirai, latar belakang, dan sudut kartu)
+  function buildLotusFlower(cx, cy, scale, palette) {
+    const p = palette || { outer: '#E54B86', mid: '#FFB74D', inner: '#FFF176', core: '#5E35B1', leaf: '#26B8A8' };
+    return `
+      <g transform="translate(${cx}, ${cy}) scale(${scale})">
+        <!-- Daun Tropis -->
+        <g fill="${p.leaf}" opacity="0.72">
+          <path d="M0 0 C-26 -14 -58 -10 -78 14 C-50 22 -22 14 0 0 Z" transform="rotate(-18)"/>
+          <path d="M0 0 C26 -14 58 -10 78 14 C50 22 22 14 0 0 Z" transform="rotate(18)"/>
+          <path d="M0 0 C-18 -28 -14 -60 12 -82 C20 -52 14 -22 0 0 Z" transform="rotate(140)"/>
+          <path d="M0 0 C18 -28 14 -60 -12 -82 C-20 -52 -14 -22 0 0 Z" transform="rotate(-140)"/>
+        </g>
+        <!-- Kelopak Luar (8 kelopak runcing khas karnaval) -->
+        <g fill="${p.outer}">
+          <path d="M0 -8 C14 -28 16 -56 0 -74 C-16 -56 -14 -28 0 -8 Z" transform="rotate(0)"/>
+          <path d="M0 -8 C14 -28 16 -56 0 -74 C-16 -56 -14 -28 0 -8 Z" transform="rotate(45)"/>
+          <path d="M0 -8 C14 -28 16 -56 0 -74 C-16 -56 -14 -28 0 -8 Z" transform="rotate(90)"/>
+          <path d="M0 -8 C14 -28 16 -56 0 -74 C-16 -56 -14 -28 0 -8 Z" transform="rotate(135)"/>
+          <path d="M0 -8 C14 -28 16 -56 0 -74 C-16 -56 -14 -28 0 -8 Z" transform="rotate(180)"/>
+          <path d="M0 -8 C14 -28 16 -56 0 -74 C-16 -56 -14 -28 0 -8 Z" transform="rotate(225)"/>
+          <path d="M0 -8 C14 -28 16 -56 0 -74 C-16 -56 -14 -28 0 -8 Z" transform="rotate(270)"/>
+          <path d="M0 -8 C14 -28 16 -56 0 -74 C-16 -56 -14 -28 0 -8 Z" transform="rotate(315)"/>
+        </g>
+        <!-- Kelopak Tengah (offset 22.5 deg) -->
+        <g fill="${p.mid}">
+          <path d="M0 -6 C11 -22 12 -42 0 -55 C-12 -42 -11 -22 0 -6 Z" transform="rotate(22.5)"/>
+          <path d="M0 -6 C11 -22 12 -42 0 -55 C-12 -42 -11 -22 0 -6 Z" transform="rotate(67.5)"/>
+          <path d="M0 -6 C11 -22 12 -42 0 -55 C-12 -42 -11 -22 0 -6 Z" transform="rotate(112.5)"/>
+          <path d="M0 -6 C11 -22 12 -42 0 -55 C-12 -42 -11 -22 0 -6 Z" transform="rotate(157.5)"/>
+          <path d="M0 -6 C11 -22 12 -42 0 -55 C-12 -42 -11 -22 0 -6 Z" transform="rotate(202.5)"/>
+          <path d="M0 -6 C11 -22 12 -42 0 -55 C-12 -42 -11 -22 0 -6 Z" transform="rotate(247.5)"/>
+          <path d="M0 -6 C11 -22 12 -42 0 -55 C-12 -42 -11 -22 0 -6 Z" transform="rotate(292.5)"/>
+          <path d="M0 -6 C11 -22 12 -42 0 -55 C-12 -42 -11 -22 0 -6 Z" transform="rotate(337.5)"/>
+        </g>
+        <!-- Kelopak Dalam Cerah -->
+        <g fill="${p.inner}">
+          <path d="M0 -4 C8 -15 9 -28 0 -37 C-9 -28 -8 -15 0 -4 Z" transform="rotate(0)"/>
+          <path d="M0 -4 C8 -15 9 -28 0 -37 C-9 -28 -8 -15 0 -4 Z" transform="rotate(45)"/>
+          <path d="M0 -4 C8 -15 9 -28 0 -37 C-9 -28 -8 -15 0 -4 Z" transform="rotate(90)"/>
+          <path d="M0 -4 C8 -15 9 -28 0 -37 C-9 -28 -8 -15 0 -4 Z" transform="rotate(135)"/>
+          <path d="M0 -4 C8 -15 9 -28 0 -37 C-9 -28 -8 -15 0 -4 Z" transform="rotate(180)"/>
+          <path d="M0 -4 C8 -15 9 -28 0 -37 C-9 -28 -8 -15 0 -4 Z" transform="rotate(225)"/>
+          <path d="M0 -4 C8 -15 9 -28 0 -37 C-9 -28 -8 -15 0 -4 Z" transform="rotate(270)"/>
+          <path d="M0 -4 C8 -15 9 -28 0 -37 C-9 -28 -8 -15 0 -4 Z" transform="rotate(315)"/>
+        </g>
+        <!-- Inti Bunga -->
+        <circle r="16" fill="${p.core}" stroke="#FFF9E6" stroke-width="3"/>
+        <circle r="7.5" fill="#FFE082"/>
+      </g>
+    `;
+  }
+
+  // Latar Belakang Bunga Botanis Calm & Seamless (Fixed di seluruh halaman agar tidak terpotong saat scroll!)
+  function getFloralAmbientSVG() {
+    return `
+      <svg class="floral-ambient-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
-          <linearGradient id="logoGold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#FFE1A8"/><stop offset="100%" stop-color="#F09546"/>
-          </linearGradient>
-          <linearGradient id="logoFlame" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0%" stop-color="#F07B92"/><stop offset="55%" stop-color="#FFB87A"/><stop offset="100%" stop-color="#FFF4C2"/>
-          </linearGradient>
+          <radialGradient id="calmSunGlow" cx="18%" cy="14%" r="55%">
+            <stop offset="0%" stop-color="#FFE7AE" stop-opacity="0.65"/>
+            <stop offset="55%" stop-color="#FFDCC4" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#FFF9F0" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="calmVioletGlow" cx="86%" cy="22%" r="52%">
+            <stop offset="0%" stop-color="#D9C6FF" stop-opacity="0.52"/>
+            <stop offset="55%" stop-color="#F6C7DF" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#FFF9F0" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="calmTealGlow" cx="50%" cy="88%" r="54%">
+            <stop offset="0%" stop-color="#BEEFE8" stop-opacity="0.42"/>
+            <stop offset="60%" stop-color="#FBE2C4" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="#FFF9F0" stop-opacity="0"/>
+          </radialGradient>
         </defs>
-        <rect x="10" y="10" width="38" height="48" rx="7" transform="rotate(-8 29 34)" fill="#E7DDFC" stroke="#8C72D8" stroke-width="2.4"/>
-        <rect x="16" y="8" width="38" height="48" rx="7" transform="rotate(6 35 32)" fill="#332569" stroke="#A5EBE0" stroke-width="2.2"/>
-        <path d="M35 16 C39 22 44 25 41 32 C39 36 31 36 29 32 C26 26 32 22 35 16 Z" fill="url(#logoFlame)" class="svg-flame"/>
-        <path d="M35 23 C37 26 39 28 37.5 31.5 C36.5 33.5 33.5 33.5 32.5 31.5 C31 28.5 33.5 26 35 23 Z" fill="#FFF7D6"/>
-        <path d="M29 35 L41 35 L38 41 L32 41 Z" fill="url(#logoGold)"/>
-        <path d="M32.5 41 L37.5 41 L36.3 51 L33.7 51 Z" fill="url(#logoGold)"/>
-        <circle cx="23" cy="18" r="2.3" fill="#FFA6B6"/><circle cx="46" cy="48" r="2.3" fill="#A5EBE0"/>
+
+        <!-- Aura Lembut Menenangkan -->
+        <rect width="1440" height="900" fill="url(#calmSunGlow)"/>
+        <rect width="1440" height="900" fill="url(#calmVioletGlow)"/>
+        <rect width="1440" height="900" fill="url(#calmTealGlow)"/>
+
+        <!-- Pita Gelombang Halus Melintang (Non-Rigid Flow) -->
+        <path d="M-40 245 Q320 175 720 250 T1480 215" fill="none" stroke="#E5B769" stroke-width="2" opacity="0.24"/>
+        <path d="M-40 675 Q380 735 760 660 T1480 705" fill="none" stroke="#9C7AE0" stroke-width="2" opacity="0.2"/>
+
+        <!-- Gugusan Bunga Sudut Kiri Atas -->
+        <g class="floral-bloom-1" opacity="0.44">
+          ${buildLotusFlower(78, 92, 1.38, { outer: '#EC6A99', mid: '#FFC36B', inner: '#FFF3B0', core: '#6A44B8', leaf: '#4CC6B8' })}
+          ${buildLotusFlower(195, 42, 0.68, { outer: '#F79D65', mid: '#FFE082', inner: '#FFF9D6', core: '#D84B82', leaf: '#5CC9BC' })}
+          ${buildLotusFlower(32, 232, 0.72, { outer: '#8E67D6', mid: '#F48FB1', inner: '#FFE5EC', core: '#FFB74D', leaf: '#4CC6B8' })}
+        </g>
+
+        <!-- Gugusan Bunga Sudut Kanan Atas -->
+        <g class="floral-bloom-2" opacity="0.42">
+          ${buildLotusFlower(1366, 118, 1.44, { outer: '#F49D4E', mid: '#F26B9A', inner: '#FFF1A8', core: '#5C38A8', leaf: '#38BFA8' })}
+          ${buildLotusFlower(1245, 58, 0.66, { outer: '#8A63D2', mid: '#FFD166', inner: '#FFF8D6', core: '#E54B86', leaf: '#4CC6B8' })}
+          ${buildLotusFlower(1412, 275, 0.74, { outer: '#E85A8E', mid: '#FFB870', inner: '#FFF3C4', core: '#4E2C96', leaf: '#4CC6B8' })}
+        </g>
+
+        <!-- Gugusan Bunga Sisi Kiri Bawah -->
+        <g class="floral-bloom-3" opacity="0.38">
+          ${buildLotusFlower(62, 795, 1.48, { outer: '#9269DA', mid: '#F59A5C', inner: '#FFE8A3', core: '#D94B82', leaf: '#39BCA8' })}
+          ${buildLotusFlower(198, 862, 0.76, { outer: '#EC6A99', mid: '#FFE082', inner: '#FFF8D6', core: '#5A34A8', leaf: '#4CC6B8' })}
+        </g>
+
+        <!-- Gugusan Bunga Sisi Kanan Bawah -->
+        <g class="floral-bloom-4" opacity="0.4">
+          ${buildLotusFlower(1372, 782, 1.42, { outer: '#E85A8E', mid: '#FFBE64', inner: '#FFF2A6', core: '#5B34A8', leaf: '#3CC0AC' })}
+          ${buildLotusFlower(1235, 855, 0.72, { outer: '#47C2B4', mid: '#FFD166', inner: '#FFF9D6', core: '#7E57C2', leaf: '#80CBC4' })}
+        </g>
+
+        <!-- Bunga Mini Halus Melayang di Tengah Pinggir -->
+        <g class="floral-bloom-2" opacity="0.28">
+          ${buildLotusFlower(112, 485, 0.52, { outer: '#F28AB2', mid: '#FFD67B', inner: '#FFF8D6', core: '#7E57C2', leaf: '#64CFC2' })}
+          ${buildLotusFlower(1334, 495, 0.56, { outer: '#9E7BE0', mid: '#FFBE6B', inner: '#FFF8D6', core: '#E55A8E', leaf: '#64CFC2' })}
+        </g>
+
+        <!-- 8 Kelopak Bunga & Kilau Lembut Melayang (GPU-Composited) -->
+        <g class="ambient-petals">
+          <ellipse cx="260" cy="180" rx="11" ry="6" fill="#F27DA8" opacity="0.55" class="petal-drift petal-1"/>
+          <ellipse cx="520" cy="110" rx="10" ry="5.5" fill="#FFBE64" opacity="0.58" class="petal-drift petal-2"/>
+          <ellipse cx="940" cy="160" rx="11" ry="6" fill="#A485E6" opacity="0.5" class="petal-drift petal-3"/>
+          <ellipse cx="1160" cy="310" rx="10" ry="5.5" fill="#50C8BA" opacity="0.48" class="petal-drift petal-4"/>
+          <ellipse cx="340" cy="610" rx="12" ry="6" fill="#FFB067" opacity="0.52" class="petal-drift petal-5"/>
+          <ellipse cx="780" cy="740" rx="10" ry="5.5" fill="#F27DA8" opacity="0.48" class="petal-drift petal-6"/>
+          <ellipse cx="1090" cy="620" rx="11" ry="6" fill="#FFE082" opacity="0.6" class="petal-drift petal-7"/>
+          <ellipse cx="190" cy="390" rx="9" ry="5" fill="#B195EB" opacity="0.5" class="petal-drift petal-8"/>
+        </g>
       </svg>
     `;
   }
 
+  // Bunga Hiasan Sudut Tirai Intro
+  function getCurtainFlowerSVG(side = 'left') {
+    const cx = side === 'left' ? 86 : 194;
+    const cx2 = side === 'left' ? 196 : 84;
+    return `
+      <svg viewBox="0 0 280 260" class="curtain-flower-svg" aria-hidden="true">
+        <g class="curtain-flower-spin">
+          ${buildLotusFlower(cx, 172, 1.25, { outer: '#E91E63', mid: '#FFB300', inner: '#FFF176', core: '#4A148C', leaf: '#26C6DA' })}
+        </g>
+        <g class="curtain-flower-sway">
+          ${buildLotusFlower(cx2, 218, 0.72, { outer: '#FF7043', mid: '#FFE082', inner: '#FFFDE7', core: '#8E24AA', leaf: '#4DD0E1' })}
+        </g>
+      </svg>
+    `;
+  }
+
+  // Ikon Bunga Mekar untuk Setiap Baris FAQ
+  function getFaqFlowerSVG(color = '#E54B86') {
+    return `
+      <svg viewBox="0 0 40 40" width="28" height="28" class="faq-flower-ico" aria-hidden="true">
+        <g transform="translate(20,20)" fill="${color}">
+          <ellipse cx="0" cy="-10" rx="4.2" ry="7.6" transform="rotate(0)"/>
+          <ellipse cx="0" cy="-10" rx="4.2" ry="7.6" transform="rotate(45)"/>
+          <ellipse cx="0" cy="-10" rx="4.2" ry="7.6" transform="rotate(90)"/>
+          <ellipse cx="0" cy="-10" rx="4.2" ry="7.6" transform="rotate(135)"/>
+          <ellipse cx="0" cy="-10" rx="4.2" ry="7.6" transform="rotate(180)"/>
+          <ellipse cx="0" cy="-10" rx="4.2" ry="7.6" transform="rotate(225)"/>
+          <ellipse cx="0" cy="-10" rx="4.2" ry="7.6" transform="rotate(270)"/>
+          <ellipse cx="0" cy="-10" rx="4.2" ry="7.6" transform="rotate(315)"/>
+          <circle r="6" fill="#FFE082" stroke="#FFFFFF" stroke-width="1.8"/>
+          <circle r="2.6" fill="#4E2C96"/>
+        </g>
+      </svg>
+    `;
+  }
+
+  // Bola Sepak Detail untuk Tendangan ke Depan (Kamera)
+  function getSoccerBallSVG(size = 96) {
+    return `
+      <svg viewBox="0 0 100 100" width="${size}" height="${size}" class="soccer-ball-svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="sbSphere" cx="34%" cy="30%" r="68%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="68%" stop-color="#ECEFF6"/>
+            <stop offset="100%" stop-color="#B9C3D8"/>
+          </radialGradient>
+        </defs>
+        <circle cx="50" cy="50" r="46" fill="url(#sbSphere)" stroke="#23194A" stroke-width="4.2"/>
+        <!-- Pentagon Tengah -->
+        <polygon points="50,33 65,44 59,62 41,62 35,44" fill="#23194A"/>
+        <!-- Garis Jahitan & Panel Sisi -->
+        <g stroke="#23194A" stroke-width="2.8" fill="none">
+          <line x1="50" y1="33" x2="50" y2="14"/>
+          <line x1="65" y1="44" x2="83" y2="38"/>
+          <line x1="59" y1="62" x2="72" y2="80"/>
+          <line x1="41" y1="62" x2="28" y2="80"/>
+          <line x1="35" y1="44" x2="17" y2="38"/>
+        </g>
+        <polygon points="50,4 61,15 50,18 39,15" fill="#23194A"/>
+        <polygon points="94,35 83,38 80,50 92,55" fill="#23194A"/>
+        <polygon points="6,35 17,38 20,50 8,55" fill="#23194A"/>
+        <polygon points="78,86 72,80 61,85 65,93" fill="#23194A"/>
+        <polygon points="22,86 28,80 39,85 35,93" fill="#23194A"/>
+        <!-- Kilau 3D -->
+        <ellipse cx="36" cy="28" rx="12" ry="7" transform="rotate(-25 36 28)" fill="#FFFFFF" opacity="0.68"/>
+      </svg>
+    `;
+  }
+
+  // Latar Belakang Panggung Transparan & Menyatu Halus (Tanpa Garis Potong Kaku!)
   function getScenicBackdropSVG() {
     return `
-      <svg class="scenic-svg" viewBox="0 0 1440 780" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <svg class="scenic-svg" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
         <defs>
-          <linearGradient id="skyGrad" x1="0" y1="0" x2="0.4" y2="1">
-            <stop offset="0%" stop-color="#76CEF8"/>
-            <stop offset="46%" stop-color="#B0E6FD"/>
-            <stop offset="82%" stop-color="#E5E4FF"/>
-            <stop offset="100%" stop-color="#F4E8FA"/>
-          </linearGradient>
-          <linearGradient id="hillFar" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#C8B9F6"/><stop offset="100%" stop-color="#8C7AD6"/>
-          </linearGradient>
-          <linearGradient id="hillMid" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#9BE3DC"/><stop offset="100%" stop-color="#5EBAC2"/>
-          </linearGradient>
-          <linearGradient id="hillNear" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#7F70C8"/><stop offset="100%" stop-color="#4A3990"/>
-          </linearGradient>
-          <linearGradient id="pathCream" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#FFF8FF"/><stop offset="100%" stop-color="#E4DCF9"/>
-          </linearGradient>
-          <linearGradient id="balloonPurple" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#7A5EC9"/><stop offset="100%" stop-color="#4B368E"/>
-          </linearGradient>
-          <linearGradient id="balloonCoral" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#FFB87A"/><stop offset="100%" stop-color="#F07B92"/>
+          <radialGradient id="heroWarmSun" cx="50%" cy="18%" r="60%">
+            <stop offset="0%" stop-color="#FFE49E" stop-opacity="0.58"/>
+            <stop offset="55%" stop-color="#FFD1DC" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#FFFDF8" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="softRibbonGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#E54B86" stop-opacity="0.16"/>
+            <stop offset="50%" stop-color="#FFB74D" stop-opacity="0.24"/>
+            <stop offset="100%" stop-color="#7E57C2" stop-opacity="0.16"/>
           </linearGradient>
         </defs>
 
-        <rect width="1440" height="780" fill="url(#skyGrad)"/>
+        <rect width="1440" height="760" fill="url(#heroWarmSun)"/>
 
-        <!-- Awan Pastel Lembut Bergerak Halus -->
-        <g fill="#FFFFFF" opacity="0.92" class="cloud-drift-1">
-          <path d="M-30 135 Q30 72 105 98 Q155 48 230 85 Q285 72 325 135 Z"/>
-          <path d="M840 122 Q895 58 975 88 Q1035 32 1125 75 Q1190 62 1235 122 Z"/>
+        <!-- Awan Sutra Lembut -->
+        <g fill="#FFFFFF" opacity="0.72" class="cloud-drift-1">
+          <path d="M-40 160 Q45 96 135 126 Q195 72 285 112 Q348 98 395 160 Z"/>
+          <path d="M920 138 Q985 78 1075 106 Q1135 55 1230 96 Q1300 84 1355 142 Z"/>
         </g>
-        <g fill="#F8F4FF" opacity="0.86" class="cloud-drift-2">
-          <path d="M350 96 Q395 50 458 72 Q505 38 565 72 Q610 66 640 102 Z"/>
-          <path d="M1170 175 Q1225 115 1295 140 Q1350 98 1425 132 L1450 190 L1170 190 Z"/>
-        </g>
-
-        <!-- Balon Udara Ungu-Putih Ikonik OLIMIPADE 2027 (Kanan Atas) -->
-        <g class="balloon-float-1" transform="translate(1155, 195)">
-          <ellipse cx="0" cy="-34" rx="58" ry="68" fill="url(#balloonPurple)" stroke="#332569" stroke-width="3"/>
-          <path d="M-24 -98 Q-38 -34 -16 30 Q0 35 16 30 Q38 -34 24 -98 Q0 -106 -24 -98 Z" fill="#EFE9FF" opacity="0.92"/>
-          <path d="M-8 -102 Q-14 -34 -6 32 L6 32 Q14 -34 8 -102 Z" fill="#7D62CC"/>
-          <path d="M-30 24 Q0 38 30 24 L26 36 Q0 46 -26 36 Z" fill="#E6DDFC"/>
-          <line x1="-18" y1="36" x2="-13" y2="62" stroke="#543F98" stroke-width="2.5"/>
-          <line x1="18" y1="36" x2="13" y2="62" stroke="#543F98" stroke-width="2.5"/>
-          <line x1="0" y1="38" x2="0" y2="62" stroke="#543F98" stroke-width="2"/>
-          <rect x="-18" y="60" width="36" height="24" rx="4" fill="#D59A62" stroke="#6E4623" stroke-width="2.5"/>
-          <path d="M-16 70 L-8 78 L0 70 L8 78 L16 70" fill="none" stroke="#FFF4D6" stroke-width="2"/>
+        <g fill="#FFF7FB" opacity="0.65" class="cloud-drift-2">
+          <path d="M430 112 Q480 68 552 90 Q602 58 668 92 Q718 84 748 118 Z"/>
         </g>
 
-        <!-- Balon Udara Mini Pastel Koral-Peach (Kiri Atas) -->
-        <g class="balloon-float-2" transform="translate(215, 225) scale(0.72)">
-          <ellipse cx="0" cy="-34" rx="56" ry="66" fill="url(#balloonCoral)" stroke="#6B3A5E" stroke-width="3"/>
-          <path d="M-22 -96 Q-34 -34 -14 28 Q0 33 14 28 Q34 -34 22 -96 Q0 -103 -22 -96 Z" fill="#FFF4E8" opacity="0.9"/>
-          <path d="M-7 -99 Q-12 -34 -5 30 L5 30 Q12 -34 7 -99 Z" fill="#A5EBE0"/>
-          <line x1="-16" y1="32" x2="-11" y2="58" stroke="#6B3A5E" stroke-width="2.5"/>
-          <line x1="16" y1="32" x2="11" y2="58" stroke="#6B3A5E" stroke-width="2.5"/>
-          <rect x="-16" y="56" width="32" height="22" rx="4" fill="#C98A52" stroke="#5D3719" stroke-width="2.5"/>
+        <!-- Gelombang Pita Karnaval Halus Melayang -->
+        <path d="M-30 565 Q360 485 720 555 T1470 515 L1470 590 Q1080 645 720 585 T-30 620 Z" fill="url(#softRibbonGrad)"/>
+
+        <!-- Gugusan Bunga Dekoratif Kiri & Kanan Panggung -->
+        <g class="floral-bloom-1" opacity="0.55">
+          ${buildLotusFlower(95, 560, 1.05, { outer: '#E85A8E', mid: '#FFBE5C', inner: '#FFF3B0', core: '#5B35A6', leaf: '#2EC4B6' })}
+          ${buildLotusFlower(210, 625, 0.62, { outer: '#F79256', mid: '#FFE082', inner: '#FFF9D6', core: '#7E57C2', leaf: '#4DD0C3' })}
+        </g>
+        <g class="floral-bloom-2" opacity="0.55">
+          ${buildLotusFlower(1345, 550, 1.08, { outer: '#8E63D4', mid: '#F26B9A', inner: '#FFF2A8', core: '#F59E0B', leaf: '#2EC4B6' })}
+          ${buildLotusFlower(1230, 622, 0.64, { outer: '#E85A8E', mid: '#FFD166', inner: '#FFF9D6', core: '#4E2C96', leaf: '#4DD0C3' })}
         </g>
 
-        <!-- Siluet Stadion & Menara Obor Pastel Indigo -->
-        <g opacity="0.86">
-          <path d="M510 420 Q720 345 930 420 L955 475 L485 475 Z" fill="#7B6AC4"/>
-          <path d="M540 420 Q720 362 900 420" fill="none" stroke="#FFF8FF" stroke-width="5" stroke-dasharray="18 12" opacity="0.72"/>
-          <rect x="462" y="305" width="46" height="170" rx="6" fill="#9A88DF"/>
-          <polygon points="454,308 485,258 516,308" fill="#5D48A8"/>
-          <circle cx="485" cy="346" r="16" fill="#FFF9FF" stroke="#F07B92" stroke-width="3"/>
-          <line x1="485" y1="346" x2="485" y2="335" stroke="#332569" stroke-width="2.5" stroke-linecap="round"/>
-          <line x1="485" y1="346" x2="493" y2="349" stroke="#332569" stroke-width="2.5" stroke-linecap="round"/>
-          <rect x="938" y="320" width="38" height="150" rx="5" fill="#9A88DF"/>
-          <path d="M930 320 L984 320 L974 338 L940 338 Z" fill="#FFB87A"/>
-          <path d="M957 275 C967 292 975 302 968 318 C963 324 951 324 946 318 C939 302 947 292 957 275 Z" fill="#FF96A8" class="svg-flame"/>
-        </g>
-
-        <!-- Bukit Pastel Lavender, Mint & Periwinkle -->
-        <path d="M-40 495 Q180 400 420 468 Q720 535 1050 442 Q1280 385 1480 472 L1480 780 L-40 780 Z" fill="url(#hillFar)"/>
-        <path d="M-40 540 Q240 455 540 520 Q860 590 1170 496 Q1350 452 1480 518 L1480 780 L-40 780 Z" fill="url(#hillMid)"/>
-        <g fill="url(#hillNear)" opacity="0.88">
-          <circle cx="40" cy="430" r="115"/><circle cx="155" cy="485" r="105"/>
-          <circle cx="95" cy="605" r="140"/><circle cx="245" cy="645" r="125"/>
-          <circle cx="1395" cy="440" r="125"/><circle cx="1305" cy="560" r="130"/><circle cx="1410" cy="665" r="135"/>
-        </g>
-
-        <path d="M510 780 Q610 680 655 615 Q690 562 670 505 L735 505 Q765 568 745 628 Q720 698 835 780 Z" fill="url(#pathCream)"/>
-
-        <!-- Jam Pastel Coral-Lavender Berputar Real-Time -->
-        <g class="whimsical-clock clock-float-1" transform="translate(885, 382)">
-          <circle r="66" fill="#F07B92" stroke="#FFF9FF" stroke-width="6"/>
-          <circle r="54" fill="#FFF9FF"/>
-          <g stroke="#8C72D8" stroke-width="3" stroke-linecap="round">
-            <line x1="0" y1="-46" x2="0" y2="-38"/><line x1="46" y1="0" x2="38" y2="0"/>
-            <line x1="0" y1="46" x2="0" y2="38"/><line x1="-46" y1="0" x2="-38" y2="0"/>
-          </g>
-          <line x1="0" y1="0" x2="0" y2="-35" stroke="#332569" stroke-width="5" stroke-linecap="round" class="clock-hand-fast"/>
-          <line x1="0" y1="0" x2="24" y2="-10" stroke="#332569" stroke-width="4" stroke-linecap="round" class="clock-hand-slow"/>
-          <circle r="5.5" fill="#FFB87A"/>
-        </g>
-
-        <!-- Confetti Pita Pastel Melayang (Khas Feed OLIMIPADE 2027) -->
+        <!-- Sparkles Lembut -->
         <g class="fireflies-group">
-          <rect x="130" y="340" width="14" height="6" rx="3" transform="rotate(-24 130 340)" fill="#F07B92" class="firefly ff-1"/>
-          <rect x="330" y="190" width="13" height="5" rx="2.5" transform="rotate(28 330 190)" fill="#FFB87A" class="firefly ff-2"/>
-          <rect x="595" y="160" width="14" height="6" rx="3" transform="rotate(-18 595 160)" fill="#8C72D8" class="firefly ff-3"/>
-          <rect x="1010" y="210" width="14" height="6" rx="3" transform="rotate(34 1010 210)" fill="#45C4B6" class="firefly ff-1"/>
-          <rect x="1285" y="310" width="14" height="6" rx="3" transform="rotate(-30 1285 310)" fill="#F07B92" class="firefly ff-2"/>
-          <circle cx="265" cy="485" r="5.5" fill="#FFE1A8" class="firefly ff-2"/>
-          <circle cx="1075" cy="455" r="5.5" fill="#A5EBE0" class="firefly ff-3"/>
-          <circle cx="1225" cy="545" r="6" fill="#FFA6B6" class="firefly ff-1"/>
+          <circle cx="290" cy="240" r="5" fill="#F26B9A" class="firefly ff-1"/>
+          <circle cx="620" cy="180" r="4.5" fill="#FFB74D" class="firefly ff-2"/>
+          <circle cx="1120" cy="230" r="5" fill="#7E57C2" class="firefly ff-3"/>
+          <circle cx="1265" cy="390" r="5.5" fill="#2EC4B6" class="firefly ff-1"/>
+          <circle cx="185" cy="410" r="5" fill="#FFB74D" class="firefly ff-2"/>
         </g>
       </svg>
     `;
   }
 
-  function getMascotArunaSVG() {
+  // MASKOT RESMI RICCO — Burung Macaw Penuh Warna dengan Sayap Bergerak Atas-Bawah, Jersey OLIMIPADE, & Bola Interaktif!
+  function getMascotRiccoSVG(options = {}) {
+    const withBall = Boolean(options.withBall);
+    const withHalo = Boolean(options.withHalo);
+    const uid = options.uid || 'r1';
+
     return `
-      <svg viewBox="0 0 360 360" class="mascot-svg" role="img" aria-label="Maskot ARUNA Sang Rajawali Penjaga Obor">
+      <svg viewBox="0 0 420 410" class="mascot-svg ricco-svg${withBall ? ' has-ball' : ''}" role="img" aria-label="Maskot RICCO Burung Macaw OLIMIPADE 2027">
         <defs>
-          <radialGradient id="arunaGlow" cx="50%" cy="46%" r="50%">
-            <stop offset="0%" stop-color="#FFF9FF"/><stop offset="62%" stop-color="#E5E4FF"/><stop offset="100%" stop-color="#C3E9FC"/>
+          <radialGradient id="riccoHalo_${uid}" cx="50%" cy="46%" r="50%">
+            <stop offset="0%" stop-color="#FFFDF8"/>
+            <stop offset="62%" stop-color="#F6E9FF"/>
+            <stop offset="100%" stop-color="#FFE7C7"/>
           </radialGradient>
-          <linearGradient id="wingGold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#FFD28A"/><stop offset="52%" stop-color="#FFA278"/><stop offset="100%" stop-color="#E8708A"/>
+          <linearGradient id="riccoRed_${uid}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FF5252"/>
+            <stop offset="60%" stop-color="#E53935"/>
+            <stop offset="100%" stop-color="#C62828"/>
           </linearGradient>
-          <linearGradient id="jerseyEmerald" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#5843A6"/><stop offset="100%" stop-color="#2E215E"/>
+          <linearGradient id="riccoGold_${uid}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FFE066"/>
+            <stop offset="100%" stop-color="#F5A623"/>
           </linearGradient>
-          <linearGradient id="torchFlame" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0%" stop-color="#F07B92"/><stop offset="48%" stop-color="#FFB87A"/><stop offset="100%" stop-color="#FFF6BA"/>
+          <linearGradient id="riccoBlue_${uid}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#29B6F6"/>
+            <stop offset="55%" stop-color="#1976D2"/>
+            <stop offset="100%" stop-color="#0D47A1"/>
           </linearGradient>
+          <linearGradient id="riccoRainbow_${uid}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FF3D5A"/>
+            <stop offset="30%" stop-color="#FFC400"/>
+            <stop offset="58%" stop-color="#00E676"/>
+            <stop offset="80%" stop-color="#2979FF"/>
+            <stop offset="100%" stop-color="#9C27B0"/>
+          </linearGradient>
+          <clipPath id="riccoJerseyClip_${uid}">
+            <path d="M162 200 Q210 184 258 200 L268 300 Q210 322 152 300 Z"/>
+          </clipPath>
         </defs>
-        <circle cx="180" cy="182" r="154" fill="url(#arunaGlow)" stroke="#3E2E74" stroke-width="6"/>
-        <circle cx="180" cy="182" r="142" fill="none" stroke="#8C72D8" stroke-width="2.5" stroke-dasharray="8 6" class="mascot-orbit-ring"/>
-        <g fill="#5EC7BF" opacity="0.88">
-          <ellipse cx="64" cy="240" rx="14" ry="7" transform="rotate(-35 64 240)"/>
-          <ellipse cx="52" cy="212" rx="14" ry="7" transform="rotate(-18 52 212)"/>
-          <ellipse cx="48" cy="182" rx="14" ry="7"/>
-          <ellipse cx="54" cy="152" rx="14" ry="7" transform="rotate(20 54 152)"/>
-          <ellipse cx="68" cy="124" rx="13" ry="6.5" transform="rotate(38 68 124)"/>
-          <ellipse cx="296" cy="240" rx="14" ry="7" transform="rotate(35 296 240)"/>
-          <ellipse cx="308" cy="212" rx="14" ry="7" transform="rotate(18 308 212)"/>
-          <ellipse cx="312" cy="182" rx="14" ry="7"/>
-          <ellipse cx="306" cy="152" rx="14" ry="7" transform="rotate(-20 306 152)"/>
-          <ellipse cx="292" cy="124" rx="13" ry="6.5" transform="rotate(-38 292 124)"/>
+
+        ${withHalo ? `
+          <circle cx="210" cy="198" r="176" fill="url(#riccoHalo_${uid})" stroke="#5E35B1" stroke-width="5"/>
+          <circle cx="210" cy="198" r="163" fill="none" stroke="#F5A623" stroke-width="2.5" stroke-dasharray="9 7" class="mascot-orbit-ring"/>
+        ` : `
+          <ellipse cx="210" cy="368" rx="92" ry="15" fill="#4E2C96" opacity="0.18" class="ricco-ground-shadow"/>
+        `}
+
+        <!-- Grup Badan Utama Ricco (Memantul saat Dribble & Menendang!) -->
+        <g class="ricco-body-group">
+          <!-- Ekor Bulu Macaw Warna-Warni (Kiri Bawah) -->
+          <g class="ricco-tail-group">
+            <path d="M158 286 C118 296 86 284 62 268 C88 262 120 264 156 272 Z" fill="url(#riccoBlue_${uid})" stroke="#1E1838" stroke-width="3.2" stroke-linejoin="round"/>
+            <path d="M160 295 C120 314 92 314 70 302 C96 292 126 286 160 284 Z" fill="url(#riccoRed_${uid})" stroke="#1E1838" stroke-width="3.2" stroke-linejoin="round"/>
+            <path d="M164 302 C132 326 106 332 88 324 C112 312 136 302 164 294 Z" fill="url(#riccoGold_${uid})" stroke="#1E1838" stroke-width="3" stroke-linejoin="round"/>
+          </g>
+
+          <!-- SAYAP KIRI RICCO (Merah -> Kuning Emas -> Biru Kobalt, Bergerak Atas-Bawah!) -->
+          <g class="ricco-wing-left">
+            <!-- Lapisan Bulu Biru Luar -->
+            <path d="M158 214 C118 192 78 158 34 114 C44 140 56 154 74 166 C52 160 40 156 28 148 C44 176 64 188 86 196 C62 194 46 192 36 188 C58 212 82 222 106 226 C82 228 66 228 54 226 C78 246 108 250 148 242 Z" fill="url(#riccoBlue_${uid})" stroke="#1E1838" stroke-width="3.6" stroke-linejoin="round"/>
+            <!-- Lapisan Bulu Kuning Emas Tengah -->
+            <path d="M162 214 C132 198 104 178 78 152 C84 172 96 184 112 194 C94 190 82 188 74 184 C88 204 106 214 126 220 C108 222 96 222 88 220 C106 236 130 238 156 234 Z" fill="url(#riccoGold_${uid})" stroke="#1E1838" stroke-width="3.2" stroke-linejoin="round"/>
+            <!-- Lapisan Bulu Merah Dalam -->
+            <path d="M166 210 C146 198 126 188 108 176 C114 192 124 202 136 208 C120 208 112 208 106 206 C118 222 136 228 160 228 Z" fill="url(#riccoRed_${uid})" stroke="#1E1838" stroke-width="3" stroke-linejoin="round"/>
+          </g>
+
+          <!-- SAYAP KANAN RICCO (Merah -> Kuning Emas -> Biru Kobalt, Bergerak Atas-Bawah!) -->
+          <g class="ricco-wing-right">
+            <!-- Lapisan Bulu Biru Luar -->
+            <path d="M262 214 C302 192 342 158 386 114 C376 140 364 154 346 166 C368 160 380 156 392 148 C376 176 356 188 334 196 C358 194 374 192 384 188 C362 212 338 222 314 226 C338 228 354 228 366 226 C342 246 312 250 272 242 Z" fill="url(#riccoBlue_${uid})" stroke="#1E1838" stroke-width="3.6" stroke-linejoin="round"/>
+            <!-- Lapisan Bulu Kuning Emas Tengah -->
+            <path d="M258 214 C288 198 316 178 342 152 C336 172 324 184 308 194 C326 190 338 188 346 184 C332 204 314 214 294 220 C312 222 324 222 332 220 C314 236 290 238 264 234 Z" fill="url(#riccoGold_${uid})" stroke="#1E1838" stroke-width="3.2" stroke-linejoin="round"/>
+            <!-- Lapisan Bulu Merah Dalam -->
+            <path d="M254 210 C274 198 294 188 312 176 C306 192 296 202 284 208 C300 208 308 208 314 206 C302 222 284 228 260 228 Z" fill="url(#riccoRed_${uid})" stroke="#1E1838" stroke-width="3" stroke-linejoin="round"/>
+          </g>
+
+          <!-- Bulu Paha Merah + Kaki Kuning Ricco (Kiri & Kanan Terpisah untuk Dribble & Tendangan!) -->
+          <g class="ricco-leg-left">
+            <path d="M168 298 Q178 320 192 316 Q188 302 184 296 Z" fill="url(#riccoRed_${uid})" stroke="#1E1838" stroke-width="3"/>
+            <path d="M180 314 L176 342 L156 348 L174 352 L166 360 L182 354 L196 358 L188 346 L188 316 Z" fill="url(#riccoGold_${uid})" stroke="#1E1838" stroke-width="3.2" stroke-linejoin="round"/>
+          </g>
+          <g class="ricco-leg-right">
+            <path d="M252 298 Q242 320 228 316 Q232 302 236 296 Z" fill="url(#riccoRed_${uid})" stroke="#1E1838" stroke-width="3"/>
+            <path d="M238 314 L242 342 L262 348 L244 352 L252 360 L236 354 L222 358 L230 346 L230 316 Z" fill="url(#riccoGold_${uid})" stroke="#1E1838" stroke-width="3.2" stroke-linejoin="round"/>
+          </g>
+
+          <!-- Jersey Bergaris Hitam-Putih OLIMIPADE (Sesuai Maskot Asli!) -->
+          <g clip-path="url(#riccoJerseyClip_${uid})">
+            <rect x="148" y="184" width="124" height="140" fill="#FFFFFF"/>
+            <rect x="163" y="184" width="16" height="140" fill="#1D2233"/>
+            <rect x="193" y="184" width="16" height="140" fill="#1D2233"/>
+            <rect x="223" y="184" width="16" height="140" fill="#1D2233"/>
+            <rect x="253" y="184" width="16" height="140" fill="#1D2233"/>
+            <!-- Pita Putih Bertuliskan OLIMIPADE -->
+            <rect x="148" y="246" width="124" height="24" fill="#FFFFFF" stroke="#1D2233" stroke-width="1.8"/>
+            <text x="210" y="263" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="900" font-size="14.5" letter-spacing="0.8" fill="#1D2233">OLIMIPADE</text>
+          </g>
+          <!-- Garis Luar & Kerah Jersey -->
+          <path d="M162 200 Q210 184 258 200 L268 300 Q210 322 152 300 Z" fill="none" stroke="#1E1838" stroke-width="4.2" stroke-linejoin="round"/>
+          <!-- Mini Logo Burung Pelangi di Dada Jersey -->
+          <g transform="translate(226, 224) scale(0.24)">
+            <path d="M-40 -10 C-15 -35 15 -5 40 20 C15 35 -15 15 -40 -10 Z" fill="url(#riccoRainbow_${uid})"/>
+            <path d="M40 -10 C15 -35 -15 -5 -40 20 C-15 35 15 15 40 -10 Z" fill="url(#riccoRainbow_${uid})" opacity="0.88"/>
+            <circle cx="0" cy="-22" r="12" fill="#FFE066"/>
+          </g>
+
+          <!-- KEPALA MACAW MERAH CERAH + JAMBUL MELENGKUNG KHAS RICCO -->
+          <g class="ricco-head-group">
+            <!-- Jambul Melengkung Atas -->
+            <path d="M196 86 C174 56 196 34 214 58 C222 30 250 38 238 72 C252 60 264 74 246 92 Z" fill="url(#riccoRed_${uid})" stroke="#1E1838" stroke-width="4" stroke-linejoin="round"/>
+            <!-- Bentuk Kepala Merah -->
+            <ellipse cx="210" cy="140" rx="56" ry="54" fill="url(#riccoRed_${uid})" stroke="#1E1838" stroke-width="4.2"/>
+            <!-- Bulu Leher Samping Merah -->
+            <path d="M156 146 Q142 158 156 168 Q146 178 164 184" fill="url(#riccoRed_${uid})" stroke="#1E1838" stroke-width="3.6" stroke-linecap="round"/>
+            <path d="M264 146 Q278 158 264 168 Q274 178 256 184" fill="url(#riccoRed_${uid})" stroke="#1E1838" stroke-width="3.6" stroke-linecap="round"/>
+
+            <!-- Area Wajah & Pipi Putih Khas Burung Macaw -->
+            <path d="M164 134 C164 106 192 98 210 112 C228 98 256 106 256 134 C258 166 238 190 210 198 C182 190 162 166 164 134 Z" fill="#FFFFFF" stroke="#1E1838" stroke-width="3.6" stroke-linejoin="round"/>
+            <!-- Bulu Pipi Bawah Putih -->
+            <path d="M172 172 L166 184 L182 182 L184 194 L198 188 M248 172 L254 184 L238 182 L236 194 L222 188" fill="#FFFFFF" stroke="#1E1838" stroke-width="2.8" stroke-linejoin="round"/>
+
+            <!-- Mata Besar Ceria & Berbinar -->
+            <ellipse cx="188" cy="136" rx="13" ry="17" fill="#FFFFFF" stroke="#1E1838" stroke-width="3.2"/>
+            <ellipse cx="192" cy="138" rx="7.5" ry="10.5" fill="#1B2138"/>
+            <circle cx="189" cy="133" r="3.4" fill="#FFFFFF"/>
+            <circle cx="195" cy="143" r="1.6" fill="#64FFDA"/>
+
+            <ellipse cx="232" cy="136" rx="13" ry="17" fill="#FFFFFF" stroke="#1E1838" stroke-width="3.2"/>
+            <ellipse cx="228" cy="138" rx="7.5" ry="10.5" fill="#1B2138"/>
+            <circle cx="225" cy="133" r="3.4" fill="#FFFFFF"/>
+            <circle cx="231" cy="143" r="1.6" fill="#64FFDA"/>
+
+            <!-- Paruh Macaw Tersenyum Lebar -->
+            <path d="M196 154 C204 142 224 142 232 156 C236 168 228 184 218 192 C214 180 206 176 196 174 C192 168 192 160 196 154 Z" fill="#374357" stroke="#1E1838" stroke-width="3.6" stroke-linejoin="round"/>
+            <!-- Bagian Mulut Terbuka Bahagia -->
+            <path d="M198 168 Q210 186 222 174 Q212 194 198 184 Z" fill="#1A2233" stroke="#1E1838" stroke-width="2.6"/>
+            <path d="M203 180 Q210 185 217 180" fill="none" stroke="#FF7B93" stroke-width="3" stroke-linecap="round"/>
+            <path d="M204 152 Q216 148 224 158" fill="none" stroke="#6B7C96" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
         </g>
-        <path d="M126 218 C80 202 52 162 66 128 C82 146 98 148 118 158 C95 162 84 180 100 194 C112 204 128 202 138 208 Z" fill="url(#wingGold)" stroke="#2E215E" stroke-width="4" stroke-linejoin="round" class="wing-flap-left"/>
-        <path d="M234 218 C280 202 308 162 294 128 C278 146 262 148 242 158 C265 162 276 180 260 194 C248 204 232 202 222 208 Z" fill="url(#wingGold)" stroke="#2E215E" stroke-width="4" stroke-linejoin="round" class="wing-flap-right"/>
-        <path d="M128 210 Q180 190 232 210 L246 306 Q180 326 114 306 Z" fill="url(#jerseyEmerald)" stroke="#2E215E" stroke-width="4.5" stroke-linejoin="round"/>
-        <path d="M150 206 L180 240 L210 206" fill="none" stroke="#A5EBE0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M135 268 Q180 282 225 268" fill="none" stroke="#FFA6B6" stroke-width="7" stroke-linecap="round"/>
-        <polygon points="180,247 185,258 197,259 188,267 190,278 180,272 170,278 172,267 163,259 175,258" fill="#FFE1A8" stroke="#2E215E" stroke-width="2"/>
-        <g>
-          <path d="M158 92 C148 64 166 52 178 72 C182 48 204 54 198 80 C216 68 228 84 210 104 Z" fill="url(#wingGold)" stroke="#2E215E" stroke-width="4" stroke-linejoin="round"/>
-          <ellipse cx="180" cy="148" rx="58" ry="54" fill="#FFF9FF" stroke="#2E215E" stroke-width="4.5"/>
-          <path d="M124 152 Q112 162 126 170 Q116 179 134 182" fill="#FFF9FF" stroke="#2E215E" stroke-width="3.5" stroke-linecap="round"/>
-          <path d="M236 152 Q248 162 234 170 Q244 179 226 182" fill="#FFF9FF" stroke="#2E215E" stroke-width="3.5" stroke-linecap="round"/>
-          <path d="M232 118 Q266 108 278 126 Q256 132 236 132 Z" fill="#49368E" stroke="#2E215E" stroke-width="3.5"/>
-          <path d="M234 128 Q262 134 270 150 Q250 146 232 138 Z" fill="#FFA6B6" stroke="#2E215E" stroke-width="3"/>
-          <path d="M124 128 Q180 106 236 128 L234 146 Q180 124 126 146 Z" fill="#49368E" stroke="#2E215E" stroke-width="4"/>
-          <path d="M128 136 Q180 116 232 136" fill="none" stroke="#A5EBE0" stroke-width="3.5"/>
-          <circle cx="180" cy="126" r="10" fill="#FFF9FF" stroke="#FFB87A" stroke-width="3"/>
-          <line x1="180" y1="126" x2="180" y2="120" stroke="#2E215E" stroke-width="2.2" stroke-linecap="round"/>
-          <line x1="180" y1="126" x2="185" y2="128" stroke="#2E215E" stroke-width="2.2" stroke-linecap="round"/>
-          <ellipse cx="156" cy="156" rx="10" ry="12" fill="#2E215E"/>
-          <circle cx="153" cy="152" r="3.8" fill="#FFFFFF"/><circle cx="160" cy="160" r="1.8" fill="#A5EBE0"/>
-          <ellipse cx="204" cy="156" rx="10" ry="12" fill="#2E215E"/>
-          <circle cx="201" cy="152" r="3.8" fill="#FFFFFF"/><circle cx="208" cy="160" r="1.8" fill="#A5EBE0"/>
-          <ellipse cx="139" cy="171" rx="8" ry="4.5" fill="#FFA6B6" opacity="0.65"/>
-          <ellipse cx="221" cy="171" rx="8" ry="4.5" fill="#FFA6B6" opacity="0.65"/>
-          <path d="M164 168 Q180 156 196 168 Q192 188 180 194 Q168 188 164 168 Z" fill="#FFB87A" stroke="#2E215E" stroke-width="4" stroke-linejoin="round"/>
-          <path d="M170 176 Q180 183 190 176" fill="none" stroke="#2E215E" stroke-width="3" stroke-linecap="round"/>
-        </g>
-        <g transform="translate(262, 168) rotate(12)">
-          <path d="M0 -84 C18 -56 30 -38 20 -16 C12 -4 -12 -4 -20 -16 C-30 -38 -18 -56 0 -84 Z" fill="url(#torchFlame)" stroke="#D95D77" stroke-width="2.5" class="svg-flame"/>
-          <path d="M0 -60 C10 -44 14 -32 8 -18 C4 -12 -4 -12 -8 -18 C-14 -32 -10 -44 0 -60 Z" fill="#FFF8D6"/>
-          <path d="M-24 -16 L24 -16 L16 4 L-16 4 Z" fill="#FFB87A" stroke="#2E215E" stroke-width="3.5" stroke-linejoin="round"/>
-          <path d="M-11 4 L11 4 L6 64 L-6 64 Z" fill="#E38B4F" stroke="#2E215E" stroke-width="3.5" stroke-linejoin="round"/>
-          <ellipse cx="-3" cy="34" rx="14" ry="12" fill="#F09546" stroke="#2E215E" stroke-width="3.5"/>
-        </g>
-        <g fill="#A5EBE0" stroke="#543F98" stroke-width="1.2" class="sparkle-twinkle">
-          <path d="M92 92 L96 102 L106 106 L96 110 L92 120 L88 110 L78 106 L88 102 Z"/>
-          <path d="M294 86 L297 93 L304 96 L297 99 L294 106 L291 99 L284 96 L291 93 Z"/>
+
+        ${withBall ? `
+          <!-- Bola Sepak di Kaki Ricco (Siap Dribble 5 Detik & Ditendang ke Depan!) -->
+          <g class="ricco-ball-wrap" id="ricco-hero-ball-wrap">
+            <ellipse cx="272" cy="378" rx="28" ry="7" fill="#2B1F59" opacity="0.24" class="ricco-ball-shadow"/>
+            <g class="ricco-ball-spinner" transform="translate(272, 344)">
+              <circle r="30" fill="#FFFFFF" stroke="#1E1838" stroke-width="3.6"/>
+              <polygon points="0,-11 10,-3 6,9 -6,9 -10,-3" fill="#1E1838"/>
+              <g stroke="#1E1838" stroke-width="2.2" fill="none">
+                <line x1="0" y1="-11" x2="0" y2="-23"/>
+                <line x1="10" y1="-3" x2="22" y2="-7"/>
+                <line x1="6" y1="9" x2="14" y2="21"/>
+                <line x1="-6" y1="9" x2="-14" y2="21"/>
+                <line x1="-10" y1="-3" x2="-22" y2="-7"/>
+              </g>
+              <polygon points="0,-30 7,-23 -7,-23" fill="#1E1838"/>
+              <polygon points="29,-6 22,-7 20,3 28,6" fill="#1E1838"/>
+              <polygon points="-29,-6 -22,-7 -20,3 -28,6" fill="#1E1838"/>
+              <ellipse cx="-10" cy="-14" rx="7" ry="4" transform="rotate(-24 -10 -14)" fill="#FFFFFF" opacity="0.72"/>
+            </g>
+          </g>
+        ` : ''}
+
+        <!-- Sparkles Ceria -->
+        <g fill="#FFD166" stroke="#5E35B1" stroke-width="1" class="sparkle-twinkle">
+          <path d="M56 76 L60 86 L70 90 L60 94 L56 104 L52 94 L42 90 L52 86 Z"/>
+          <path d="M366 72 L369 79 L376 82 L369 85 L366 92 L363 85 L356 82 L363 79 Z"/>
         </g>
       </svg>
     `;
+  }
+
+  // Alias kompatibilitas
+  function getMascotArunaSVG() {
+    return getMascotRiccoSVG({ withBall: false, withHalo: true, uid: 'about' });
   }
 
   function getSportIconSVG(type, color) {
-    const c = color || '#B83B3B';
+    const c = color || '#D83B74';
     switch (type) {
       case 'basketball':
-        return `<svg viewBox="0 0 120 120" class="card-emblem-svg" aria-hidden="true"><rect x="20" y="14" width="80" height="44" rx="6" fill="none" stroke="${c}" stroke-width="4.5"/><rect x="42" y="32" width="36" height="22" rx="3" fill="none" stroke="${c}" stroke-width="3.5"/><path d="M40 58 L46 86 L74 86 L80 58" fill="none" stroke="${c}" stroke-width="3.2" stroke-dasharray="5 3"/><line x1="36" y1="58" x2="84" y2="58" stroke="${c}" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="84" r="24" fill="#FAF4E6" stroke="${c}" stroke-width="4.5"/><path d="M36 84 H84 M60 60 V108 M43 67 Q58 84 43 101 M77 67 Q62 84 77 101" fill="none" stroke="${c}" stroke-width="3"/></svg>`;
+        return `<svg viewBox="0 0 120 120" class="card-emblem-svg" aria-hidden="true"><rect x="20" y="14" width="80" height="44" rx="6" fill="none" stroke="${c}" stroke-width="4.5"/><rect x="42" y="32" width="36" height="22" rx="3" fill="none" stroke="${c}" stroke-width="3.5"/><path d="M40 58 L46 86 L74 86 L80 58" fill="none" stroke="${c}" stroke-width="3.2" stroke-dasharray="5 3"/><line x1="36" y1="58" x2="84" y2="58" stroke="${c}" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="84" r="24" fill="#FFF9F0" stroke="${c}" stroke-width="4.5"/><path d="M36 84 H84 M60 60 V108 M43 67 Q58 84 43 101 M77 67 Q62 84 77 101" fill="none" stroke="${c}" stroke-width="3"/></svg>`;
       case 'basketball-women':
-        return `<svg viewBox="0 0 120 120" class="card-emblem-svg" aria-hidden="true"><path d="M36 38 L44 20 L60 32 L76 20 L84 38 Z" fill="${c}" opacity="0.2" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><circle cx="44" cy="18" r="3.5" fill="${c}"/><circle cx="60" cy="14" r="4" fill="${c}"/><circle cx="76" cy="18" r="3.5" fill="${c}"/><circle cx="60" cy="76" r="28" fill="#FAF4E6" stroke="${c}" stroke-width="4.8"/><path d="M32 76 H88 M60 48 V104 M40 57 Q58 76 40 95 M80 57 Q62 76 80 95" fill="none" stroke="${c}" stroke-width="3.2"/><path d="M22 64 Q14 76 22 88 M98 64 Q106 76 98 88" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/></svg>`;
+        return `<svg viewBox="0 0 120 120" class="card-emblem-svg" aria-hidden="true"><path d="M36 38 L44 20 L60 32 L76 20 L84 38 Z" fill="${c}" opacity="0.2" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><circle cx="44" cy="18" r="3.5" fill="${c}"/><circle cx="60" cy="14" r="4" fill="${c}"/><circle cx="76" cy="18" r="3.5" fill="${c}"/><circle cx="60" cy="76" r="28" fill="#FFF9F0" stroke="${c}" stroke-width="4.8"/><path d="M32 76 H88 M60 48 V104 M40 57 Q58 76 40 95 M80 57 Q62 76 80 95" fill="none" stroke="${c}" stroke-width="3.2"/><path d="M22 64 Q14 76 22 88 M98 64 Q106 76 98 88" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/></svg>`;
       case 'futsal':
-        return `<svg viewBox="0 0 120 120" class="card-emblem-svg" aria-hidden="true"><path d="M18 48 L28 24 H92 L102 48" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><path d="M32 24 L36 48 M50 24 V48 M70 24 V48 M88 24 L84 48 M24 36 H96" stroke="${c}" stroke-width="2.2" opacity="0.55"/><circle cx="60" cy="74" r="28" fill="#FAF4E6" stroke="${c}" stroke-width="4.8"/><polygon points="60,59 72,68 67,82 53,82 48,68" fill="${c}"/><path d="M60 59 V46 M72 68 L85 62 M67 82 L76 95 M53 82 L44 95 M48 68 L35 62" stroke="${c}" stroke-width="3.2"/><path d="M18 76 H26 M14 86 H25" stroke="${c}" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+        return `<svg viewBox="0 0 120 120" class="card-emblem-svg" aria-hidden="true"><path d="M18 48 L28 24 H92 L102 48" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><path d="M32 24 L36 48 M50 24 V48 M70 24 V48 M88 24 L84 48 M24 36 H96" stroke="${c}" stroke-width="2.2" opacity="0.55"/><circle cx="60" cy="74" r="28" fill="#FFF9F0" stroke="${c}" stroke-width="4.8"/><polygon points="60,59 72,68 67,82 53,82 48,68" fill="${c}"/><path d="M60 59 V46 M72 68 L85 62 M67 82 L76 95 M53 82 L44 95 M48 68 L35 62" stroke="${c}" stroke-width="3.2"/><path d="M18 76 H26 M14 86 H25" stroke="${c}" stroke-width="3.5" stroke-linecap="round"/></svg>`;
       case 'volleyball':
-        return `<svg viewBox="0 0 120 120" class="card-emblem-svg" aria-hidden="true"><path d="M14 96 H106 M22 76 V104 M98 76 V104 M22 80 H98 M22 90 H98" stroke="${c}" stroke-width="3.2" stroke-linecap="round" opacity="0.7"/><circle cx="60" cy="52" r="30" fill="#FAF4E6" stroke="${c}" stroke-width="4.8"/><path d="M35 36 Q60 52 85 36" fill="none" stroke="${c}" stroke-width="3.4"/><path d="M31 56 Q60 44 74 78" fill="none" stroke="${c}" stroke-width="3.4"/><path d="M89 56 Q60 44 46 78" fill="none" stroke="${c}" stroke-width="3.4"/><path d="M60 22 Q54 44 60 54" fill="none" stroke="${c}" stroke-width="3.4"/><path d="M22 30 L30 22 M98 30 L90 22" stroke="${c}" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+        return `<svg viewBox="0 0 120 120" class="card-emblem-svg" aria-hidden="true"><path d="M14 96 H106 M22 76 V104 M98 76 V104 M22 80 H98 M22 90 H98" stroke="${c}" stroke-width="3.2" stroke-linecap="round" opacity="0.7"/><circle cx="60" cy="52" r="30" fill="#FFF9F0" stroke="${c}" stroke-width="4.8"/><path d="M35 36 Q60 52 85 36" fill="none" stroke="${c}" stroke-width="3.4"/><path d="M31 56 Q60 44 74 78" fill="none" stroke="${c}" stroke-width="3.4"/><path d="M89 56 Q60 44 46 78" fill="none" stroke="${c}" stroke-width="3.4"/><path d="M60 22 Q54 44 60 54" fill="none" stroke="${c}" stroke-width="3.4"/><path d="M22 30 L30 22 M98 30 L90 22" stroke="${c}" stroke-width="3.5" stroke-linecap="round"/></svg>`;
       case 'badminton':
-        return `<svg viewBox="0 0 120 120" class="card-emblem-svg" aria-hidden="true"><g stroke="${c}" stroke-width="3.8" fill="none" stroke-linecap="round"><ellipse cx="42" cy="44" rx="18" ry="24" transform="rotate(-38 42 44)"/><line x1="56" y1="62" x2="92" y2="100" stroke-width="5"/><ellipse cx="78" cy="44" rx="18" ry="24" transform="rotate(38 78 44)"/><line x1="64" y1="62" x2="28" y2="100" stroke-width="5"/></g><path d="M60 66 L48 92 L72 92 Z" fill="#FAF4E6" stroke="${c}" stroke-width="3.5" stroke-linejoin="round"/><path d="M60 66 V92 M54 78 L66 78" stroke="${c}" stroke-width="2.2"/><circle cx="60" cy="96" r="7" fill="${c}"/></svg>`;
+        return `<svg viewBox="0 0 120 120" class="card-emblem-svg" aria-hidden="true"><g stroke="${c}" stroke-width="3.8" fill="none" stroke-linecap="round"><ellipse cx="42" cy="44" rx="18" ry="24" transform="rotate(-38 42 44)"/><line x1="56" y1="62" x2="92" y2="100" stroke-width="5"/><ellipse cx="78" cy="44" rx="18" ry="24" transform="rotate(38 78 44)"/><line x1="64" y1="62" x2="28" y2="100" stroke-width="5"/></g><path d="M60 66 L48 92 L72 92 Z" fill="#FFF9F0" stroke="${c}" stroke-width="3.5" stroke-linejoin="round"/><path d="M60 66 V92 M54 78 L66 78" stroke="${c}" stroke-width="2.2"/><circle cx="60" cy="96" r="7" fill="${c}"/></svg>`;
       case 'gamepad':
-        return `<svg viewBox="0 0 120 120" class="card-emblem-svg" aria-hidden="true"><path d="M28 48 C18 48 14 66 18 82 C21 94 31 96 38 86 L46 76 H74 L82 86 C89 96 99 94 102 82 C106 66 102 48 92 48 H28 Z" fill="#FAF4E6" stroke="${c}" stroke-width="4.5" stroke-linejoin="round"/><path d="M36 58 V72 M29 65 H43" stroke="${c}" stroke-width="4.2" stroke-linecap="round"/><circle cx="80" cy="59" r="3.6" fill="${c}"/><circle cx="88" cy="66" r="3.6" fill="${c}"/><circle cx="72" cy="66" r="3.6" fill="${c}"/><circle cx="80" cy="73" r="3.6" fill="${c}"/><circle cx="60" cy="30" r="12" fill="none" stroke="${c}" stroke-width="3.5"/><polygon points="60,23 65,28 63,34 57,34 55,28" fill="${c}"/><path d="M60 42 V48" stroke="${c}" stroke-width="3.5"/></svg>`;
+        return `<svg viewBox="0 0 120 120" class="card-emblem-svg" aria-hidden="true"><path d="M28 48 C18 48 14 66 18 82 C21 94 31 96 38 86 L46 76 H74 L82 86 C89 96 99 94 102 82 C106 66 102 48 92 48 H28 Z" fill="#FFF9F0" stroke="${c}" stroke-width="4.5" stroke-linejoin="round"/><path d="M36 58 V72 M29 65 H43" stroke="${c}" stroke-width="4.2" stroke-linecap="round"/><circle cx="80" cy="59" r="3.6" fill="${c}"/><circle cx="88" cy="66" r="3.6" fill="${c}"/><circle cx="72" cy="66" r="3.6" fill="${c}"/><circle cx="80" cy="73" r="3.6" fill="${c}"/><circle cx="60" cy="30" r="12" fill="none" stroke="${c}" stroke-width="3.5"/><polygon points="60,23 65,28 63,34 57,34 55,28" fill="${c}"/><path d="M60 42 V48" stroke="${c}" stroke-width="3.5"/></svg>`;
       case 'esports':
       default:
-        return `<svg viewBox="0 0 120 120" class="card-emblem-svg" aria-hidden="true"><path d="M24 26 L94 96 M24 96 L94 26" stroke="${c}" stroke-width="5.5" stroke-linecap="round"/><path d="M22 86 L34 98 M98 86 L86 98" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/><path d="M60 20 L88 34 V62 C88 82 74 96 60 104 C46 96 32 82 32 62 V34 Z" fill="#FAF4E6" stroke="${c}" stroke-width="4.8" stroke-linejoin="round"/><polygon points="60,36 74,56 60,84 46,56" fill="${c}" opacity="0.22" stroke="${c}" stroke-width="3.5" stroke-linejoin="round"/><circle cx="60" cy="57" r="6" fill="${c}"/></svg>`;
+        return `<svg viewBox="0 0 120 120" class="card-emblem-svg" aria-hidden="true"><path d="M24 26 L94 96 M24 96 L94 26" stroke="${c}" stroke-width="5.5" stroke-linecap="round"/><path d="M22 86 L34 98 M98 86 L86 98" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/><path d="M60 20 L88 34 V62 C88 82 74 96 60 104 C46 96 32 82 32 62 V34 Z" fill="#FFF9F0" stroke="${c}" stroke-width="4.8" stroke-linejoin="round"/><polygon points="60,36 74,56 60,84 46,56" fill="${c}" opacity="0.22" stroke="${c}" stroke-width="3.5" stroke-linejoin="round"/><circle cx="60" cy="57" r="6" fill="${c}"/></svg>`;
     }
   }
 
@@ -302,6 +528,8 @@ window.OLIMPIADE_ART = (function () {
       chevRight: '<path d="m9 18 6-6-6-6"/>',
       close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
       bird: '<path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/>',
+      sparkles: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M19 3v4M21 5h-4"/>',
+      help: '<circle cx="12" cy="12" r="9"/><path d="M9.2 9.4a2.9 2.9 0 0 1 5.6 1c0 2-2.8 2.4-2.8 4"/><path d="M12 17.5h.01"/>',
       suitHeart: '<path d="M12 20s-7-4.6-7-9.6A4.1 4.1 0 0 1 9 6.2c1.5 0 2.5.8 3 1.8.5-1 1.5-1.8 3-1.8a4.1 4.1 0 0 1 4 4.2c0 5-7 9.6-7 9.6Z" fill="currentColor" stroke="none"/>',
       suitDiamond: '<polygon points="12 3 19 12 12 21 5 12" fill="currentColor" stroke="none"/>',
       suitClub: '<circle cx="12" cy="8.5" r="3.4" fill="currentColor" stroke="none"/><circle cx="8.2" cy="13" r="3.4" fill="currentColor" stroke="none"/><circle cx="15.8" cy="13" r="3.4" fill="currentColor" stroke="none"/><path d="M12 13v6M9.5 19h5" stroke="currentColor" stroke-width="2.2"/>',
@@ -324,7 +552,7 @@ window.OLIMPIADE_ART = (function () {
   // Lencana Logo Tim / Prodi Seragam dengan Nuansa Warna Unik per Prodi
   function prodiLogoBadge(prodi, sizeClass = 'sm') {
     const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const accent = (prodi && prodi.color) || '#184A38';
+    const accent = (prodi && prodi.color) || '#5B37B7';
     const logoUrl = prodi && window.OLIMPIADE_DATA && window.OLIMPIADE_DATA.getProdiLogo
       ? window.OLIMPIADE_DATA.getProdiLogo(prodi)
       : (prodi && prodi.logo) || '';
@@ -336,84 +564,85 @@ window.OLIMPIADE_ART = (function () {
     return `<span class="prodi-logo-badge prodi-logo-fallback size-${sizeClass}" style="--prodi-accent:${esc(accent)}" title="${esc(name)}">${esc(code.slice(0, 4))}</span>`;
   }
 
-  // Ilustrasi Siluet Stadion 2D + Balon Udara Mini (Tema Sky-Lavender-Indigo OLIMIPADE 2027)
+  // Ilustrasi Siluet Stadion Karnaval Bunga di Footer (Menyatu Tanpa Garis Potong!)
   function getFooterStadiumSVG() {
     return `
-      <svg class="footer-stadium-svg" viewBox="0 0 1440 180" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <svg class="footer-stadium-svg" viewBox="0 0 1440 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
         <defs>
           <linearGradient id="ftBgGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#eef5ff" stop-opacity="0"/>
-            <stop offset="100%" stop-color="#d7e6fb" stop-opacity="0.72"/>
+            <stop offset="0%" stop-color="#FFF8F0" stop-opacity="0"/>
+            <stop offset="100%" stop-color="#EAD8FF" stop-opacity="0.45"/>
           </linearGradient>
         </defs>
-        <rect width="1440" height="180" fill="url(#ftBgGrad)"/>
+        <rect width="1440" height="190" fill="url(#ftBgGrad)"/>
 
-        <!-- Awan Pastel Sudut Kiri & Kanan -->
-        <g fill="#ffffff" opacity="0.94">
-          <path d="M-20 180 L-20 62 Q35 55 72 95 Q115 92 145 128 Q185 130 212 180 Z"/>
-          <path d="M1460 180 L1460 62 Q1405 55 1368 95 Q1325 92 1295 128 Q1255 130 1228 180 Z"/>
+        <!-- Bunga Karnaval Kiri & Kanan Stadion -->
+        <g class="floral-bloom-3" opacity="0.88">
+          ${buildLotusFlower(115, 165, 1.0, { outer: '#E54B86', mid: '#FFB74D', inner: '#FFF176', core: '#4E2C96', leaf: '#26B8A8' })}
+          ${buildLotusFlower(230, 182, 0.56, { outer: '#F79256', mid: '#FFE082', inner: '#FFF9D6', core: '#7E57C2', leaf: '#4CC6B8' })}
         </g>
-        <g fill="none" stroke="#6650b5" stroke-width="2.4" opacity="0.22">
-          <path d="M18 175 Q60 126 118 140 Q150 146 176 176"/>
-          <path d="M1422 175 Q1380 126 1322 140 Q1290 146 1264 176"/>
-        </g>
-
-        <!-- Balon Udara Mini Melayang di Langit Footer -->
-        <g class="balloon-float-1" transform="translate(1035, 58) scale(0.36)">
-          <ellipse cx="0" cy="-26" rx="52" ry="60" fill="#6B52B8" stroke="#2E2257" stroke-width="4"/>
-          <path d="M-20 -82 Q-30 -26 -12 28 Q0 32 12 28 Q30 -26 20 -82 Z" fill="#EFE9FF"/>
-          <rect x="-14" y="48" width="28" height="20" rx="4" fill="#D59A62" stroke="#5D3719" stroke-width="3"/>
-          <line x1="-12" y1="30" x2="-9" y2="48" stroke="#2E2257" stroke-width="3"/>
-          <line x1="12" y1="30" x2="9" y2="48" stroke="#2E2257" stroke-width="3"/>
+        <g class="floral-bloom-4" opacity="0.88">
+          ${buildLotusFlower(1325, 165, 1.0, { outer: '#8E63D4', mid: '#F26B9A', inner: '#FFF2A8', core: '#F59E0B', leaf: '#26B8A8' })}
+          ${buildLotusFlower(1210, 182, 0.56, { outer: '#E85A8E', mid: '#FFD166', inner: '#FFF9D6', core: '#4E2C96', leaf: '#4CC6B8' })}
         </g>
 
         <!-- Gawang Olahraga Kiri & Kanan -->
-        <g stroke="#49368e" stroke-width="3.2" fill="none" opacity="0.72">
-          <path d="M312 180 L328 118 L368 126 L362 180"/>
-          <path d="M322 138 L366 144 M318 158 L364 162 M340 122 L334 180 M354 124 L348 180" stroke-width="1.3" opacity="0.6"/>
-          <path d="M1128 180 L1112 118 L1072 126 L1078 180"/>
-          <path d="M1118 138 L1074 144 M1122 158 L1076 162 M1100 122 L1106 180 M1086 124 L1092 180" stroke-width="1.3" opacity="0.6"/>
+        <g stroke="#5B37B7" stroke-width="3.2" fill="none" opacity="0.65">
+          <path d="M312 190 L328 128 L368 136 L362 190"/>
+          <path d="M322 148 L366 154 M318 168 L364 172 M340 132 L334 190 M354 134 L348 190" stroke-width="1.3" opacity="0.55"/>
+          <path d="M1128 190 L1112 128 L1072 136 L1078 190"/>
+          <path d="M1118 148 L1074 154 M1122 168 L1076 172 M1100 132 L1106 190 M1086 134 L1092 190" stroke-width="1.3" opacity="0.55"/>
         </g>
 
         <!-- Siluet Paviliun Stadion Utama FMIPA -->
         <g>
-          <!-- Bendera Stadion Pastel Coral-Peach -->
           <g class="footer-flag-sway">
-            <line x1="572" y1="62" x2="572" y2="108" stroke="#2E2257" stroke-width="2.6"/>
-            <polygon points="572,64 598,72 572,80" fill="#f07b92"/>
-            <line x1="868" y1="62" x2="868" y2="108" stroke="#2E2257" stroke-width="2.6"/>
-            <polygon points="868,64 894,72 868,80" fill="#ffb87a"/>
+            <line x1="572" y1="68" x2="572" y2="116" stroke="#361C73" stroke-width="2.6"/>
+            <polygon points="572,70 600,78 572,86" fill="#E54B86"/>
+            <line x1="868" y1="68" x2="868" y2="116" stroke="#361C73" stroke-width="2.6"/>
+            <polygon points="868,70 896,78 868,86" fill="#FFB74D"/>
           </g>
-          <!-- Atap Bertingkat Indigo-Lavender -->
-          <polygon points="615,72 825,72 805,54 635,54" fill="#49368e"/>
-          <polygon points="585,96 855,96 838,76 602,76" fill="#6650b5"/>
-          <rect x="612" y="96" width="216" height="18" fill="#332569"/>
-          <!-- Jendela Gerbang Mint-Gold -->
-          <g fill="#a5ebe0" opacity="0.92">
-            <rect x="630" y="100" width="24" height="9" rx="1.5"/>
-            <rect x="664" y="100" width="24" height="9" rx="1.5"/>
-            <rect x="698" y="100" width="44" height="9" rx="1.5" fill="#ffe1a8"/>
-            <rect x="752" y="100" width="24" height="9" rx="1.5"/>
-            <rect x="786" y="100" width="24" height="9" rx="1.5"/>
+          <polygon points="615,80 825,80 805,62 635,62" fill="#5B37B7"/>
+          <polygon points="585,104 855,104 838,84 602,84" fill="#774FD4"/>
+          <rect x="612" y="104" width="216" height="18" fill="#412485"/>
+          <g fill="#FFE082" opacity="0.92">
+            <rect x="630" y="108" width="24" height="9" rx="1.5"/>
+            <rect x="664" y="108" width="24" height="9" rx="1.5"/>
+            <rect x="698" y="108" width="44" height="9" rx="1.5" fill="#4DD0C3"/>
+            <rect x="752" y="108" width="24" height="9" rx="1.5"/>
+            <rect x="786" y="108" width="24" height="9" rx="1.5"/>
           </g>
-          <!-- Sayap Kiri & Kanan Stadion -->
-          <rect x="466" y="114" width="508" height="24" fill="#543f98"/>
-          <rect x="406" y="138" width="628" height="42" fill="#332569"/>
-          <!-- Tangga & Pintu Tengah -->
-          <rect x="680" y="132" width="80" height="48" fill="#23194a"/>
-          <g fill="#8c72d8" opacity="0.65">
-            <rect x="688" y="142" width="64" height="5" rx="1"/>
-            <rect x="684" y="152" width="72" height="5" rx="1"/>
-            <rect x="680" y="162" width="80" height="5" rx="1"/>
+          <rect x="466" y="122" width="508" height="24" fill="#5F3AB8"/>
+          <rect x="406" y="146" width="628" height="44" fill="#3C1F7E"/>
+          <rect x="680" y="140" width="80" height="50" fill="#2A145D"/>
+          <g fill="#B388FF" opacity="0.58">
+            <rect x="688" y="150" width="64" height="5" rx="1"/>
+            <rect x="684" y="160" width="72" height="5" rx="1"/>
+            <rect x="680" y="170" width="80" height="5" rx="1"/>
           </g>
-          <circle cx="720" cy="171" r="6" fill="#f2f7ff" stroke="#23194a" stroke-width="1.6"/>
-          <circle cx="720" cy="171" r="2.2" fill="#f07b92"/>
+          <circle cx="720" cy="179" r="6" fill="#FFFDF8" stroke="#2A145D" stroke-width="1.6"/>
+          <circle cx="720" cy="179" r="2.4" fill="#E54B86"/>
         </g>
 
-        <rect x="0" y="176" width="1440" height="6" fill="#2b1f59"/>
+        <rect x="0" y="185" width="1440" height="7" fill="#32186A"/>
       </svg>
     `;
   }
 
-  return { getLogoSVG, getScenicBackdropSVG, getMascotArunaSVG, getSportIconSVG, getFooterStadiumSVG, icon, suitIcon, medalBadge, prodiLogoBadge };
+  return {
+    getLogoSVG,
+    getFloralAmbientSVG,
+    getCurtainFlowerSVG,
+    getFaqFlowerSVG,
+    getSoccerBallSVG,
+    getScenicBackdropSVG,
+    getMascotRiccoSVG,
+    getMascotArunaSVG,
+    getSportIconSVG,
+    getFooterStadiumSVG,
+    icon,
+    suitIcon,
+    medalBadge,
+    prodiLogoBadge,
+  };
 })();
