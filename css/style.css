@@ -6554,7 +6554,6 @@ body.panitia-body .app-view.section:not(.tm-section) {
 }
 
 /* Transisi Halus 3D Perspective Tilt di Seluruh Kartu Tema */
-body:not(.panitia-body) .hero-welcome-box,
 body:not(.panitia-body) .playing-card,
 body:not(.panitia-body) .podium-card,
 body:not(.panitia-body) .sponsor-logo-card,
@@ -6571,6 +6570,250 @@ body:not(.panitia-body) .is-tilting-3d {
 /* Sembunyikan latar 2D statis di Hero & Lomba ketika WebGL 3D Bunga aktif agar tidak double/berat */
 body:not(.panitia-body) .scenic-backdrop {
   opacity: 0.34;
+}
+
+/* ==================== V8: MASKOT RICCO GSAP 3 DI ATAS COUNTDOWN & DI BAWAH WELCOME ==================== */
+body:not(.panitia-body) .beranda-page {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+body:not(.panitia-body) .hero-stage-band {
+  overflow: visible !important;
+  padding-top: 26px;
+}
+.hero-stage-center {
+  width: min(920px, 100%);
+  margin-inline: auto;
+}
+body:not(.panitia-body) .hero-stage-center .hero-glass-card.hero-welcome-box {
+  width: 100%;
+  overflow: visible !important;
+  transform-style: flat !important;
+  background: linear-gradient(150deg, rgba(46, 20, 100, 0.93) 0%, rgba(84, 38, 150, 0.91) 54%, rgba(118, 40, 126, 0.9) 100%);
+  border: 2px solid rgba(255, 214, 102, 0.56);
+  box-shadow: 0 26px 60px rgba(48, 20, 104, 0.3), inset 0 0 42px rgba(255, 214, 102, 0.09);
+  border-radius: 30px;
+  padding: 28px 34px 30px;
+}
+body:not(.panitia-body) .hero-stage-center .hero-welcome-box::before {
+  display: none;
+}
+.hero-sheen-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.hero-sheen-layer::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 232, 168, 0.14) 50%, transparent 68%);
+  transform: translateX(-120%);
+  animation: heroGlassSweep 7.5s ease-in-out infinite;
+}
+.hero-stage-center .hero-welcome-box > *:not(.hero-sheen-layer) {
+  position: relative;
+  z-index: 2;
+}
+.hero-stage-center .hero-welcome-title {
+  background: linear-gradient(100deg, #fffdf4 0%, #ffe89a 36%, #ff9ec2 72%, #8ef3e6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero-stage-center .hero-faculty-tagline {
+  margin-bottom: 6px;
+}
+
+/* Blok Panggung Maskot Ricco tepat di bawah Judul & di atas Countdown */
+.hero-mascot-block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 4px auto 16px;
+  padding: 4px 0 6px;
+  overflow: visible;
+  z-index: 25 !important;
+}
+.hero-mascot-halo {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  width: 286px;
+  height: 286px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 224, 130, 0.34) 0%, rgba(232, 82, 139, 0.16) 44%, rgba(38, 198, 182, 0.08) 68%, transparent 78%);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+.hero-mascot-block.is-flying .hero-mascot-halo {
+  transform: translate(-50%, -50%) scale(1.18);
+  background: radial-gradient(circle, rgba(142, 243, 230, 0.38) 0%, rgba(255, 214, 102, 0.2) 48%, transparent 76%);
+}
+.hero-mascot-block.is-dribbling .hero-mascot-halo {
+  transform: translate(-50%, -50%) scale(1.12);
+  background: radial-gradient(circle, rgba(255, 184, 77, 0.42) 0%, rgba(232, 82, 139, 0.22) 48%, transparent 76%);
+}
+.hero-mascot-block.is-kicking .hero-mascot-halo {
+  transform: translate(-50%, -50%) scale(1.26);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.48) 0%, rgba(255, 184, 77, 0.32) 45%, transparent 76%);
+}
+
+.hero-mascot-slot {
+  position: relative;
+  z-index: 5;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hero-mascot-slot .mascot-stage-shell {
+  --mascot-scale: 0.68;
+}
+
+.hero-mascot-hud {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: -6px;
+  width: 100%;
+  max-width: 520px;
+}
+.hero-mascot-meter {
+  width: min(280px, 76%);
+  margin: 0 auto;
+  background: rgba(255, 255, 255, 0.16);
+}
+.hero-mascot-block.is-dribbling .hero-mascot-meter,
+.hero-mascot-block.is-kicking .hero-mascot-meter {
+  opacity: 1;
+}
+.hero-mascot-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fde68a;
+  letter-spacing: 0.015em;
+  text-shadow: 0 2px 10px rgba(20, 8, 48, 0.4);
+}
+.hero-mascot-quick-btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.mascot-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 224, 130, 0.44);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fffdf5;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+}
+.mascot-quick-btn:hover:not(:disabled) {
+  background: rgba(255, 214, 102, 0.24);
+  border-color: #ffe082;
+  transform: translateY(-1px);
+}
+.mascot-quick-btn-kick {
+  border-color: rgba(248, 143, 180, 0.56);
+  background: rgba(229, 75, 134, 0.24);
+}
+.mascot-quick-btn-kick:hover:not(:disabled) {
+  background: rgba(229, 75, 134, 0.42);
+  border-color: #ff9ec2;
+}
+.mascot-quick-btn:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+
+/* Page 2 Tentang & Maskot — GSAP 3 Ricco Showcase */
+.mascot-stage {
+  width: min(360px, 100%);
+  min-height: 330px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible !important;
+  animation: none !important;
+}
+.mascot-stage .mascot-stage-shell {
+  --mascot-scale: 0.74;
+}
+
+/* FAQ Sidebar Mini Studio Avatar */
+.faq-ricco-avatar-frame {
+  position: relative;
+  width: 108px;
+  height: 118px;
+  margin: 0 auto 4px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  filter: drop-shadow(0 8px 16px rgba(62, 31, 125, 0.2));
+}
+.faq-ricco-avatar-frame .faq-ricco-jambul {
+  position: absolute;
+  top: 0;
+  left: 34px;
+  width: 44px;
+  height: auto;
+  z-index: 1;
+  transform-origin: 50% 95%;
+  animation: faqJambulWave 3.2s ease-in-out infinite;
+}
+.faq-ricco-avatar-frame .faq-ricco-head {
+  position: relative;
+  width: 84px;
+  height: auto;
+  z-index: 2;
+}
+@keyframes faqJambulWave {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(6deg); }
+}
+
+@media (max-width: 768px) {
+  body:not(.panitia-body) .hero-stage-center .hero-glass-card.hero-welcome-box {
+    padding: 22px 16px 24px;
+    border-radius: 24px;
+  }
+  .hero-mascot-slot .mascot-stage-shell {
+    --mascot-scale: 0.58;
+  }
+  .hero-mascot-halo {
+    width: 226px;
+    height: 226px;
+  }
+  .mascot-stage .mascot-stage-shell {
+    --mascot-scale: 0.62;
+  }
+}
+@media (max-width: 420px) {
+  .hero-mascot-slot .mascot-stage-shell {
+    --mascot-scale: 0.52;
+  }
+  .mascot-stage .mascot-stage-shell {
+    --mascot-scale: 0.54;
+  }
 }
 
 /* ==================== PRINT STYLES (CETAK GUIDEBOOK & BAGAN TM) ==================== */

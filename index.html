@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=19" />
+  <link rel="stylesheet" href="css/style.css?v=20" />
+  <link rel="stylesheet" href="mascot/style.css?v=20" />
 </head>
 <body class="app-shell-mode">
   <!-- ================= TOP SCROLL RAINBOW PROGRESS BAR ================= -->
@@ -99,13 +100,38 @@
         </div>
 
         <div class="container hero-content">
-          <div class="hero-stage-split">
+          <div class="hero-stage-center">
             <div class="hero-glass-card hero-welcome-box">
+              <div class="hero-sheen-layer" aria-hidden="true"></div>
               <div class="hero-ornament-line" aria-hidden="true"><span></span><i></i><span></span></div>
               <h1 class="hero-welcome-title" id="hero-welcome-heading">WELCOME OLIMIPADE 2027</h1>
               <p class="hero-faculty-tagline" id="hero-faculty-subtitle">
                 Kompetisi Olahraga Fakultas Matematika dan Ilmu Pengetahuan Alam
               </p>
+
+              <!-- MASKOT INTERAKTIF GSAP 3 (DI BAWAH JUDUL WELCOME & DI ATAS COUNTDOWN) -->
+              <div class="hero-mascot-block" id="hero-mascot-block">
+                <div class="hero-mascot-halo" aria-hidden="true"></div>
+                <div class="hero-mascot-slot" id="hero-mascot-slot"></div>
+                <div class="hero-mascot-hud">
+                  <div class="ricco-dribble-meter hero-mascot-meter" id="ricco-dribble-meter" aria-hidden="true">
+                    <span class="ricco-dribble-fill" id="ricco-dribble-fill"></span>
+                  </div>
+                  <p class="hero-mascot-hint" id="ricco-status-label">
+                    Klik 1x Ricco: Terbang &amp; Salto 360&deg; &bull; Klik 2x: Dribble 5 Detik &amp; Tendang
+                  </p>
+                  <div class="hero-mascot-quick-btns">
+                    <button type="button" class="mascot-quick-btn" id="btn-hero-ricco-fly">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+                      Terbang &amp; Salto
+                    </button>
+                    <button type="button" class="mascot-quick-btn mascot-quick-btn-kick" id="btn-hero-ricco-dribble">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7 3 2.5-1.2 3.5h-3.6L9 9.5Z"/></svg>
+                      Dribble &amp; Tendang
+                    </button>
+                  </div>
+                </div>
+              </div>
 
               <div class="hero-phase-wrapper" id="hero-phase-wrapper"></div>
 
@@ -122,23 +148,6 @@
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-ico" aria-hidden="true"><circle cx="12" cy="14" r="6"/><path d="M9 8 7 2h10l-2 6"/></svg>
                   Perolehan Medali
                 </button>
-              </div>
-            </div>
-
-            <!-- PANGGUNG MASKOT RICCO INTERAKTIF (SAYAP BERGERAK + KLIK DRIBBLE 5 DETIK & TENDANG!) -->
-            <div class="hero-ricco-card" id="hero-ricco-card">
-              <div class="ricco-speech-bubble" id="ricco-speech-bubble">
-                Klik Ricco untuk aksi dribble &amp; tendangan!
-              </div>
-              <button type="button" class="hero-ricco-btn" id="hero-ricco-btn" aria-label="Klik Maskot Ricco untuk animasi mendribel bola dan menendang">
-                <div class="hero-ricco-svg-slot" id="hero-ricco-svg-slot"></div>
-              </button>
-              <div class="ricco-dribble-meter" id="ricco-dribble-meter" aria-hidden="true">
-                <span class="ricco-dribble-fill" id="ricco-dribble-fill"></span>
-              </div>
-              <div class="ricco-hero-plate">
-                <span class="ricco-plate-name">RICCO</span>
-                <small class="ricco-plate-sub" id="ricco-status-label">Maskot Resmi OLIMIPADE &bull; Klik untuk Aksi</small>
               </div>
             </div>
           </div>
@@ -598,12 +607,15 @@
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-  <script src="js/data.js?v=19"></script>
-  <script src="js/illustrations.js?v=19"></script>
-  <script src="js/sound.js?v=19"></script>
-  <script src="js/bracket.js?v=19"></script>
-  <script src="js/floral3d.js?v=19"></script>
-  <script src="js/ricco3d.js?v=19"></script>
-  <script src="js/app.js?v=19"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/CustomEase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Physics2DPlugin.min.js"></script>
+  <script src="js/data.js?v=20"></script>
+  <script src="js/illustrations.js?v=20"></script>
+  <script src="js/sound.js?v=20"></script>
+  <script src="js/bracket.js?v=20"></script>
+  <script src="js/floral3d.js?v=20"></script>
+  <script src="mascot/script.js?v=20"></script>
+  <script src="js/app.js?v=20"></script>
 </body>
 </html>

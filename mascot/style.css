@@ -1,0 +1,426 @@
+/* ==========================================================================
+   OLIMIPADE 2027 — MODULAR INTERACTIVE GSAP 3 MASCOT COMPONENT (60 FPS)
+   Hierarchy: #mascot-container > #shadow + #mascot-body + #soccer-ball
+   Zero overflow clipping so 360° backflip & 12x ball kick fly freely!
+   ========================================================================== */
+
+/* ---------- Standalone Demo Canvas Modes ---------- */
+body.mascot-standalone-page {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: background 0.32s ease;
+}
+
+body.mascot-standalone-page.bg-transparent {
+  background-color: transparent;
+  background-image:
+    linear-gradient(45deg, rgba(148, 163, 184, 0.14) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(148, 163, 184, 0.14) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(148, 163, 184, 0.14) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(148, 163, 184, 0.14) 75%);
+  background-size: 24px 24px;
+  background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+}
+
+body.mascot-standalone-page.bg-dark {
+  background: radial-gradient(circle at 50% 42%, #2f185e 0%, #160a33 65%, #090418 100%);
+}
+
+.mascot-demo-viewport {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 52px;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+/* ---------- Reusable Embed Stage Shell (Responsive Scaling) ---------- */
+.mascot-stage-shell {
+  --mascot-scale: 1;
+  position: relative;
+  width: calc(420px * var(--mascot-scale));
+  height: calc(460px * var(--mascot-scale));
+  margin-inline: auto;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Core Rig Container (420x460 Anatomical Reference Space) ---------- */
+.mascot-container {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 420px;
+  height: 460px;
+  transform-origin: top left;
+  transform: scale(var(--mascot-scale, 1));
+  overflow: visible;
+  cursor: pointer;
+  outline: none;
+  touch-action: manipulation;
+  isolation: auto;
+}
+
+.mascot-container:focus-visible {
+  outline: 3px solid rgba(255, 214, 102, 0.85);
+  outline-offset: 6px;
+  border-radius: 28px;
+}
+
+.mascot-container.is-animating {
+  cursor: default;
+}
+
+/* Subtle interactive aura when hovering during IDLE */
+.mascot-container::after {
+  content: '';
+  position: absolute;
+  left: 72px;
+  top: 66px;
+  width: 276px;
+  height: 318px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 214, 102, 0.22) 0%, rgba(232, 82, 139, 0.12) 48%, transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+  z-index: 0;
+}
+
+.mascot-container:not(.is-animating):hover::after {
+  opacity: 1;
+}
+
+/* ---------- Ground Shadow ---------- */
+.mascot-shadow {
+  position: absolute;
+  left: 132px;
+  top: 414px;
+  width: 156px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(16, 7, 38, 0.44) 0%, rgba(16, 7, 38, 0.22) 52%, transparent 76%);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+  z-index: 1;
+}
+
+/* ---------- Main Body Rig (Pivot Center for Global Flight & 360° Backflip) ---------- */
+.mascot-body {
+  position: absolute;
+  inset: 0;
+  width: 420px;
+  height: 460px;
+  transform-origin: 50% 56%;
+  overflow: visible;
+  will-change: transform;
+  z-index: 2;
+  filter: drop-shadow(0 12px 18px rgba(18, 8, 42, 0.24));
+}
+
+.mascot-part {
+  position: absolute;
+  overflow: visible;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.mascot-part > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* 1. Tail (Lowest layer behind hips, hinged at red base root on right side) */
+.mascot-tail {
+  left: 74px;
+  top: 276px;
+  width: 122px;
+  height: 77px;
+  transform-origin: 88% 58%;
+  z-index: 1;
+}
+
+/* 2. Wings (Behind torso armholes, opposing shoulder pivots) */
+.mascot-wing-left {
+  left: 48px;
+  top: 140px;
+  width: 144px;
+  height: 140px;
+  transform-origin: 88% 48%;
+  z-index: 2;
+}
+
+.mascot-wing-right {
+  left: 234px;
+  top: 128px;
+  width: 160px;
+  height: 137px;
+  transform-origin: 10% 60%;
+  z-index: 2;
+}
+
+/* 3. Legs (Hinged at hip behind jersey bottom hem; shins nested inside legs at knees) */
+.mascot-leg-left {
+  left: 159px;
+  top: 306px;
+  width: 46px;
+  height: 68px;
+  transform-origin: 62% 14%;
+  z-index: 3;
+}
+
+.mascot-leg-right {
+  left: 213px;
+  top: 306px;
+  width: 44px;
+  height: 70px;
+  transform-origin: 48% 14%;
+  z-index: 3;
+}
+
+.mascot-leg-left > .leg-img,
+.mascot-leg-right > .leg-img {
+  position: relative;
+  z-index: 2;
+}
+
+.mascot-shin-left {
+  left: -32px;
+  top: 46px;
+  width: 66px;
+  height: 66px;
+  transform-origin: 63% 14%;
+  z-index: 1;
+}
+
+.mascot-shin-right {
+  left: 6px;
+  top: 50px;
+  width: 62px;
+  height: 66px;
+  transform-origin: 35% 12%;
+  z-index: 1;
+}
+
+/* 4. Torso (Jersey OLIMIPADE — center of breathing & squash/stretch) */
+.mascot-torso {
+  left: 162px;
+  top: 186px;
+  width: 98px;
+  height: 146px;
+  transform-origin: 50% 85%;
+  z-index: 5;
+}
+
+.mascot-torso > .torso-img {
+  position: relative;
+  z-index: 2;
+}
+
+/* 5. Head Container (Nested inside #torso, hinged at neck collar) */
+.mascot-head-container {
+  left: -10px;
+  top: -115px;
+  width: 122px;
+  height: 150px;
+  transform-origin: 50% 88%;
+  z-index: 4;
+}
+
+.mascot-head-face {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.mascot-head-container .mascot-head-face:nth-of-type(2) {
+  z-index: 2;
+  opacity: 1;
+}
+
+.mascot-head-container .mascot-head-face:nth-of-type(3) {
+  z-index: 3;
+  opacity: 0;
+}
+
+/* 6. Jambul / Crest (Nested inside #head-container, springy secondary motion pivot at 50% 95%) */
+.mascot-jambul {
+  position: absolute;
+  left: 22px;
+  top: -46px;
+  width: 72px;
+  height: 101px;
+  transform-origin: 50% 95%;
+  pointer-events: none;
+  z-index: 1;
+  will-change: transform;
+}
+
+/* 7. Independent Soccer Ball (Outside #mascot-body, z-index 10 for foreground dribble & 12x kick!) */
+.mascot-soccer-ball {
+  position: absolute;
+  left: 236px;
+  top: 292px;
+  width: 66px;
+  height: 66px;
+  transform-origin: 50% 50%;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 10;
+  will-change: transform, opacity, filter;
+  filter: drop-shadow(0 10px 16px rgba(18, 8, 42, 0.34));
+}
+
+.mascot-soccer-ball > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ---------- Screen Impact White Flash & Physics2D Particle Overlay ---------- */
+.mascot-impact-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 9800;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 245, 212, 0.65) 45%, rgba(255, 255, 255, 0) 82%);
+  will-change: opacity;
+}
+
+.mascot-impact-particles {
+  position: fixed;
+  inset: 0;
+  z-index: 9805;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mascot-spark-dot {
+  position: fixed;
+  left: 50%;
+  top: 48%;
+  width: 14px;
+  height: 10px;
+  border-radius: 999px 999px 999px 2px;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* ---------- Compact Debug Control Panel (Standalone Corner) ---------- */
+.mascot-debug-panel {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9900;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(20, 12, 42, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 214, 102, 0.34);
+  box-shadow: 0 14px 34px rgba(10, 4, 28, 0.35);
+  color: #f8fafc;
+  max-width: calc(100vw - 32px);
+}
+
+.mascot-debug-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fde68a;
+}
+
+.debug-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+}
+
+.debug-dot.is-busy {
+  background: #fbbf24;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.9);
+}
+
+.mascot-debug-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.debug-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f1f5f9;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+
+.debug-btn:hover {
+  background: rgba(255, 214, 102, 0.22);
+  border-color: rgba(255, 214, 102, 0.65);
+  transform: translateY(-1px);
+}
+
+.debug-btn.is-active {
+  background: linear-gradient(135deg, #f59e0b 0%, #e54b86 100%);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.debug-btn-bg {
+  background: rgba(38, 198, 182, 0.18);
+  border-color: rgba(38, 198, 182, 0.45);
+  color: #a7f3d0;
+}
+
+@media (max-width: 600px) {
+  body.mascot-standalone-page .mascot-stage-shell {
+    --mascot-scale: 0.76;
+  }
+  .mascot-debug-panel {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+  }
+  .debug-btn {
+    font-size: 0.7rem;
+    padding: 5px 9px;
+  }
+}

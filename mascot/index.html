@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OLIMIPADE 2027 — Komponen Maskot Interaktif GSAP 3 (60fps)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20" />
+</head>
+<body class="mascot-standalone-page bg-transparent">
+  <!-- Flash layar putih saat bola menghantam layar -->
+  <div id="mascot-impact-flash" class="mascot-impact-flash" aria-hidden="true"></div>
+  <!-- Lapisan partikel Physics2D saat impact tendangan -->
+  <div id="mascot-impact-particles" class="mascot-impact-particles" aria-hidden="true"></div>
+
+  <main class="mascot-demo-viewport" id="mascot-demo-viewport">
+    <div class="mascot-stage-shell" id="mascot-stage-shell">
+      <div
+        id="mascot-container"
+        class="mascot-container"
+        data-state="idle"
+        role="button"
+        tabindex="0"
+        aria-label="Maskot OLIMIPADE Ricco. Klik 1 kali untuk terbang dan salto 360 derajat, klik 2 kali untuk dribble 5 detik dan tendang ke layar."
+      >
+        <div id="shadow" class="mascot-shadow" aria-hidden="true"></div>
+
+        <div id="mascot-body" class="mascot-body">
+          <div id="tail" class="mascot-part mascot-tail">
+            <img src="../assets/mascot/tail.png" alt="" draggable="false" />
+          </div>
+
+          <div id="wing-left" class="mascot-part mascot-wing-left">
+            <img src="../assets/mascot/wing-left.png" alt="" draggable="false" />
+          </div>
+
+          <div id="wing-right" class="mascot-part mascot-wing-right">
+            <img src="../assets/mascot/wing-right.png" alt="" draggable="false" />
+          </div>
+
+          <div id="leg-left" class="mascot-part mascot-leg-left">
+            <img class="part-img leg-img" src="../assets/mascot/leg-left.png" alt="" draggable="false" />
+            <div id="shin-left" class="mascot-part mascot-shin-left">
+              <img src="../assets/mascot/shin-left.png" alt="" draggable="false" />
+            </div>
+          </div>
+
+          <div id="leg-right" class="mascot-part mascot-leg-right">
+            <img class="part-img leg-img" src="../assets/mascot/leg-right.png" alt="" draggable="false" />
+            <div id="shin-right" class="mascot-part mascot-shin-right">
+              <img src="../assets/mascot/shin-right.png" alt="" draggable="false" />
+            </div>
+          </div>
+
+          <div id="torso" class="mascot-part mascot-torso">
+            <img class="part-img torso-img" src="../assets/mascot/torso.png" alt="Jersey OLIMIPADE" draggable="false" />
+            <div id="head-container" class="mascot-part mascot-head-container">
+              <img id="jambul" class="mascot-part mascot-jambul" src="../assets/mascot/jambul.png" alt="" draggable="false" />
+              <img id="head-open" class="mascot-head-face" src="../assets/mascot/head-open.png" alt="Maskot OLIMIPADE" draggable="false" />
+              <img id="head-blink" class="mascot-head-face" src="../assets/mascot/head-blink.png" alt="" draggable="false" />
+            </div>
+          </div>
+        </div>
+
+        <div id="soccer-ball" class="mascot-soccer-ball" aria-hidden="true">
+          <img src="../assets/mascot/soccer-ball.png" alt="Bola OLIMIPADE" draggable="false" />
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Panel Debug Modular di Pojok Bawah -->
+  <aside class="mascot-debug-panel" id="mascot-debug-panel" aria-label="Panel Kontrol Animasi Maskot">
+    <div class="mascot-debug-status">
+      <span class="debug-dot" id="debug-state-dot"></span>
+      <span id="debug-state-label">State: IDLE</span>
+    </div>
+    <div class="mascot-debug-actions">
+      <button type="button" class="debug-btn is-active" data-mascot-cmd="idle">Idle</button>
+      <button type="button" class="debug-btn" data-mascot-cmd="fly">Klik 1x - Terbang/Salto</button>
+      <button type="button" class="debug-btn" data-mascot-cmd="dribble">Klik 2x - Dribble/Tendang</button>
+      <button type="button" class="debug-btn debug-btn-bg" id="btn-toggle-bg" data-bg-mode="transparent">Latar: Transparan</button>
+    </div>
+  </aside>
+
+  <!-- GSAP 3 + CustomEase + Physics2DPlugin via jsDelivr CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/CustomEase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Physics2DPlugin.min.js"></script>
+  <script src="script.js?v=20"></script>
+</body>
+</html>
